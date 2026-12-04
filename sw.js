@@ -1,12 +1,13 @@
 /**
  * Service worker: guarda o app no aparelho para abrir sem internet.
  *
- * IMPORTANTE: ao mudar qualquer arquivo do app, aumente VERSAO_DO_CACHE
- * (ex.: v2 → v3) para os celulares baixarem a versão nova.
- * Ao criar um arquivo novo em src/, adicione-o em ARQUIVOS
- * (o teste tests/service-worker.test.js avisa se esquecer).
+ * VERSAO_DO_CACHE é trocada automaticamente na publicação (scripts/gerar-site.js
+ * usa o hash do commit), então os celulares sempre pegam a versão nova.
+ * Ao criar um arquivo novo em src/, css/ ou icons/, adicione-o em ARQUIVOS
+ * (o teste tests/service-worker.test.js avisa se esquecer). Essa lista também
+ * define o que é publicado no GitHub Pages.
  */
-const VERSAO_DO_CACHE = 'orcamento-v2';
+const VERSAO_DO_CACHE = 'orcamento-dev';
 
 const ARQUIVOS = [
   './',
@@ -29,11 +30,13 @@ const ARQUIVOS = [
   './src/ui/componentes.js',
   './src/ui/desenho-terreno.js',
   './src/ui/html.js',
+  './src/ui/tela.js',
 ];
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
-    caches.open(VERSAO_DO_CACHE)
+    caches
+      .open(VERSAO_DO_CACHE)
       .then((cache) => cache.addAll(ARQUIVOS))
       .then(() => self.skipWaiting()),
   );
@@ -41,8 +44,11 @@ self.addEventListener('install', (evento) => {
 
 self.addEventListener('activate', (evento) => {
   evento.waitUntil(
-    caches.keys()
-      .then((chaves) => Promise.all(chaves.filter((chave) => chave !== VERSAO_DO_CACHE).map((chave) => caches.delete(chave))))
+    caches
+      .keys()
+      .then((chaves) =>
+        Promise.all(chaves.filter((chave) => chave !== VERSAO_DO_CACHE).map((chave) => caches.delete(chave))),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -65,7 +71,9 @@ self.addEventListener('fetch', (evento) => {
   }
 
   evento.respondWith(
-    caches.match(request).then((emCache) => emCache || fetch(request).then((resposta) => guardarNoCache(request, resposta))),
+    caches
+      .match(request)
+      .then((emCache) => emCache || fetch(request).then((resposta) => guardarNoCache(request, resposta))),
   );
 });
 

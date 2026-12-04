@@ -1,0 +1,56 @@
+/**
+ * Elementos da tela usados pelo app, buscados uma vez só.
+ * Se um id mudar no index.html e esquecerem de mudar aqui, o app avisa logo
+ * no início, em vez de quebrar mais tarde num clique.
+ */
+
+/**
+ * @template {HTMLElement} T
+ * @param {string} id
+ * @returns {T}
+ */
+export function buscarPorId(id) {
+  const elemento = document.getElementById(id);
+  if (!elemento) throw new Error(`Elemento #${id} não encontrado no index.html`);
+  return /** @type {T} */ (elemento);
+}
+
+/** @typedef {ReturnType<typeof obterElementosDaTela>} Tela */
+
+export function obterElementosDaTela() {
+  /** @type {(id: string) => HTMLInputElement} */
+  const campo = buscarPorId;
+  /** @type {(id: string) => HTMLElement} */
+  const elemento = buscarPorId;
+
+  return {
+    cliente: campo('cliente'),
+    endereco: campo('endereco'),
+    partes: elemento('partes'),
+    adicionarParte: elemento('adicionar-parte'),
+    servicos: elemento('servicos'),
+    dificuldades: elemento('dificuldades'),
+    deslocamento: campo('deslocamento'),
+    descarte: campo('descarte'),
+    desenho: elemento('desenho'),
+    areaTotal: elemento('area-total'),
+    total: elemento('total'),
+    avisoMinimo: elemento('aviso-minimo'),
+    detalhamento: elemento('detalhamento'),
+    copiar: elemento('copiar'),
+    whatsapp: /** @type {HTMLAnchorElement} */ (buscarPorId('whatsapp')),
+    salvar: elemento('salvar'),
+    novo: elemento('novo'),
+    aviso: elemento('aviso'),
+    mensagem: /** @type {HTMLTextAreaElement} */ (buscarPorId('mensagem')),
+    busca: campo('busca'),
+    contagemHistorico: elemento('contagem-historico'),
+    listaHistorico: elemento('lista-historico'),
+    telefone: campo('telefone'),
+    pix: campo('pix'),
+    tabelaPrecos: elemento('tabela-precos'),
+    valorMinimo: campo('valor-minimo'),
+    fatores: /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-fator]')),
+    restaurarPrecos: elemento('restaurar-precos'),
+  };
+}

@@ -4,14 +4,24 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 ## Rodando
 
-Precisa só do **Node 22+**. Não tem dependências para instalar.
+Precisa do **Node 22+**. O app em si não tem dependências; as de desenvolvimento são só ferramentas de qualidade.
 
 ```bash
-npm start        # abre em http://localhost:5173
-npm test         # roda os testes
-npm run test:watch
-npm run test:cobertura
+npm install                        # ESLint, Prettier, TypeScript, Playwright
+npx playwright install chromium    # só na primeira vez (testes de ponta a ponta)
+npm start                          # abre em http://localhost:5173
 ```
+
+| Comando                  | O que faz                                             |
+| ------------------------ | ----------------------------------------------------- |
+| `npm test`               | Testes unitários (`node:test`)                        |
+| `npm run test:e2e`       | Testes de ponta a ponta no Chromium (Playwright)      |
+| `npm run lint`           | ESLint (falha com qualquer aviso)                     |
+| `npm run format`         | Formata tudo com o Prettier                           |
+| `npm run typecheck`      | Checagem de tipos pelo TypeScript, a partir do JSDoc  |
+| `npm run verificar`      | **Tudo acima de uma vez** (rode antes de cada commit) |
+| `npm run test:cobertura` | Testes unitários com relatório de cobertura           |
+| `npm run site`           | Gera a pasta `_site/` como ela vai pro GitHub Pages   |
 
 > Abrir o `index.html` direto pelo explorador de arquivos **não funciona**: os módulos JavaScript (`import`) precisam de um servidor. Use `npm start`.
 
@@ -35,8 +45,14 @@ npm run test:cobertura
 ├── sw.js                   Service worker (offline)
 ├── manifest.webmanifest    Dados para instalar como app
 ├── icons/                  Ícones do app
-├── scripts/servidor.js     Servidor local de desenvolvimento (sem dependências)
-└── tests/                  Testes (node:test)
+├── scripts/
+│   ├── servidor.js         Servidor local (npm start e testes e2e)
+│   └── gerar-site.js       Monta o _site/ para publicar, com versão nova do cache
+├── tests/                  Testes unitários (node:test)
+├── e2e/                    Testes de ponta a ponta (node:test + Playwright)
+├── eslint.config.js        Regras de lint (bugs prováveis + código limpo)
+├── jsconfig.json           Checagem de tipos do TypeScript sobre o JavaScript
+└── .github/workflows/ci.yml   Verificação e publicação automáticas
 ```
 
 ### Regras da arquitetura
@@ -49,13 +65,13 @@ npm run test:cobertura
 
 ## Regras de cálculo
 
-| Situação | Como calcula |
-|---|---|
+| Situação                                                  | Como calcula                              |
+| --------------------------------------------------------- | ----------------------------------------- |
 | Serviço por m² (corte, roçada, limpeza, plantio de grama) | área total × preço × fator de dificuldade |
-| Serviço por planta (podas, plantio de plantas) | quantidade × preço (sem fator) |
-| Deslocamento e descarte | somados no final |
-| Total abaixo do mínimo | cobra o valor mínimo (e avisa na tela) |
-| Nenhum serviço ou nenhuma medida | total R$ 0 (não cobra o mínimo) |
+| Serviço por planta (podas, plantio de plantas)            | quantidade × preço (sem fator)            |
+| Deslocamento e descarte                                   | somados no final                          |
+| Total abaixo do mínimo                                    | cobra o valor mínimo (e avisa na tela)    |
+| Nenhum serviço ou nenhuma medida                          | total R$ 0 (não cobra o mínimo)           |
 
 Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços padrão são **de exemplo**: o usuário ajusta pela tela e fica salvo no aparelho.
 
@@ -67,25 +83,30 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 **Adicionar um formato de terreno:** nova entrada em `FORMAS` (`src/domain/formas.js`) e o desenho em `DESENHOS` (`src/ui/desenho-terreno.js`).
 
-**Criou um arquivo novo em `src/`, `css/` ou `icons/`?** Adicione-o em `ARQUIVOS` no `sw.js`. O teste `service-worker.test.js` falha se esquecer.
+**Criou um arquivo novo em `src/`, `css/` ou `icons/`?** Adicione-o em `ARQUIVOS` no `sw.js`. Essa lista define o que fica offline **e** o que é publicado. O teste `service-worker.test.js` falha se esquecer.
 
-**Publicou uma versão nova?** Aumente `VERSAO_DO_CACHE` no `sw.js` (ex.: `orcamento-v2` → `orcamento-v3`), senão os celulares continuam com a versão antiga.
+**Versão do cache:** não precisa mexer. A publicação troca `VERSAO_DO_CACHE` pelo hash do commit sozinha.
 
-## Testes
+## Qualidade de código
 
-Usam o executor nativo do Node (`node:test`), sem dependências. Cobrem cálculo de área e orçamento, mensagem do WhatsApp, histórico, validação de dados salvos/corrompidos, armazenamento com erro, geração de HTML (incluindo XSS), desenho do terreno e se o service worker lista todos os arquivos.
+- **Testes unitários** (`tests/`): cálculo de área e orçamento, mensagem do WhatsApp, histórico, dados salvos corrompidos, armazenamento com erro, HTML gerado (incluindo XSS), desenho do terreno, geração do site e a lista do service worker.
+- **Testes de ponta a ponta** (`e2e/`): abrem o app num Chromium e usam a tela de verdade: digitar medidas, várias partes, podas, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), configurações, rascunho após recarregar e layout no celular. Cada teste também falha se a página tiver qualquer erro de JavaScript.
+- **ESLint** (`eslint.config.js`): além de bugs prováveis, limita complexidade (10), profundidade (3), parâmetros (4) e tamanho de função (60 linhas) e de arquivo (300). Roda com `--max-warnings 0`.
+- **Prettier** (`.prettierrc.json`): 120 colunas, aspas simples, vírgula no final.
+- **Tipos** (`jsconfig.json`): o TypeScript confere o JavaScript de `src/` usando os tipos escritos em JSDoc (`checkJs` + `strict`). No VS Code os erros aparecem enquanto você digita.
 
-O que **não** é coberto por teste automatizado: o `main.js` (ligação com o DOM) e o `ui/aviso.js`. Ao mexer neles, teste na mão com `npm start`.
+## Integração e publicação contínuas
 
-O GitHub Actions (`.github/workflows/testes.yml`) roda `npm test` a cada push na `main` e em todo pull request.
+`.github/workflows/ci.yml` roda em todo pull request e em todo push na `main`:
 
-## Publicar (GitHub Pages)
+1. **Verificar:** lint, formatação, tipos, testes unitários e de ponta a ponta.
+2. **Publicar** (só na `main` e só se a verificação passou): gera o `_site/` com a versão nova do cache e publica no GitHub Pages.
 
-1. Suba o repositório no GitHub.
-2. Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)`.
-3. O app fica em `https://SEU-USUARIO.github.io/NOME-DO-REPO/`.
+Para funcionar, o Pages precisa estar configurado **uma vez**: Settings → Pages → Source: **GitHub Actions**.
 
-Instalar no celular: abrir o link no **Chrome (Android)** → ⋮ → *Instalar app*; no **Safari (iPhone)** → Compartilhar → *Adicionar à Tela de Início*.
+O app fica em `https://porcherm.github.io/orcamento-jardinagem/`.
+
+Instalar no celular: abrir o link no **Chrome (Android)** → ⋮ → _Instalar app_; no **Safari (iPhone)** → Compartilhar → _Adicionar à Tela de Início_.
 
 ## Dados
 
@@ -93,6 +114,5 @@ Preços, Pix, telefone, rascunho e histórico ficam no `localStorage` do aparelh
 
 ## Próximos passos sugeridos
 
-- ESLint + Prettier (`npm i -D eslint prettier`) para padronizar o estilo automaticamente.
-- Testes de ponta a ponta com Playwright cobrindo o `main.js`.
-- Migrar para TypeScript: os tipos já estão descritos em JSDoc, então dá pra começar com `// @ts-check` nos arquivos.
+- Commitar o `package-lock.json` gerado pelo primeiro `npm install` (instalações reproduzíveis e cache no CI).
+- Proteger a branch `main` exigindo que o job **Lint, tipos e testes** passe antes do merge.

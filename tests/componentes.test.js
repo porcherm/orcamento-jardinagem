@@ -55,15 +55,24 @@ describe('renderizarServicos', () => {
     const semPoda = Componentes.renderizarServicos(config, Pedido.criarPedidoVazio());
     assert.doesNotMatch(semPoda, /data-quantidade/);
 
-    const comPoda = Componentes.renderizarServicos(config, Pedido.alternarServico(Pedido.criarPedidoVazio(), 'poda', true));
+    const comPoda = Componentes.renderizarServicos(
+      config,
+      Pedido.alternarServico(Pedido.criarPedidoVazio(), 'poda', true),
+    );
     assert.match(comPoda, /data-quantidade="poda"/);
   });
 });
 
 describe('renderizarHistorico', () => {
   it('mensagem certa para lista vazia e busca sem resultado', () => {
-    assert.match(Componentes.renderizarHistorico([], { idAtual: null, existeAlgumSalvo: false }), /Nenhum orçamento salvo/);
-    assert.match(Componentes.renderizarHistorico([], { idAtual: null, existeAlgumSalvo: true }), /Nenhum orçamento encontrado/);
+    assert.match(
+      Componentes.renderizarHistorico([], { idAtual: null, existeAlgumSalvo: false }),
+      /Nenhum orçamento salvo/,
+    );
+    assert.match(
+      Componentes.renderizarHistorico([], { idAtual: null, existeAlgumSalvo: true }),
+      /Nenhum orçamento encontrado/,
+    );
   });
 
   it('destaca o orçamento aberto', () => {
@@ -82,7 +91,9 @@ describe('renderizarDetalhamento', () => {
   });
 
   it('mostra o fator de dificuldade quando maior que 1', () => {
-    const html = Componentes.renderizarDetalhamento({ itens: [{ tipo: 'servico', descricao: 'Corte', valor: 10, fator: 1.3 }] });
+    const html = Componentes.renderizarDetalhamento({
+      itens: [{ tipo: 'servico', descricao: 'Corte', valor: 10, fator: 1.3 }],
+    });
     assert.match(html, /Corte \(×1,3\)/);
   });
 });

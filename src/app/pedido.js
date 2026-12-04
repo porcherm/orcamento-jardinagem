@@ -50,35 +50,42 @@ export function criarPedidoDeExemplo() {
  * Valida um pedido vindo do armazenamento (rascunho ou histórico).
  * Qualquer campo estranho volta ao valor de um pedido vazio.
  *
- * @param {unknown} dados
+ * @param {unknown} entrada
  * @returns {PedidoNaTela}
  */
-export function normalizarPedido(dados) {
+export function normalizarPedido(entrada) {
   const vazio = criarPedidoVazio();
-  if (!dados || typeof dados !== 'object') return vazio;
+  if (!ehObjeto(entrada)) return vazio;
+  const dados = /** @type {Record<string, any>} */ (entrada);
 
-  const partes = Array.isArray(dados.partes)
-    ? dados.partes
-        .filter((parte) => parte && FORMAS[parte.forma] && Array.isArray(parte.medidas))
-        .map((parte) => ({ forma: parte.forma, medidas: [...parte.medidas] }))
-    : [];
-  const partesValidas = partes.length ? partes : vazio.partes;
-  const texto = (valor, padrao) => (typeof valor === 'string' || typeof valor === 'number' ? valor : padrao);
-
+  const partes = normalizarPartes(dados.partes, vazio.partes);
   return {
-    id: typeof dados.id === 'string' ? dados.id : null,
-    cliente: typeof dados.cliente === 'string' ? dados.cliente : '',
-    endereco: typeof dados.endereco === 'string' ? dados.endereco : '',
-    partes: partesValidas,
-    parteAtiva: Number.isInteger(dados.parteAtiva) && dados.parteAtiva < partesValidas.length ? dados.parteAtiva : 0,
+    id: textoOu(dados.id, null),
+    cliente: textoOu(dados.cliente, ''),
+    endereco: textoOu(dados.endereco, ''),
+    partes,
+    parteAtiva: Number.isInteger(dados.parteAtiva) && dados.parteAtiva < partes.length ? dados.parteAtiva : 0,
     servicosSelecionados: Array.isArray(dados.servicosSelecionados)
       ? dados.servicosSelecionados.filter((id) => typeof id === 'string')
       : vazio.servicosSelecionados,
-    quantidades: dados.quantidades && typeof dados.quantidades === 'object' ? { ...dados.quantidades } : {},
+    quantidades: ehObjeto(dados.quantidades) ? { ...dados.quantidades } : {},
     dificuldade: DIFICULDADES.some((d) => d.id === dados.dificuldade) ? dados.dificuldade : DIFICULDADE_PADRAO,
-    deslocamento: texto(dados.deslocamento, ''),
-    descarte: texto(dados.descarte, ''),
+    deslocamento: valorDigitadoOu(dados.deslocamento, ''),
+    descarte: valorDigitadoOu(dados.descarte, ''),
   };
+}
+
+const ehObjeto = (valor) => Boolean(valor) && typeof valor === 'object';
+const textoOu = (valor, padrao) => (typeof valor === 'string' ? valor : padrao);
+const valorDigitadoOu = (valor, padrao) => (typeof valor === 'string' || typeof valor === 'number' ? valor : padrao);
+
+/** Mantém só as partes com forma conhecida; se não sobrar nenhuma, usa o padrão. */
+function normalizarPartes(partes, padrao) {
+  if (!Array.isArray(partes)) return padrao;
+  const validas = partes
+    .filter((parte) => ehObjeto(parte) && FORMAS[parte.forma] && Array.isArray(parte.medidas))
+    .map((parte) => ({ forma: parte.forma, medidas: [...parte.medidas] }));
+  return validas.length ? validas : padrao;
 }
 
 /** @param {PedidoNaTela} pedido @param {Partial<PedidoNaTela>} mudancas */
@@ -113,7 +120,7 @@ export function alterarMedida(pedido, indice, posicao, valor) {
       if (i !== indice) return parte;
       // Preenche com '' para não criar "buracos" na lista quando a 2ª medida é digitada antes da 1ª.
       const tamanho = Math.max(parte.medidas.length, posicao + 1);
-      const medidas = Array.from({ length: tamanho }, (_, i) => parte.medidas[i] ?? '');
+      const medidas = Array.from({ length: tamanho }, (_, posicaoAtual) => parte.medidas[posicaoAtual] ?? '');
       medidas[posicao] = valor;
       return { ...parte, medidas };
     }),

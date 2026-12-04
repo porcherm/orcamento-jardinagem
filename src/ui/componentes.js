@@ -89,23 +89,27 @@ export function renderizarDificuldades(config, pedido) {
 /** @param {import('../domain/precos.js').Configuracao} config @returns {string} */
 export function renderizarTabelaDePrecos(config) {
   return config.servicos
-    .map((servico, indice) => `<tr>
+    .map(
+      (servico, indice) => `<tr>
       <td><input type="text" data-nome-do-servico="${indice}" value="${escaparHtml(servico.nome)}" aria-label="Nome do serviço"></td>
       <td><input type="number" inputmode="decimal" step="0.1" min="0" data-preco-do-servico="${indice}" value="${servico.preco}" aria-label="Preço"> <small>${rotuloDaUnidade(servico)}</small></td>
-    </tr>`)
+    </tr>`,
+    )
     .join('');
 }
 
 /** @param {import('../domain/orcamento.js').ResultadoDoOrcamento} resultado @returns {string} */
 export function renderizarDetalhamento(resultado) {
   const linhas = resultado.itens.map((item) => {
-    const fator = item.fator > 1 ? ` (×${formatarNumero(item.fator)})` : '';
+    const fator = item.fator && item.fator > 1 ? ` (×${formatarNumero(item.fator)})` : '';
     return [item.descricao + fator, formatarMoeda(item.valor)];
   });
   if (!resultado.itens.some((item) => item.tipo === 'servico')) {
     linhas.push(['Escolha pelo menos um serviço', '—']);
   }
-  return linhas.map(([descricao, valor]) => `<tr><td>${escaparHtml(descricao)}</td><td>${escaparHtml(valor)}</td></tr>`).join('');
+  return linhas
+    .map(([descricao, valor]) => `<tr><td>${escaparHtml(descricao)}</td><td>${escaparHtml(valor)}</td></tr>`)
+    .join('');
 }
 
 /**

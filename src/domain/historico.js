@@ -124,7 +124,5 @@ function normalizarTexto(texto) {
  */
 export function normalizarHistorico(salvo) {
   if (!Array.isArray(salvo)) return [];
-  return salvo.filter(
-    (item) => item && typeof item.id === 'string' && typeof item.total === 'number' && item.pedido,
-  );
+  return salvo.filter((item) => item && typeof item.id === 'string' && typeof item.total === 'number' && item.pedido);
 }

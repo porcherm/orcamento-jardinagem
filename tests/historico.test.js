@@ -26,14 +26,20 @@ describe('salvarNoHistorico', () => {
   it('coloca o mais novo no topo sem alterar a lista original', () => {
     const original = [registro('a')];
     const nova = salvarNoHistorico(original, registro('b'));
-    assert.deepEqual(nova.map((r) => r.id), ['b', 'a']);
+    assert.deepEqual(
+      nova.map((r) => r.id),
+      ['b', 'a'],
+    );
     assert.equal(original.length, 1);
   });
 
   it('salvar de novo o mesmo orçamento atualiza em vez de duplicar', () => {
     const lista = [registro('a', { total: 100 }), registro('b')];
     const nova = salvarNoHistorico(lista, registro('a', { total: 150 }));
-    assert.deepEqual(nova.map((r) => r.id), ['a', 'b']);
+    assert.deepEqual(
+      nova.map((r) => r.id),
+      ['a', 'b'],
+    );
     assert.equal(nova[0].total, 150);
   });
 
@@ -46,7 +52,10 @@ describe('salvarNoHistorico', () => {
 describe('removerDoHistorico e restaurarNoHistorico', () => {
   it('remove e devolve o que foi removido', () => {
     const { historico, removido, posicao } = removerDoHistorico([registro('a'), registro('b'), registro('c')], 'b');
-    assert.deepEqual(historico.map((r) => r.id), ['a', 'c']);
+    assert.deepEqual(
+      historico.map((r) => r.id),
+      ['a', 'c'],
+    );
     assert.equal(removido.id, 'b');
     assert.equal(posicao, 1);
   });
@@ -54,7 +63,10 @@ describe('removerDoHistorico e restaurarNoHistorico', () => {
   it('desfazer volta o registro para a mesma posição', () => {
     const lista = [registro('a'), registro('b'), registro('c')];
     const { historico, removido, posicao } = removerDoHistorico(lista, 'b');
-    assert.deepEqual(restaurarNoHistorico(historico, removido, posicao).map((r) => r.id), ['a', 'b', 'c']);
+    assert.deepEqual(
+      restaurarNoHistorico(historico, removido, posicao).map((r) => r.id),
+      ['a', 'b', 'c'],
+    );
   });
 
   it('id inexistente não muda nada', () => {
@@ -72,11 +84,17 @@ describe('filtrarHistorico', () => {
   ];
 
   it('busca por cliente ignorando acentos e maiúsculas', () => {
-    assert.deepEqual(filtrarHistorico(lista, 'LUCIA').map((r) => r.id), ['1']);
+    assert.deepEqual(
+      filtrarHistorico(lista, 'LUCIA').map((r) => r.id),
+      ['1'],
+    );
   });
 
   it('busca por endereço', () => {
-    assert.deepEqual(filtrarHistorico(lista, 'centro').map((r) => r.id), ['2']);
+    assert.deepEqual(
+      filtrarHistorico(lista, 'centro').map((r) => r.id),
+      ['2'],
+    );
   });
 
   it('busca vazia devolve tudo', () => {
@@ -107,7 +125,10 @@ describe('criarRegistro', () => {
 describe('normalizarHistorico', () => {
   it('descarta dados corrompidos', () => {
     assert.deepEqual(normalizarHistorico('lixo'), []);
-    assert.deepEqual(normalizarHistorico([null, { id: 1 }, registro('ok')]).map((r) => r.id), ['ok']);
+    assert.deepEqual(
+      normalizarHistorico([null, { id: 1 }, registro('ok')]).map((r) => r.id),
+      ['ok'],
+    );
   });
 });
 

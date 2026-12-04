@@ -25,9 +25,10 @@ export function gerarSvgDoTerreno(parte, { largura, altura, titulo }) {
   const medidas = medidasNumericas(parte);
   const texto = criarEscritorDeTexto(largura);
   const desenhar = DESENHOS[parte.forma];
-  const corpo = medidas.some((medida) => medida === 0) || !desenhar
-    ? texto(largura / 2, altura / 2, 'Digite as medidas')
-    : desenhar(medidas, { largura, altura, texto });
+  const corpo =
+    medidas.some((medida) => medida === 0) || !desenhar
+      ? texto(largura / 2, altura / 2, 'Digite as medidas')
+      : desenhar(medidas, { largura, altura, texto });
 
   return DEFINICOES + corpo + texto(12, 22, titulo, 'start');
 }
@@ -52,9 +53,11 @@ const DESENHOS = {
     const h = larguraReal * escala;
     const x = (tela.largura - w) / 2;
     const y = (tela.altura - h) / 2;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ${CONTORNO}/>`
-      + tela.texto(tela.largura / 2, y - 12, metros(comprimento))
-      + `<g transform="translate(${x + w + 12},${tela.altura / 2}) rotate(90)">${tela.texto(0, 0, metros(larguraReal))}</g>`;
+    return [
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" ${CONTORNO}/>`,
+      tela.texto(tela.largura / 2, y - 12, metros(comprimento)),
+      `<g transform="translate(${x + w + 12},${tela.altura / 2}) rotate(90)">${tela.texto(0, 0, metros(larguraReal))}</g>`,
+    ].join('');
   },
 
   triangulo([base, alturaReal], tela) {
@@ -63,10 +66,12 @@ const DESENHOS = {
     const h = alturaReal * escala;
     const x = (tela.largura - w) / 2;
     const y = (tela.altura - h) / 2;
-    return `<polygon points="${x},${y + h} ${x + w},${y + h} ${x + w / 2},${y}" ${CONTORNO}/>`
-      + `<line x1="${x + w / 2}" y1="${y}" x2="${x + w / 2}" y2="${y + h}" stroke="currentColor" stroke-dasharray="4 4" opacity=".6"/>`
-      + tela.texto(tela.largura / 2, y + h + 22, metros(base))
-      + tela.texto(x + w / 2 + 8, y + h / 2, metros(alturaReal), 'start');
+    return [
+      `<polygon points="${x},${y + h} ${x + w},${y + h} ${x + w / 2},${y}" ${CONTORNO}/>`,
+      `<line x1="${x + w / 2}" y1="${y}" x2="${x + w / 2}" y2="${y + h}" stroke="currentColor" stroke-dasharray="4 4" opacity=".6"/>`,
+      tela.texto(tela.largura / 2, y + h + 22, metros(base)),
+      tela.texto(x + w / 2 + 8, y + h / 2, metros(alturaReal), 'start'),
+    ].join('');
   },
 
   trapezio([ladoMaior, ladoMenor, alturaReal], tela) {
@@ -76,18 +81,22 @@ const DESENHOS = {
     const h = alturaReal * escala;
     const centro = tela.largura / 2;
     const y = (tela.altura - h) / 2;
-    return `<polygon points="${centro - baixo / 2},${y + h} ${centro + baixo / 2},${y + h} ${centro + cima / 2},${y} ${centro - cima / 2},${y}" ${CONTORNO}/>`
-      + tela.texto(centro, y + h + 22, metros(ladoMaior))
-      + tela.texto(centro, y - 10, metros(ladoMenor))
-      + tela.texto(centro + Math.max(baixo, cima) / 2 + 8, y + h / 2, metros(alturaReal), 'start');
+    return [
+      `<polygon points="${centro - baixo / 2},${y + h} ${centro + baixo / 2},${y + h} ${centro + cima / 2},${y} ${centro - cima / 2},${y}" ${CONTORNO}/>`,
+      tela.texto(centro, y + h + 22, metros(ladoMaior)),
+      tela.texto(centro, y - 10, metros(ladoMenor)),
+      tela.texto(centro + Math.max(baixo, cima) / 2 + 8, y + h / 2, metros(alturaReal), 'start'),
+    ].join('');
   },
 
   circulo([diametro], tela) {
     const raio = (diametro * calcularEscala(diametro, diametro, tela)) / 2;
     const cx = tela.largura / 2;
     const cy = tela.altura / 2;
-    return `<circle cx="${cx}" cy="${cy}" r="${raio}" ${CONTORNO}/>`
-      + `<line x1="${cx - raio}" y1="${cy}" x2="${cx + raio}" y2="${cy}" stroke="#fff" stroke-dasharray="5 4"/>`
-      + tela.texto(cx, cy - raio - 10, `⌀ ${metros(diametro)}`);
+    return [
+      `<circle cx="${cx}" cy="${cy}" r="${raio}" ${CONTORNO}/>`,
+      `<line x1="${cx - raio}" y1="${cy}" x2="${cx + raio}" y2="${cy}" stroke="#fff" stroke-dasharray="5 4"/>`,
+      tela.texto(cx, cy - raio - 10, `⌀ ${metros(diametro)}`),
+    ].join('');
   },
 };

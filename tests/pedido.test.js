@@ -68,7 +68,10 @@ describe('normalizarPedido', () => {
 
   it('remove partes com forma desconhecida e corrige campos inválidos', () => {
     const pedido = Pedido.normalizarPedido({
-      partes: [{ forma: 'hexagono', medidas: [] }, { forma: 'triangulo', medidas: [3, 4] }],
+      partes: [
+        { forma: 'hexagono', medidas: [] },
+        { forma: 'triangulo', medidas: [3, 4] },
+      ],
       parteAtiva: 7,
       dificuldade: 'impossivel',
       servicosSelecionados: ['corte', 5],

@@ -1,0 +1,232 @@
+/**
+ * Testes de ponta a ponta: abrem o app de verdade num Chromium (Playwright)
+ * e usam a tela como o usuário usaria. Cobrem o main.js, que os testes
+ * unitários não alcançam.
+ *
+ * Rodar: npm run test:e2e
+ * (na primeira vez: npx playwright install chromium)
+ */
+import { after, before, beforeEach, afterEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { criarServidor } from '../scripts/servidor.js';
+
+const CELULAR = { width: 390, height: 844 };
+const COMPUTADOR = { width: 1200, height: 900 };
+
+/** @type {import('node:http').Server} */
+let servidor;
+/** @type {import('playwright').Browser} */
+let navegador;
+/** @type {import('playwright').BrowserContext} */
+let contexto;
+/** @type {import('playwright').Page} */
+let pagina;
+/** @type {string[]} */
+let errosNaPagina;
+let enderecoDoApp = '';
+
+before(async () => {
+  servidor = criarServidor();
+  await new Promise((pronto) => servidor.listen(0, () => pronto(undefined)));
+  const endereco = servidor.address();
+  enderecoDoApp = `http://localhost:${typeof endereco === 'object' && endereco ? endereco.port : 0}/`;
+  navegador = await chromium.launch();
+});
+
+after(async () => {
+  await navegador?.close();
+  servidor?.close();
+});
+
+beforeEach(async () => {
+  pagina = await abrirApp(COMPUTADOR);
+});
+
+afterEach(async () => {
+  await contexto?.close();
+  assert.deepEqual(errosNaPagina, [], 'A página não deve ter erros de JavaScript');
+});
+
+/** Cada teste começa num navegador "limpo" (sem nada salvo). */
+async function abrirApp(tamanhoDaTela) {
+  contexto = await navegador.newContext({
+    viewport: tamanhoDaTela,
+    serviceWorkers: 'block',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  // As fontes do Google não importam pro teste e deixariam ele dependente da internet.
+  await contexto.route(/fonts\.(googleapis|gstatic)\.com/, (rota) => rota.abort());
+  const novaPagina = await contexto.newPage();
+  errosNaPagina = [];
+  novaPagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
+  await novaPagina.goto(enderecoDoApp);
+  await novaPagina.locator('#total').waitFor();
+  return novaPagina;
+}
+
+/** Texto do elemento, trocando o espaço especial que o Intl coloca depois do "R$". */
+async function texto(seletor) {
+  return (await pagina.locator(seletor).innerText()).replace(/ /g, ' ');
+}
+
+const mensagem = async () => (await pagina.locator('#mensagem').inputValue()).replace(/ /g, ' ');
+
+describe('cálculo do orçamento', () => {
+  it('na primeira vez mostra um orçamento de exemplo', async () => {
+    // 12 × 8 = 96 m² × R$ 1 × 1,3 (mato alto) = 124,80 + 20 de deslocamento
+    assert.equal(await texto('#area-total'), '96 m²');
+    assert.equal(await texto('#total'), 'R$ 144,80');
+  });
+
+  it('recalcula enquanto digita as medidas', async () => {
+    await pagina.fill('#medida-0-0', '20');
+    // 20 × 8 = 160 m² × 1,3 = 208 + 20
+    assert.equal(await texto('#area-total'), '160 m²');
+    assert.equal(await texto('#total'), 'R$ 228,00');
+  });
+
+  it('serviço por planta pede a quantidade e soma no total', async () => {
+    await pagina.check('[data-servico="poda"]');
+    await pagina.fill('#quantidade-poda', '3');
+    assert.equal(await texto('#total'), 'R$ 234,80'); // 144,80 + 3 × 30
+    assert.match(await mensagem(), /Podas \(3 plantas\)/);
+  });
+
+  it('soma várias partes do terreno e permite remover', async () => {
+    await pagina.click('#adicionar-parte');
+    await pagina.click('[data-acao="trocar-forma"][data-parte="1"][data-forma="triangulo"]');
+    await pagina.fill('#medida-1-0', '4');
+    await pagina.fill('#medida-1-1', '5');
+    assert.equal(await texto('#area-total'), '106 m²'); // 96 + 10
+    assert.ok(await pagina.locator('#desenho polygon').count(), 'desenha o triângulo');
+
+    await pagina.click('[data-acao="remover-parte"][data-parte="1"]');
+    assert.equal(await texto('#area-total'), '96 m²');
+  });
+
+  it('cobra o valor mínimo e avisa', async () => {
+    await pagina.click('#novo');
+    await pagina.fill('#medida-0-0', '5');
+    await pagina.fill('#medida-0-1', '5');
+    assert.equal(await texto('#total'), 'R$ 80,00');
+    assert.ok(await pagina.locator('#aviso-minimo').isVisible());
+  });
+});
+
+describe('ações do orçamento', () => {
+  it('novo orçamento limpa tudo e pode ser desfeito', async () => {
+    await pagina.fill('#cliente', 'Dona Lúcia');
+    await pagina.click('#novo');
+    assert.equal(await pagina.inputValue('#cliente'), '');
+    assert.equal(await texto('#total'), 'R$ 0,00');
+
+    await pagina.click('#aviso button');
+    assert.equal(await pagina.inputValue('#cliente'), 'Dona Lúcia');
+    assert.equal(await texto('#total'), 'R$ 144,80');
+  });
+
+  it('copiar coloca a mensagem na área de transferência e salva no histórico', async () => {
+    await pagina.click('#copiar');
+    const copiado = await pagina.evaluate(() => navigator.clipboard.readText());
+    assert.equal(copiado, await pagina.locator('#mensagem').inputValue());
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
+  });
+
+  it('o link do WhatsApp leva a mensagem', async () => {
+    const link = await pagina.getAttribute('#whatsapp', 'href');
+    assert.ok(link?.startsWith('https://wa.me/?text='));
+    assert.equal(decodeURIComponent(link.split('text=')[1]), await pagina.locator('#mensagem').inputValue());
+  });
+
+  it('o que está sendo preenchido continua lá depois de recarregar', async () => {
+    await pagina.fill('#cliente', 'Seu João');
+    await pagina.fill('#medida-0-0', '10');
+    await pagina.reload();
+    assert.equal(await pagina.inputValue('#cliente'), 'Seu João');
+    assert.equal(await texto('#area-total'), '80 m²');
+  });
+});
+
+describe('histórico', () => {
+  /** Salva um orçamento de 10 × 10 m e começa outro em branco. */
+  async function salvarOrcamentoDe(cliente) {
+    await pagina.fill('#cliente', cliente);
+    await pagina.fill('#medida-0-0', '10');
+    await pagina.fill('#medida-0-1', '10');
+    await pagina.click('#salvar');
+    await pagina.click('#novo');
+  }
+
+  it('salva, reabre e atualiza o mesmo orçamento', async () => {
+    await salvarOrcamentoDe('Dona Lúcia');
+    assert.equal(await texto('#contagem-historico'), '· 1');
+
+    await pagina.click('[data-acao="abrir"]');
+    assert.equal(await pagina.inputValue('#cliente'), 'Dona Lúcia');
+
+    await pagina.fill('#medida-0-0', '20');
+    await pagina.click('#salvar');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1, 'não duplica');
+    assert.match(await texto('#lista-historico'), /R\$ 280,00/); // 20 × 10 × 1,3 + 20
+  });
+
+  it('busca por cliente sem acento', async () => {
+    await salvarOrcamentoDe('Dona Lúcia');
+    await salvarOrcamentoDe('Seu João');
+    await pagina.fill('#busca', 'joao');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
+    assert.match(await texto('#lista-historico'), /Seu João/);
+  });
+
+  it('apagar pode ser desfeito', async () => {
+    await salvarOrcamentoDe('Dona Lúcia');
+    await pagina.click('[data-acao="apagar"]');
+    assert.match(await texto('#lista-historico'), /Nenhum orçamento salvo/);
+    await pagina.click('#aviso button');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
+  });
+
+  it('não salva orçamento vazio', async () => {
+    await pagina.click('#novo');
+    await pagina.click('#salvar');
+    assert.match(await texto('#aviso'), /Preencha medidas e serviço/);
+    assert.equal(await pagina.locator('#lista-historico li').count(), 0);
+  });
+});
+
+describe('configurações', () => {
+  it('Pix e telefone aparecem na mensagem', async () => {
+    await pagina.click('#configuracoes summary');
+    await pagina.fill('#pix', 'cris@pix.com');
+    await pagina.fill('#telefone', '(51) 99999-0000');
+    const conteudo = await mensagem();
+    assert.match(conteudo, /Pix: cris@pix\.com/);
+    assert.match(conteudo, /Contato: \(51\) 99999-0000/);
+  });
+
+  it('mudar o preço muda o total, e dá pra voltar ao padrão', async () => {
+    await pagina.click('#configuracoes summary');
+    await pagina.fill('[data-preco-do-servico="0"]', '2');
+    assert.equal(await texto('#total'), 'R$ 269,60'); // 96 × 2 × 1,3 + 20
+    await pagina.click('#restaurar-precos');
+    assert.equal(await texto('#total'), 'R$ 144,80');
+  });
+
+  it('preços ficam salvos depois de recarregar', async () => {
+    await pagina.click('#configuracoes summary');
+    await pagina.fill('#valor-minimo', '500');
+    await pagina.reload();
+    assert.equal(await texto('#total'), 'R$ 500,00');
+  });
+});
+
+describe('celular', () => {
+  it('cabe na tela sem rolagem para os lados e desenha o terreno', async () => {
+    await contexto.close();
+    pagina = await abrirApp(CELULAR);
+    const temRolagemLateral = await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(temRolagemLateral, false);
+    assert.equal(await pagina.locator('#desenho > rect').count(), 1, 'o terreno (fora o padrão da grama)');
+  });
+});

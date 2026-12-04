@@ -70,12 +70,13 @@ const ehTextoPreenchido = (valor) => typeof valor === 'string' && valor.trim() !
  * - Valores corrompidos ou inválidos voltam para o padrão.
  * - A unidade de cada serviço sempre vem do padrão (não é editável).
  *
- * @param {unknown} salva
+ * @param {unknown} entrada
  * @returns {Configuracao}
  */
-export function mesclarComPadrao(salva) {
+export function mesclarComPadrao(entrada) {
   const padrao = criarConfigPadrao();
-  if (!salva || typeof salva !== 'object') return padrao;
+  if (!entrada || typeof entrada !== 'object') return padrao;
+  const salva = /** @type {Record<string, any>} */ (entrada);
 
   const servicosSalvos = Array.isArray(salva.servicos) ? salva.servicos : [];
   const servicos = padrao.servicos.map((servicoPadrao) => {

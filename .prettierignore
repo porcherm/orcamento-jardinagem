@@ -1,0 +1,6 @@
+node_modules/
+coverage/
+_site/
+test-results/
+package-lock.json
+icons/

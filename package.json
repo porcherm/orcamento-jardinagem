@@ -8,7 +8,20 @@
     "start": "node scripts/servidor.js",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "test:cobertura": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=scripts/**"
+    "test:cobertura": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=scripts/**",
+    "test:e2e": "node --test \"e2e/**/*.e2e.js\"",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p jsconfig.json",
+    "verificar": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:e2e",
+    "site": "node scripts/gerar-site.js"
+  },
+  "devDependencies": {
+    "eslint": "^10.1.0",
+    "playwright": "^1.63.0",
+    "prettier": "^3.8.1",
+    "typescript": "^7.0.2"
   },
   "engines": {
     "node": ">=22"

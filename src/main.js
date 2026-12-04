@@ -23,40 +23,12 @@ import { formatarMoeda, formatarNumero } from './shared/formatacao.js';
 import * as Componentes from './ui/componentes.js';
 import { gerarSvgDoTerreno } from './ui/desenho-terreno.js';
 import { criarAviso } from './ui/aviso.js';
+import { obterElementosDaTela } from './ui/tela.js';
 
-const $ = (id) => document.getElementById(id);
-const tela = {
-  cliente: $('cliente'),
-  endereco: $('endereco'),
-  partes: $('partes'),
-  adicionarParte: $('adicionar-parte'),
-  servicos: $('servicos'),
-  dificuldades: $('dificuldades'),
-  deslocamento: $('deslocamento'),
-  descarte: $('descarte'),
-  desenho: $('desenho'),
-  areaTotal: $('area-total'),
-  total: $('total'),
-  avisoMinimo: $('aviso-minimo'),
-  detalhamento: $('detalhamento'),
-  copiar: $('copiar'),
-  whatsapp: $('whatsapp'),
-  salvar: $('salvar'),
-  novo: $('novo'),
-  mensagem: $('mensagem'),
-  busca: $('busca'),
-  contagemHistorico: $('contagem-historico'),
-  listaHistorico: $('lista-historico'),
-  telefone: $('telefone'),
-  pix: $('pix'),
-  tabelaPrecos: $('tabela-precos'),
-  valorMinimo: $('valor-minimo'),
-  fatores: document.querySelectorAll('[data-fator]'),
-  restaurarPrecos: $('restaurar-precos'),
-};
+const tela = obterElementosDaTela();
 
 const armazenamento = criarArmazenamento();
-const aviso = criarAviso($('aviso'));
+const aviso = criarAviso(tela.aviso);
 
 let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
@@ -96,11 +68,18 @@ function gravarHistorico(novoHistorico) {
 
 // ---------- Desenho da tela ----------
 
+/**
+ * @param {HTMLElement} container
+ * @param {string} seletor
+ */
+const elementosEm = (container, seletor) =>
+  /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll(seletor));
+
 function desenharFormulario() {
   tela.cliente.value = pedido.cliente;
   tela.endereco.value = pedido.endereco;
-  tela.deslocamento.value = pedido.deslocamento;
-  tela.descarte.value = pedido.descarte;
+  tela.deslocamento.value = String(pedido.deslocamento);
+  tela.descarte.value = String(pedido.descarte);
   desenharPartes();
   desenharServicos();
   tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(config, pedido);
@@ -117,9 +96,9 @@ function desenharServicos() {
 function desenharConfiguracoes() {
   tela.telefone.value = config.contato.telefone;
   tela.pix.value = config.contato.pix;
-  tela.valorMinimo.value = config.valorMinimo;
+  tela.valorMinimo.value = String(config.valorMinimo);
   tela.fatores.forEach((campo) => {
-    campo.value = config.fatores[campo.dataset.fator];
+    campo.value = String(config.fatores[campo.dataset.fator ?? ''] ?? 1);
   });
   tela.tabelaPrecos.innerHTML = Componentes.renderizarTabelaDePrecos(config);
 }
@@ -131,11 +110,11 @@ function atualizarResultado() {
   tela.total.textContent = formatarMoeda(resultado.total);
   tela.avisoMinimo.style.display = resultado.valorMinimoAplicado ? 'inline-block' : 'none';
   tela.detalhamento.innerHTML = Componentes.renderizarDetalhamento(resultado);
-  tela.partes.querySelectorAll('[data-area-da-parte]').forEach((elemento) => {
+  elementosEm(tela.partes, '[data-area-da-parte]').forEach((elemento) => {
     const parte = pedido.partes[Number(elemento.dataset.areaDaParte)];
     elemento.textContent = parte ? `${formatarNumero(calcularAreaDaParte(parte))} m²` : '';
   });
-  tela.partes.querySelectorAll('.area').forEach((elemento) => {
+  elementosEm(tela.partes, '.area').forEach((elemento) => {
     elemento.classList.toggle('on', Number(elemento.dataset.parte) === pedido.parteAtiva);
   });
 
@@ -170,8 +149,9 @@ function salvarOrcamento({ silencioso = false } = {}) {
     if (!silencioso) aviso.mostrar('Preencha medidas e serviço antes de salvar.');
     return;
   }
-  if (!pedido.id) pedido = { ...pedido, id: gerarIdDeOrcamento() };
-  gravarHistorico(salvarNoHistorico(historico, criarRegistro(pedido, resultado)));
+  const id = pedido.id ?? gerarIdDeOrcamento();
+  pedido = { ...pedido, id };
+  gravarHistorico(salvarNoHistorico(historico, criarRegistro({ ...pedido, id }, resultado)));
   armazenamento.gravar(CHAVES.RASCUNHO, pedido);
   if (!silencioso) aviso.mostrar('Orçamento salvo ✓');
 }
@@ -222,60 +202,104 @@ function aoMudarConfig() {
 
 // ---------- Eventos ----------
 
-function registrarEventos() {
-  tela.cliente.addEventListener('input', () => alterarPedido(Pedido.alterarCampos(pedido, { cliente: tela.cliente.value })));
-  tela.endereco.addEventListener('input', () => alterarPedido(Pedido.alterarCampos(pedido, { endereco: tela.endereco.value })));
-  tela.deslocamento.addEventListener('input', () => alterarPedido(Pedido.alterarCampos(pedido, { deslocamento: tela.deslocamento.value })));
-  tela.descarte.addEventListener('input', () => alterarPedido(Pedido.alterarCampos(pedido, { descarte: tela.descarte.value })));
+/**
+ * Os eventos são delegados (um ouvinte por lista), então o alvo é sempre um campo ou botão.
+ * @param {Event} evento
+ */
+const alvoDoEvento = (evento) => /** @type {HTMLInputElement} */ (evento.target);
 
-  tela.partes.addEventListener('input', ({ target }) => {
+function registrarEventos() {
+  registrarEventosDoCliente();
+  registrarEventosDoTerreno();
+  registrarEventosDosServicos();
+  registrarEventosDasAcoes();
+  registrarEventosDoHistorico();
+  registrarEventosDasConfiguracoes();
+  new ResizeObserver(desenharTerreno).observe(tela.desenho);
+}
+
+function registrarEventosDoCliente() {
+  tela.cliente.addEventListener('input', () =>
+    alterarPedido(Pedido.alterarCampos(pedido, { cliente: tela.cliente.value })),
+  );
+  tela.endereco.addEventListener('input', () =>
+    alterarPedido(Pedido.alterarCampos(pedido, { endereco: tela.endereco.value })),
+  );
+  tela.deslocamento.addEventListener('input', () =>
+    alterarPedido(Pedido.alterarCampos(pedido, { deslocamento: tela.deslocamento.value })),
+  );
+  tela.descarte.addEventListener('input', () =>
+    alterarPedido(Pedido.alterarCampos(pedido, { descarte: tela.descarte.value })),
+  );
+}
+
+function registrarEventosDoTerreno() {
+  tela.partes.addEventListener('input', (evento) => {
+    const target = alvoDoEvento(evento);
     if (target.dataset.posicao === undefined) return;
-    alterarPedido(Pedido.alterarMedida(pedido, Number(target.dataset.parte), Number(target.dataset.posicao), target.value));
+    alterarPedido(
+      Pedido.alterarMedida(pedido, Number(target.dataset.parte), Number(target.dataset.posicao), target.value),
+    );
   });
-  tela.partes.addEventListener('click', ({ target }) => {
-    const elemento = target.closest('[data-acao]');
+  tela.partes.addEventListener('click', (evento) => {
+    const target = alvoDoEvento(evento);
+    const elemento = /** @type {HTMLElement|null} */ (target.closest('[data-acao]'));
     if (!elemento) return;
-    const indice = Number(elemento.dataset.parte);
+    const { acao = '', forma, parte } = elemento.dataset;
+    const indice = Number(parte);
+    /** @type {Record<string, () => void>} */
     const acoes = {
-      'trocar-forma': () => substituirPedido(Pedido.trocarForma(pedido, indice, elemento.dataset.forma)),
+      'trocar-forma': () => forma && substituirPedido(Pedido.trocarForma(pedido, indice, forma)),
       'remover-parte': () => substituirPedido(Pedido.removerParte(pedido, indice)),
       'selecionar-parte': () => {
         if (pedido.parteAtiva !== indice) alterarPedido(Pedido.selecionarParte(pedido, indice));
       },
     };
-    acoes[elemento.dataset.acao]?.();
+    acoes[acao]?.();
   });
   tela.adicionarParte.addEventListener('click', () => {
     substituirPedido(Pedido.adicionarParte(pedido));
-    $(`medida-${pedido.parteAtiva}-0`)?.focus();
+    document.getElementById(`medida-${pedido.parteAtiva}-0`)?.focus();
   });
+}
 
-  tela.servicos.addEventListener('change', ({ target }) => {
+function registrarEventosDosServicos() {
+  tela.servicos.addEventListener('change', (evento) => {
+    const target = alvoDoEvento(evento);
     if (!target.dataset.servico) return;
     pedido = Pedido.alternarServico(pedido, target.dataset.servico, target.checked);
     desenharServicos();
     atualizarResultado();
   });
-  tela.servicos.addEventListener('input', ({ target }) => {
+  tela.servicos.addEventListener('input', (evento) => {
+    const target = alvoDoEvento(evento);
     if (!target.dataset.quantidade) return;
     alterarPedido(Pedido.alterarQuantidade(pedido, target.dataset.quantidade, target.value));
   });
-  tela.dificuldades.addEventListener('change', ({ target }) => {
+  tela.dificuldades.addEventListener('change', (evento) => {
+    const target = alvoDoEvento(evento);
     alterarPedido(Pedido.alterarCampos(pedido, { dificuldade: target.value }));
   });
+}
 
+function registrarEventosDasAcoes() {
   tela.copiar.addEventListener('click', copiarOrcamento);
   tela.whatsapp.addEventListener('click', () => salvarOrcamento({ silencioso: true }));
   tela.salvar.addEventListener('click', () => salvarOrcamento());
   tela.novo.addEventListener('click', comecarNovoOrcamento);
+}
 
+function registrarEventosDoHistorico() {
   tela.busca.addEventListener('input', desenharHistorico);
-  tela.listaHistorico.addEventListener('click', ({ target }) => {
+  tela.listaHistorico.addEventListener('click', (evento) => {
+    const target = alvoDoEvento(evento);
     const { acao, id } = target.dataset;
     if (acao === 'abrir') abrirDoHistorico(id);
     if (acao === 'apagar') apagarDoHistorico(id);
   });
+}
 
+function registrarEventosDasConfiguracoes() {
   tela.telefone.addEventListener('input', () => {
     config.contato.telefone = tela.telefone.value.trim();
     salvarConfig();
@@ -286,7 +310,8 @@ function registrarEventos() {
     salvarConfig();
     atualizarResultado();
   });
-  tela.tabelaPrecos.addEventListener('input', ({ target }) => {
+  tela.tabelaPrecos.addEventListener('input', (evento) => {
+    const target = alvoDoEvento(evento);
     const { nomeDoServico, precoDoServico } = target.dataset;
     if (nomeDoServico !== undefined) config.servicos[Number(nomeDoServico)].nome = target.value;
     if (precoDoServico !== undefined) config.servicos[Number(precoDoServico)].preco = paraNumeroPositivo(target.value);
@@ -298,7 +323,9 @@ function registrarEventos() {
   });
   tela.fatores.forEach((campo) => {
     campo.addEventListener('input', () => {
-      config.fatores[campo.dataset.fator] = Math.max(1, paraNumeroPositivo(campo.value));
+      const { fator } = campo.dataset;
+      if (!fator) return;
+      config.fatores[fator] = Math.max(1, paraNumeroPositivo(campo.value));
       aoMudarConfig();
     });
   });
@@ -307,8 +334,6 @@ function registrarEventos() {
     desenharConfiguracoes();
     aoMudarConfig();
   });
-
-  new ResizeObserver(desenharTerreno).observe(tela.desenho);
 }
 
 function registrarServiceWorker() {
