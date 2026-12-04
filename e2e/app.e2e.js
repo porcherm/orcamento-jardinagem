@@ -623,8 +623,13 @@ describe('aba Rendimentos', () => {
     assert.match(await texto('#lista-a-receber'), /Dona Lúcia/);
   });
 
-  it('as 4 abas cabem no celular pequeno', async () => {
+  it('as 4 abas cabem no celular pequeno, mesmo sem a fonte Barlow e com a aba em negrito', async () => {
     await pagina.setViewportSize({ width: 320, height: 568 });
+    // Fonte larga de propósito: no celular sem internet (ou no CI) a Barlow pode não carregar.
+    await pagina.addStyleTag({
+      content: ".abas button { font-family: 'DejaVu Sans', Verdana, sans-serif !important }",
+    });
+    await irParaAba('rendimentos');
     const abas = await pagina
       .locator('.abas button')
       .evaluateAll((botoes) => botoes.map((botao) => botao.scrollWidth <= botao.clientWidth));

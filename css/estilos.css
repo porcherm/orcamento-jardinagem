@@ -1137,8 +1137,16 @@ body.modo-cliente {
 
 /* Celular pequeno (320 px): os 4 nomes das abas cabem sem cortar */
 @media (max-width: 359px) {
+  .abas {
+    padding-inline: 4px;
+  }
   .abas button {
-    font-size: 12px;
-    letter-spacing: -0.01em;
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  /* Sem negrito aqui: "Rendimentos" em negrito não cabe; a aba atual segue marcada pela cor e pelo ícone. */
+  .abas [aria-current] {
+    font-weight: 400;
   }
 }
