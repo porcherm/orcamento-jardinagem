@@ -13,7 +13,8 @@
 /** @type {readonly Readonly<Passo>[]} */
 export const PASSOS = Object.freeze([
   { id: 'terreno', nome: 'Terreno', proximo: 'Próximo: Serviço' },
-  { id: 'servico', nome: 'Serviço', proximo: 'Próximo: Extras' },
+  { id: 'servico', nome: 'Serviço', proximo: 'Próximo: Plantas' },
+  { id: 'plantas', nome: 'Plantas', proximo: 'Próximo: Extras' },
   { id: 'extras', nome: 'Extras', proximo: 'Ver orçamento' },
   { id: 'enviar', nome: 'Enviar', proximo: '' },
 ]);

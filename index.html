@@ -66,10 +66,13 @@
           <button type="button" data-ir-passo="1"><span class="trilho"></span>2 Serviço</button>
         </li>
         <li>
-          <button type="button" data-ir-passo="2"><span class="trilho"></span>3 Extras</button>
+          <button type="button" data-ir-passo="2"><span class="trilho"></span>3 Plantas</button>
         </li>
         <li>
-          <button type="button" data-ir-passo="3"><span class="trilho"></span>4 Enviar</button>
+          <button type="button" data-ir-passo="3"><span class="trilho"></span>4 Extras</button>
+        </li>
+        <li>
+          <button type="button" data-ir-passo="4"><span class="trilho"></span>5 Enviar</button>
         </li>
       </ol>
     </nav>
@@ -94,7 +97,24 @@
           <div class="seg" id="dificuldades"></div>
         </section>
 
-        <section class="passo" data-passo="2" aria-labelledby="titulo-extras" hidden>
+        <section class="passo" data-passo="2" aria-labelledby="titulo-plantas" hidden>
+          <h2 id="titulo-plantas" tabindex="-1">Vai plantar ou levar material?</h2>
+          <p class="nota">
+            Opcional. Toque em + para incluir. Os preços ficam na aba Preços; sem preço sai "a combinar".
+          </p>
+          <div class="cartao escolhidos" id="escolhidos" aria-live="polite"></div>
+          <label for="busca-catalogo" class="so-leitor">Buscar planta ou material</label>
+          <div class="busca">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-4-4" />
+            </svg>
+            <input id="busca-catalogo" type="text" placeholder="Buscar planta ou material" autocomplete="off" />
+          </div>
+          <div id="catalogo-orcamento"></div>
+        </section>
+
+        <section class="passo" data-passo="3" aria-labelledby="titulo-extras" hidden>
           <h2 id="titulo-extras" tabindex="-1">Tem algo a mais pra cobrar?</h2>
           <p class="nota">Se não tiver, é só pular.</p>
           <div class="cartao lista-campos">
@@ -114,7 +134,7 @@
           </div>
         </section>
 
-        <section class="passo" data-passo="3" aria-labelledby="titulo-enviar" hidden>
+        <section class="passo" data-passo="4" aria-labelledby="titulo-enviar" hidden>
           <h2 id="titulo-enviar" class="so-leitor" tabindex="-1">Resumo e envio</h2>
           <div class="dupla">
             <div>
@@ -200,6 +220,10 @@
             <tbody id="tabela-precos"></tbody>
           </table>
         </div>
+
+        <h2 class="secao">Plantas e materiais</h2>
+        <p class="nota">Preço por m², muda ou saco. Deixe vazio para sair "a combinar" no orçamento.</p>
+        <div id="precos-catalogo"></div>
 
         <h2 class="secao">Regras</h2>
         <div class="cartao lista-campos">

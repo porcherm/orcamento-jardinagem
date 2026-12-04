@@ -65,6 +65,27 @@ describe('link do cliente', () => {
   });
 });
 
+describe('item "a combinar" no link', () => {
+  it('a marcação vai e volta pelo link', () => {
+    const comMaterial = criarOrcamentoDoCliente({
+      codigo: 'X1',
+      cliente: '',
+      endereco: '',
+      resultado: {
+        areaTotal: 0,
+        itens: [{ tipo: 'material', descricao: 'Moréia (3 mudas)', valor: 0, aCombinar: true }],
+        subtotal: 0,
+        valorMinimoAplicado: false,
+        total: 80,
+      },
+      contato: { telefone: '', pix: '' },
+      data: 0,
+    });
+    const lido = lerLinkDoCliente(hashDe(criarLinkDoCliente(BASE, comMaterial)));
+    assert.equal(lido.itens[0].aCombinar, true);
+  });
+});
+
 describe('telefoneParaWhatsApp', () => {
   it('põe o 55 e tira a formatação', () => {
     assert.equal(telefoneParaWhatsApp('(51) 99999-0000'), '5551999990000');

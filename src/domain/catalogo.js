@@ -1,0 +1,188 @@
+/**
+ * Catálogo de espécies e materiais que o Cristiano escolhe no orçamento.
+ *
+ * Os preços começam vazios ("a combinar") de propósito: quem sabe o preço de cada muda,
+ * placa de grama ou saco é ele. Assim que ele preenche em Preços, o item entra na conta.
+ */
+import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '../shared/numeros.js';
+
+export const UNIDADES_DO_CATALOGO = Object.freeze({ METRO_QUADRADO: 'm²', MUDA: 'muda', SACO: 'saco' });
+const { METRO_QUADRADO, MUDA, SACO } = UNIDADES_DO_CATALOGO;
+
+/**
+ * @typedef {Object} ItemDoCatalogo
+ * @property {string} id
+ * @property {string} nome
+ * @property {string} categoria
+ * @property {string} unidade        um dos valores de UNIDADES_DO_CATALOGO
+ * @property {number|null} preco     por unidade; null = ainda sem preço ("a combinar")
+ */
+
+/** Categorias na ordem em que aparecem. */
+export const CATEGORIAS = Object.freeze([
+  { id: 'gramas', nome: 'Gramas', unidade: METRO_QUADRADO },
+  { id: 'ornamentais', nome: 'Plantas ornamentais', unidade: MUDA },
+  { id: 'flores', nome: 'Flores', unidade: MUDA },
+  { id: 'forracoes', nome: 'Forrações e bordaduras', unidade: MUDA },
+  { id: 'nativas', nome: 'Plantas nativas e regionais', unidade: MUDA },
+  { id: 'materiais', nome: 'Materiais de acabamento', unidade: SACO },
+]);
+
+/**
+ * Nomes por categoria. Espécie repetida em duas categorias aparece só na primeira
+ * (ex.: Margarida-do-campo fica em Flores e não se repete em Nativas).
+ */
+const NOMES = {
+  gramas: [
+    'Grama-esmeralda',
+    'Grama São Carlos',
+    'Grama-batatais',
+    'Grama-bermuda',
+    'Grama Santo Agostinho',
+    'Grama-coreana',
+  ],
+  ornamentais: [
+    'Moréia',
+    'Agapanto',
+    'Primavera',
+    'Hibisco',
+    'Clúsia',
+    'Buxinho',
+    'Azaleia',
+    'Camélia',
+    'Clívia',
+    'Aspidistra',
+    'Asplênio',
+    'Samambaia',
+    'Lanterninha',
+    'Topete-de-cardeal',
+  ],
+  flores: [
+    'Petúnia',
+    'Gerânio',
+    'Amor-perfeito',
+    'Begônia',
+    'Gazânia',
+    'Zínia',
+    'Hortênsia',
+    'Roseira',
+    'Tagetes',
+    'Verbena',
+    'Margarida-do-campo',
+    'Lírio-dos-ventos',
+  ],
+  forracoes: ['Grama-preta', 'Grama-amendoim', 'Liríope', 'Trapoeraba-roxa', 'Bacopa-amarela', 'Verbena-vermelha'],
+  nativas: [
+    'Capim-barba-de-bode',
+    'Falso-íris-azul',
+    'Margarida-do-campo',
+    'Topete-de-cardeal',
+    'Lanterninha',
+    'Grama-batatais',
+  ],
+  materiais: [
+    'Casca de pinus',
+    'Pedras decorativas',
+    'Seixos naturais',
+    'Brita branca',
+    'Terra vegetal',
+    'Substrato',
+    'Húmus de minhoca',
+    'Adubo orgânico',
+  ],
+};
+
+/** "Grama São Carlos" → "grama-sao-carlos" */
+export const criarIdDoItem = (nome) =>
+  nome
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/** @returns {ItemDoCatalogo[]} */
+export function criarCatalogoPadrao() {
+  const vistos = new Set();
+  return CATEGORIAS.flatMap((categoria) =>
+    NOMES[categoria.id]
+      .map((nome) => ({
+        id: criarIdDoItem(nome),
+        nome,
+        categoria: categoria.id,
+        unidade: categoria.unidade,
+        preco: null,
+      }))
+      .filter((item) => !vistos.has(item.id) && vistos.add(item.id)),
+  );
+}
+
+const precoValido = (valor) => (typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 ? valor : null);
+
+/**
+ * Junta os preços salvos no aparelho com o catálogo padrão: itens novos aparecem,
+ * preços inválidos voltam a "sem preço". Nome, categoria e unidade sempre vêm do padrão.
+ * @param {unknown} salvo
+ * @returns {ItemDoCatalogo[]}
+ */
+export function mesclarCatalogo(salvo) {
+  const lista = Array.isArray(salvo) ? salvo : [];
+  return criarCatalogoPadrao().map((item) => {
+    const anterior = lista.find((outro) => outro && outro.id === item.id);
+    return { ...item, preco: precoValido(anterior?.preco) };
+  });
+}
+
+/** m² aceita decimais (12,5 m² de grama); mudas e sacos são inteiros. */
+export const lerQuantidade = (item, valor) =>
+  item.unidade === METRO_QUADRADO ? paraNumeroPositivo(valor) : paraInteiroNaoNegativo(valor);
+
+const PLURAIS = { [MUDA]: 'mudas', [SACO]: 'sacos', [METRO_QUADRADO]: 'm²' };
+
+/** @param {number} quantidade @param {string} unidade @returns {string} ex.: "5 mudas", "1 saco", "12,5 m²" */
+export function descreverQuantidadeDoItem(quantidade, unidade) {
+  const numero = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 }).format(quantidade);
+  return `${numero} ${quantidade === 1 ? unidade : (PLURAIS[unidade] ?? unidade)}`;
+}
+
+/**
+ * Quantidade depois de tocar em − ou +. Na primeira vez que se toca + numa grama,
+ * a quantidade já vem com a área medida do terreno (arredondada para cima).
+ * @param {ItemDoCatalogo} item
+ * @param {number} atual
+ * @param {number} diferenca  1 ou -1
+ * @param {number} areaTotal
+ */
+export function proximaQuantidade(item, atual, diferenca, areaTotal) {
+  if (atual === 0 && diferenca > 0 && item.unidade === METRO_QUADRADO && areaTotal > 0) return Math.ceil(areaTotal);
+  return Math.max(0, Math.floor(atual) + diferenca);
+}
+
+/**
+ * @typedef {import('./orcamento.js').ItemDoOrcamento} ItemDoOrcamento
+ * @param {Record<string, string|number>} materiais  quantidade por id
+ * @param {ItemDoCatalogo[]} catalogo
+ * @returns {ItemDoOrcamento[]} na ordem do catálogo; sem preço = "a combinar", valor 0
+ */
+export function calcularItensDoCatalogo(materiais, catalogo) {
+  return catalogo
+    .map((item) => ({ item, quantidade: lerQuantidade(item, materiais?.[item.id]) }))
+    .filter(({ quantidade }) => quantidade > 0)
+    .map(({ item, quantidade }) => ({
+      tipo: /** @type {const} */ ('material'),
+      descricao: `${item.nome} (${descreverQuantidadeDoItem(quantidade, item.unidade)})`,
+      valor: item.preco === null ? 0 : arredondarCentavos(quantidade * item.preco),
+      aCombinar: item.preco === null,
+    }));
+}
+
+/**
+ * Busca sem acento e sem maiúsculas ("moreia" encontra "Moréia").
+ * @param {ItemDoCatalogo[]} catalogo
+ * @param {string} termo
+ */
+export function buscarNoCatalogo(catalogo, termo) {
+  const limpar = (texto) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const busca = limpar(termo ?? '');
+  return busca ? catalogo.filter((item) => limpar(item.nome).includes(busca)) : catalogo;
+}

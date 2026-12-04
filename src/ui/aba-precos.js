@@ -5,6 +5,7 @@
 import { criarConfigPadrao } from '../domain/precos.js';
 import { numeroParaCampo, paraNumeroPositivo } from '../shared/numeros.js';
 import { renderizarTabelaDePrecos } from './componentes.js';
+import { renderizarPrecosDoCatalogo } from './componentes-catalogo.js';
 
 /**
  * @typedef {import('../domain/precos.js').Configuracao} Configuracao
@@ -20,6 +21,7 @@ export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarPrecos 
       campo.value = numeroParaCampo(config.fatores[campo.dataset.fator ?? ''] ?? 1);
     });
     tela.tabelaPrecos.innerHTML = renderizarTabelaDePrecos(config);
+    tela.precosCatalogo.innerHTML = renderizarPrecosDoCatalogo(config.catalogo);
   }
 
   tela.tabelaPrecos.addEventListener('input', (evento) => {
@@ -28,6 +30,19 @@ export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarPrecos 
     const { servicos } = obterConfig();
     if (nomeDoServico !== undefined) servicos[Number(nomeDoServico)].nome = campo.value;
     if (precoDoServico !== undefined) servicos[Number(precoDoServico)].preco = paraNumeroPositivo(campo.value);
+    aoMudarPrecos();
+  });
+  tela.precosCatalogo.addEventListener('input', (evento) => {
+    const campo = /** @type {HTMLInputElement} */ (evento.target);
+    const item = obterConfig().catalogo.find((umItem) => umItem.id === campo.dataset.precoDoItem);
+    if (!item) return;
+    item.preco = campo.value.trim() === '' ? null : paraNumeroPositivo(campo.value);
+    // Atualiza o "X de Y com preço" da categoria sem redesenhar (o cursor não pula).
+    const daCategoria = obterConfig().catalogo.filter((outro) => outro.categoria === item.categoria);
+    const contagem = campo.closest('details')?.querySelector('summary span');
+    if (contagem) {
+      contagem.textContent = `${daCategoria.filter((outro) => outro.preco !== null).length} de ${daCategoria.length} com preço`;
+    }
     aoMudarPrecos();
   });
   tela.valorMinimo.addEventListener('input', () => {
@@ -43,7 +58,9 @@ export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarPrecos 
     });
   });
   tela.restaurarPrecos.addEventListener('click', () => {
-    trocarConfig({ ...criarConfigPadrao(), contato: obterConfig().contato });
+    // Os preços do catálogo não têm "exemplo": são do Cristiano e ficam.
+    const { contato, catalogo } = obterConfig();
+    trocarConfig({ ...criarConfigPadrao(), contato, catalogo });
     desenhar();
     aoMudarPrecos();
   });

@@ -2,6 +2,7 @@ import { calcularAreaTotal } from './formas.js';
 import { cobraPorArea, fatorDaDificuldade } from './precos.js';
 import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '../shared/numeros.js';
 import { descreverQuantidade } from '../shared/formatacao.js';
+import { calcularItensDoCatalogo } from './catalogo.js';
 
 /** Quantidade assumida quando o usuário marca um serviço por unidade e ainda não digitou nada. */
 export const QUANTIDADE_PADRAO = 1;
@@ -21,14 +22,16 @@ export const QUANTIDADE_PADRAO = 1;
  * @property {string} dificuldade
  * @property {string|number} deslocamento
  * @property {string|number} descarte
+ * @property {Record<string, string|number>} [materiais]  quantidade por id do catálogo
  */
 
 /**
  * @typedef {Object} ItemDoOrcamento
- * @property {'servico'|'deslocamento'|'descarte'} tipo
+ * @property {'servico'|'material'|'deslocamento'|'descarte'} tipo
  * @property {string} descricao
  * @property {number} valor
  * @property {number} [fator]   Multiplicador de dificuldade aplicado (só serviços por m²).
+ * @property {boolean} [aCombinar]  Item do catálogo ainda sem preço.
  */
 
 /**
@@ -54,6 +57,7 @@ export function quantidadeDoServico(pedido, idDoServico) {
  * Regra de preço:
  * - Serviços por m²: área total × preço × fator de dificuldade.
  * - Serviços por unidade (ex.: poda): quantidade × preço (sem fator).
+ * - Plantas e materiais do catálogo: quantidade × preço (sem fator); sem preço = "a combinar".
  * - Deslocamento e descarte são somados no fim.
  * - Se houver algo a cobrar e o total ficar abaixo do mínimo, cobra o mínimo.
  *
@@ -69,10 +73,11 @@ export function calcularOrcamento(pedido, config) {
   const itensDeServico = servicos.map((servico) =>
     calcularItemDeServico(servico, { areaTotal, fator, quantidade: quantidadeDoServico(pedido, servico.id) }),
   );
-  const itens = [...itensDeServico, ...calcularItensExtras(pedido)];
+  const itensDoCatalogo = calcularItensDoCatalogo(pedido.materiais ?? {}, config.catalogo ?? []);
+  const itens = [...itensDeServico, ...itensDoCatalogo, ...calcularItensExtras(pedido)];
 
   const subtotal = arredondarCentavos(itens.reduce((soma, item) => soma + item.valor, 0));
-  const temAlgoACobrar = itensDeServico.some((item) => item.valor > 0);
+  const temAlgoACobrar = [...itensDeServico, ...itensDoCatalogo].some((item) => item.valor > 0);
   const valorMinimoAplicado = temAlgoACobrar && subtotal < config.valorMinimo;
   const total = temAlgoACobrar ? Math.max(subtotal, config.valorMinimo) : 0;
 

@@ -6,13 +6,14 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 - **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Por enquanto não confere senha**: "Entrar" só abre o app, e ele não pede de novo até fechar o navegador. A verificação de verdade depende do backend (próxima etapa do roadmap) e entra em `src/ui/login.js`.
 
-- **Aba Orçamento**, em 4 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Extras** → **4 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
+- **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
 - **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
 - **Aba Rendimentos**: resumo do mês (orçado com % aprovado, aprovado, recebido e a receber, com setas para trocar de mês), a lista de quem falta pagar (o mais atrasado primeiro, com o botão do próximo passo) e os pagamentos que entraram no mês.
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
 - **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
 - **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
-- **Aba Preços**: tabela de preços, valor mínimo e fatores de dificuldade.
+- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações, nativas e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco. Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
+- **Aba Preços**: tabela de preços dos serviços, preços do catálogo (por m², muda ou saco), valor mínimo e fatores de dificuldade. "Voltar aos preços de exemplo" não apaga os preços do catálogo.
 - **Aba Conta**: telefone/WhatsApp (para onde vai o "Aprovo" do cliente), chave Pix e o botão **Sair** (volta para o login; os dados do aparelho continuam salvos).
 
 A aba e o passo atuais ficam salvos, então ao reabrir o app ele volta onde estava.

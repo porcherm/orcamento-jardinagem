@@ -86,7 +86,7 @@ async function texto(seletor) {
 
 const mensagem = async () => (await pagina.locator('#mensagem').inputValue()).replace(/ /g, ' ');
 
-const PASSO = { TERRENO: 0, SERVICO: 1, EXTRAS: 2, ENVIAR: 3 };
+const PASSO = { TERRENO: 0, SERVICO: 1, PLANTAS: 2, EXTRAS: 3, ENVIAR: 4 };
 
 /** Clica no passo pela barra de passos, como o usuário faria. */
 async function irParaPasso(passo) {
@@ -158,20 +158,22 @@ describe('navegação em passos e abas', () => {
     await pagina.click('#proximo-passo');
     assert.equal(await passoVisivel(), '1');
     await pagina.click('#proximo-passo');
-    assert.equal(await passoVisivel(), '2');
-    assert.match(await texto('#proximo-passo'), /Ver orçamento/);
+    assert.equal(await passoVisivel(), '2', 'passo Plantas');
     await pagina.click('#proximo-passo');
     assert.equal(await passoVisivel(), '3');
+    assert.match(await texto('#proximo-passo'), /Ver orçamento/);
+    await pagina.click('#proximo-passo');
+    assert.equal(await passoVisivel(), '4');
     assert.equal(await texto('#titulo-tela'), 'Orçamento pronto');
     assert.equal(await pagina.locator('#barra-total').isVisible(), false, 'no resumo o total fica na tela');
 
     await pagina.click('#voltar-passo');
-    assert.equal(await passoVisivel(), '2');
+    assert.equal(await passoVisivel(), '3');
   });
 
   it('"Corrigir medidas" no resumo volta ao terreno', async () => {
     await irParaPasso(PASSO.ENVIAR);
-    await pagina.click('[data-passo="3"] [data-ir-passo="0"]');
+    await pagina.click('[data-passo="4"] [data-ir-passo="0"]');
     assert.equal(await passoVisivel(), '0');
   });
 
@@ -187,7 +189,7 @@ describe('navegação em passos e abas', () => {
     assert.ok(await pagina.locator('#valor-minimo').isVisible());
 
     await irParaAba('orcamento');
-    assert.equal(await passoVisivel(), '2');
+    assert.equal(await passoVisivel(), String(PASSO.EXTRAS));
   });
 
   it('depois de recarregar volta para a mesma tela', async () => {
@@ -321,7 +323,7 @@ describe('histórico', () => {
     assert.equal(await texto('#contagem-historico'), '· 1');
 
     await pagina.click('[data-acao="abrir"]');
-    assert.equal(await passoVisivel(), '3', 'abre direto no resumo, pronto pra reenviar');
+    assert.equal(await passoVisivel(), String(PASSO.ENVIAR), 'abre direto no resumo, pronto pra reenviar');
     assert.equal(await pagina.inputValue('#cliente'), 'Dona Lúcia');
 
     await irParaPasso(PASSO.TERRENO);
@@ -483,7 +485,7 @@ describe('voltar do celular (botão/gesto de voltar)', () => {
     await irParaAba('salvos');
     await pagina.goBack();
     assert.equal(await texto('#titulo-tela'), 'Novo orçamento');
-    assert.equal(await passoVisivel(), '2');
+    assert.equal(await passoVisivel(), String(PASSO.EXTRAS));
   });
 });
 
@@ -746,6 +748,101 @@ describe('aba Conta', () => {
     const desenho = (aba) => pagina.locator(`.abas [data-aba="${aba}"] svg`).innerHTML();
     assert.match(await desenho('conta'), /<circle cx="12" cy="12" r="3"/);
     assert.notEqual(await desenho('precos'), await desenho('conta'));
+  });
+});
+
+describe('catálogo de plantas e materiais', () => {
+  /** Preço de um item do catálogo na aba Preços (a categoria abre se precisar). */
+  async function definirPreco(id, preco) {
+    await irParaAba('precos');
+    const campo = pagina.locator(`[data-preco-do-item="${id}"]`);
+    if (!(await campo.isVisible())) {
+      await campo.locator('xpath=ancestor::details').locator('summary').click();
+    }
+    await campo.fill(preco);
+  }
+
+  /** Toca + (ou −) num item, abrindo a categoria se estiver fechada. */
+  async function tocar(id, diferenca = 1) {
+    const botao = pagina.locator(`[data-mudar-item="${id}"][data-diferenca="${diferenca}"]`);
+    if (!(await botao.isVisible())) await botao.locator('xpath=ancestor::details').locator('summary').click();
+    await botao.click();
+  }
+
+  it('tem o passo Plantas entre Serviço e Extras, com as 6 categorias', async () => {
+    await pagina.click('#proximo-passo');
+    await pagina.click('#proximo-passo');
+    assert.equal(await texto('#titulo-plantas'), 'Vai plantar ou levar material?');
+    assert.equal(await pagina.locator('#catalogo-orcamento details').count(), 6);
+    assert.match(await texto('#escolhidos'), /Nada escolhido/);
+  });
+
+  it('o primeiro + numa grama usa a área medida; com preço, entra no total', async () => {
+    await definirPreco('grama-esmeralda', '12,50');
+    await irParaPasso(PASSO.PLANTAS);
+    await tocar('grama-esmeralda');
+    assert.equal(await pagina.inputValue('[data-quantidade-item="grama-esmeralda"]'), '96');
+    assert.equal(await texto('#barra-valor'), 'R$ 1.344,80'); // 144,80 + 96 × 12,50
+    assert.match(await texto('#escolhidos'), /Grama-esmeralda \(96 m²\)\s*R\$ 1\.200,00/);
+  });
+
+  it('item sem preço sai "a combinar" no resumo, na mensagem e na página do cliente', async () => {
+    await irParaPasso(PASSO.PLANTAS);
+    await tocar('casca-de-pinus');
+    await tocar('casca-de-pinus');
+    await irParaPasso(PASSO.ENVIAR);
+    assert.match(await texto('#detalhamento'), /Casca de pinus \(2 sacos\)\s*a combinar/);
+    assert.match(await mensagem(), /\*Plantas e materiais:\*\nCasca de pinus \(2 sacos\): a combinar/);
+    assert.equal(await texto('#total'), 'R$ 144,80', 'sem preço não muda o total');
+  });
+
+  it('digitar a quantidade funciona, e − até zero tira do orçamento', async () => {
+    await definirPreco('agapanto', '15');
+    await irParaPasso(PASSO.PLANTAS);
+    const campo = '[data-quantidade-item="agapanto"]';
+    await pagina.locator(campo).locator('xpath=ancestor::details').locator('summary').click();
+    await pagina.fill(campo, '3');
+    assert.equal(await texto('#barra-valor'), 'R$ 189,80'); // 144,80 + 3 × 15
+    await tocar('agapanto', -1);
+    await tocar('agapanto', -1);
+    await tocar('agapanto', -1);
+    assert.equal(await texto('#barra-valor'), 'R$ 144,80');
+    assert.match(await texto('#escolhidos'), /Nada escolhido/);
+  });
+
+  it('busca sem acento encontra a espécie', async () => {
+    await irParaPasso(PASSO.PLANTAS);
+    await pagina.fill('#busca-catalogo', 'moreia');
+    assert.equal(await pagina.locator('.item-catalogo').count(), 1);
+    assert.match(await texto('#catalogo-orcamento'), /Moréia/);
+  });
+
+  it('o que foi escolhido fica salvo e volta ao reabrir o orçamento', async () => {
+    await definirPreco('agapanto', '15');
+    await irParaPasso(PASSO.PLANTAS);
+    await tocar('agapanto');
+    await tocar('agapanto');
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#salvar');
+    await pagina.click('#novo');
+    await irParaAba('salvos');
+    await pagina.click('[data-acao="abrir"]');
+    assert.match(await texto('#detalhamento'), /Agapanto \(2 mudas\)\s*R\$ 30,00/);
+    await recarregar();
+    assert.match(await texto('#detalhamento'), /Agapanto \(2 mudas\)/);
+  });
+
+  it('a categoria mostra quantos itens já têm preço enquanto digita', async () => {
+    await definirPreco('agapanto', '15');
+    assert.match(await texto('details:has([data-preco-do-item="agapanto"]) summary'), /1 de 14 com preço/);
+  });
+
+  it('"Voltar aos preços de exemplo" não apaga os preços do catálogo', async () => {
+    await definirPreco('agapanto', '15');
+    await pagina.click('#restaurar-precos');
+    const campo = pagina.locator('[data-preco-do-item="agapanto"]');
+    if (!(await campo.isVisible())) await campo.locator('xpath=ancestor::details').locator('summary').click();
+    assert.equal(await campo.inputValue(), '15');
   });
 });
 
