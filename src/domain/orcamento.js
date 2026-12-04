@@ -1,0 +1,111 @@
+import { calcularAreaTotal } from './formas.js';
+import { cobraPorArea, fatorDaDificuldade } from './precos.js';
+import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '../shared/numeros.js';
+import { descreverQuantidade } from '../shared/formatacao.js';
+
+/** Quantidade assumida quando o usuário marca um serviço por unidade e ainda não digitou nada. */
+export const QUANTIDADE_PADRAO = 1;
+
+/**
+ * @typedef {import('./formas.js').ParteDoTerreno} ParteDoTerreno
+ * @typedef {import('./precos.js').Configuracao} Configuracao
+ * @typedef {import('./precos.js').Servico} Servico
+ */
+
+/**
+ * O que foi preenchido na tela e importa para o cálculo.
+ * @typedef {Object} Pedido
+ * @property {ParteDoTerreno[]} partes
+ * @property {string[]} servicosSelecionados   ids dos serviços marcados
+ * @property {Record<string, string|number>} quantidades  por id de serviço (só serviços por unidade)
+ * @property {string} dificuldade
+ * @property {string|number} deslocamento
+ * @property {string|number} descarte
+ */
+
+/**
+ * @typedef {Object} ItemDoOrcamento
+ * @property {'servico'|'deslocamento'|'descarte'} tipo
+ * @property {string} descricao
+ * @property {number} valor
+ * @property {number} [fator]   Multiplicador de dificuldade aplicado (só serviços por m²).
+ */
+
+/**
+ * @typedef {Object} ResultadoDoOrcamento
+ * @property {number} areaTotal
+ * @property {ItemDoOrcamento[]} itens
+ * @property {number} subtotal
+ * @property {boolean} valorMinimoAplicado
+ * @property {number} total
+ */
+
+/**
+ * @param {Pedido} pedido
+ * @param {string} idDoServico
+ * @returns {number}
+ */
+export function quantidadeDoServico(pedido, idDoServico) {
+  const digitada = pedido.quantidades?.[idDoServico];
+  return digitada === undefined ? QUANTIDADE_PADRAO : paraInteiroNaoNegativo(digitada);
+}
+
+/**
+ * Regra de preço:
+ * - Serviços por m²: área total × preço × fator de dificuldade.
+ * - Serviços por unidade (ex.: poda): quantidade × preço (sem fator).
+ * - Deslocamento e descarte são somados no fim.
+ * - Se houver algo a cobrar e o total ficar abaixo do mínimo, cobra o mínimo.
+ *
+ * @param {Pedido} pedido
+ * @param {Configuracao} config
+ * @returns {ResultadoDoOrcamento}
+ */
+export function calcularOrcamento(pedido, config) {
+  const areaTotal = calcularAreaTotal(pedido.partes);
+  const fator = fatorDaDificuldade(config, pedido.dificuldade);
+  const servicos = config.servicos.filter((servico) => pedido.servicosSelecionados.includes(servico.id));
+
+  const itensDeServico = servicos.map((servico) =>
+    calcularItemDeServico(servico, { areaTotal, fator, quantidade: quantidadeDoServico(pedido, servico.id) }),
+  );
+  const itens = [...itensDeServico, ...calcularItensExtras(pedido)];
+
+  const subtotal = arredondarCentavos(itens.reduce((soma, item) => soma + item.valor, 0));
+  const temAlgoACobrar = itensDeServico.some((item) => item.valor > 0);
+  const valorMinimoAplicado = temAlgoACobrar && subtotal < config.valorMinimo;
+  const total = temAlgoACobrar ? Math.max(subtotal, config.valorMinimo) : 0;
+
+  return { areaTotal, itens, subtotal, valorMinimoAplicado, total };
+}
+
+/**
+ * @param {Servico} servico
+ * @param {{areaTotal: number, fator: number, quantidade: number}} contexto
+ * @returns {ItemDoOrcamento}
+ */
+function calcularItemDeServico(servico, { areaTotal, fator, quantidade }) {
+  if (cobraPorArea(servico)) {
+    return {
+      tipo: 'servico',
+      descricao: servico.nome,
+      fator,
+      valor: arredondarCentavos(areaTotal * servico.preco * fator),
+    };
+  }
+  return {
+    tipo: 'servico',
+    descricao: `${servico.nome} (${descreverQuantidade(quantidade, servico.unidade)})`,
+    valor: arredondarCentavos(quantidade * servico.preco),
+  };
+}
+
+/** @param {Pedido} pedido @returns {ItemDoOrcamento[]} */
+function calcularItensExtras(pedido) {
+  /** @type {ItemDoOrcamento[]} */
+  const extras = [
+    { tipo: 'deslocamento', descricao: 'Deslocamento', valor: paraNumeroPositivo(pedido.deslocamento) },
+    { tipo: 'descarte', descricao: 'Descarte de resíduos', valor: paraNumeroPositivo(pedido.descarte) },
+  ];
+  return extras.filter((item) => item.valor > 0);
+}
