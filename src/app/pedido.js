@@ -34,6 +34,7 @@ export function criarPedidoVazio() {
     dificuldade: DIFICULDADE_PADRAO,
     deslocamento: '',
     descarte: '',
+    materiais: {},
   };
 }
 
@@ -73,10 +74,15 @@ export function normalizarPedido(entrada) {
     dificuldade: DIFICULDADES.some((d) => d.id === dados.dificuldade) ? dados.dificuldade : DIFICULDADE_PADRAO,
     deslocamento: valorDigitadoOu(dados.deslocamento, ''),
     descarte: valorDigitadoOu(dados.descarte, ''),
+    materiais: ehObjeto(dados.materiais) ? normalizarMateriais(dados.materiais) : {},
   };
 }
 
 const ehObjeto = (valor) => Boolean(valor) && typeof valor === 'object';
+const normalizarMateriais = (materiais) =>
+  Object.fromEntries(
+    Object.entries(materiais).filter(([, quantidade]) => ['string', 'number'].includes(typeof quantidade)),
+  );
 const textoOu = (valor, padrao) => (typeof valor === 'string' ? valor : padrao);
 const valorDigitadoOu = (valor, padrao) => (typeof valor === 'string' || typeof valor === 'number' ? valor : padrao);
 
@@ -146,3 +152,9 @@ export function somarQuantidade(pedido, idDoServico, diferenca) {
   const nova = Math.max(0, quantidadeDoServico(pedido, idDoServico) + diferenca);
   return alterarQuantidade(pedido, idDoServico, nova);
 }
+
+/** Quantidade digitada de uma planta/material do catálogo (0 ou vazio tira do orçamento). */
+export const alterarMaterial = (pedido, idDoItem, valor) => ({
+  ...pedido,
+  materiais: { ...pedido.materiais, [idDoItem]: valor },
+});

@@ -107,9 +107,9 @@ export function renderizarTabelaDePrecos(config) {
 export function renderizarDetalhamento(resultado) {
   const linhas = resultado.itens.map((item) => {
     const fator = item.fator && item.fator > 1 ? ` (×${formatarNumero(item.fator)})` : '';
-    return [item.descricao + fator, formatarMoeda(item.valor)];
+    return [item.descricao + fator, item.aCombinar ? 'a combinar' : formatarMoeda(item.valor)];
   });
-  if (!resultado.itens.some((item) => item.tipo === 'servico')) {
+  if (!resultado.itens.some((item) => item.tipo === 'servico' || item.tipo === 'material')) {
     linhas.push(['Escolha pelo menos um serviço', '—']);
   }
   return linhas

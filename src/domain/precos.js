@@ -1,3 +1,5 @@
+import { criarCatalogoPadrao, mesclarCatalogo } from './catalogo.js';
+
 /**
  * Tabela de preços e configurações do negócio.
  * Os valores de CONFIG_PADRAO são de exemplo: o usuário ajusta pela tela
@@ -23,6 +25,7 @@ export const UNIDADES = Object.freeze({
  * @property {number} valorMinimo   Nenhum orçamento sai abaixo disso.
  * @property {Record<string, number>} fatores  Multiplicador por dificuldade do terreno.
  * @property {{telefone: string, pix: string}} contato
+ * @property {import('./catalogo.js').ItemDoCatalogo[]} catalogo  Espécies e materiais com preço por unidade.
  */
 
 export const DIFICULDADES = Object.freeze([
@@ -54,6 +57,7 @@ export const CONFIG_PADRAO = congelarProfundo({
   valorMinimo: 80,
   fatores: { normal: 1, matoAlto: 1.3, dificil: 1.6 },
   contato: { telefone: '', pix: '' },
+  catalogo: criarCatalogoPadrao(),
 });
 
 /** @returns {Configuracao} cópia editável da configuração padrão */
@@ -105,6 +109,7 @@ export function mesclarComPadrao(entrada) {
       telefone: typeof contatoSalvo.telefone === 'string' ? contatoSalvo.telefone : '',
       pix: typeof contatoSalvo.pix === 'string' ? contatoSalvo.pix : '',
     },
+    catalogo: mesclarCatalogo(salva.catalogo),
   };
 }
 

@@ -33,7 +33,10 @@ export function renderizarVisaoDoCliente(orcamento) {
   const local = orcamento.endereco ? ` · ${escaparHtml(orcamento.endereco)}` : '';
   const data = orcamento.data ? ` · ${escaparHtml(formatadorDeData.format(new Date(orcamento.data)))}` : '';
   const linhas = orcamento.itens
-    .map((item) => `<tr><td>${escaparHtml(item.descricao)}</td><td>${escaparHtml(formatarMoeda(item.valor))}</td></tr>`)
+    .map(
+      (item) =>
+        `<tr><td>${escaparHtml(item.descricao)}</td><td>${item.aCombinar ? 'a combinar' : escaparHtml(formatarMoeda(item.valor))}</td></tr>`,
+    )
     .join('');
   const pix = orcamento.pix
     ? `<div class="cartao pix">

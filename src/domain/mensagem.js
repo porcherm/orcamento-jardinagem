@@ -21,7 +21,8 @@ export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
  */
 export function montarMensagem({ cliente, endereco, resultado, contato, codigo = '', linkDoCliente = '' }) {
   const servicos = resultado.itens.filter((item) => item.tipo === 'servico');
-  const extras = resultado.itens.filter((item) => item.tipo !== 'servico');
+  const materiais = resultado.itens.filter((item) => item.tipo === 'material');
+  const extras = resultado.itens.filter((item) => !['servico', 'material'].includes(item.tipo));
 
   const cabecalho = [
     `*Orçamento – ${NOME_DO_NEGOCIO}*${codigo ? ` (${codigo})` : ''}`,
@@ -38,6 +39,7 @@ export function montarMensagem({ cliente, endereco, resultado, contato, codigo =
 
   return [
     linhasPreenchidas(cabecalho),
+    secaoDeMateriais(materiais),
     `*Total: ${formatarMoeda(resultado.total)}*`,
     linhasPreenchidas(pagamento),
     linkDoCliente && `Ver e aprovar o orçamento:\n${linkDoCliente}`,
@@ -46,6 +48,14 @@ export function montarMensagem({ cliente, endereco, resultado, contato, codigo =
     .filter(Boolean)
     .join('\n\n');
 }
+
+/** @param {import('./orcamento.js').ItemDoOrcamento[]} materiais @returns {string} vazio se não houver */
+const secaoDeMateriais = (materiais) =>
+  materiais.length ? linhasPreenchidas(['*Plantas e materiais:*', ...materiais.map(descreverItemComValor)]) : '';
+
+/** @param {import('./orcamento.js').ItemDoOrcamento} item */
+const descreverItemComValor = (item) =>
+  `${item.descricao}: ${item.aCombinar ? 'a combinar' : formatarMoeda(item.valor)}`;
 
 /** @param {Array<string|false>} linhas */
 const linhasPreenchidas = (linhas) => linhas.filter(Boolean).join('\n');

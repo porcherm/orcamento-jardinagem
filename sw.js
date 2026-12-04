@@ -26,6 +26,7 @@ const ARQUIVOS = [
   './src/app/envio.js',
   './src/app/navegacao.js',
   './src/app/pedido.js',
+  './src/domain/catalogo.js',
   './src/domain/formas.js',
   './src/domain/historico.js',
   './src/domain/link-do-cliente.js',
@@ -44,6 +45,7 @@ const ARQUIVOS = [
   './src/ui/aba-salvos.js',
   './src/ui/area-de-transferencia.js',
   './src/ui/aviso.js',
+  './src/ui/componentes-catalogo.js',
   './src/ui/componentes-cliente.js',
   './src/ui/componentes-rendimentos.js',
   './src/ui/componentes-salvos.js',
@@ -53,6 +55,7 @@ const ARQUIVOS = [
   './src/ui/login.js',
   './src/ui/mudar-status.js',
   './src/ui/navegacao.js',
+  './src/ui/passo-plantas.js',
   './src/ui/tela.js',
   './src/ui/visao-do-cliente.js',
 ];

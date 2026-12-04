@@ -33,6 +33,7 @@ import { criarAbaRendimentos } from './ui/aba-rendimentos.js';
 import { criarMudancaDeStatus } from './ui/mudar-status.js';
 import { criarAbaPrecos } from './ui/aba-precos.js';
 import { criarAbaConta } from './ui/aba-conta.js';
+import { criarPassoPlantas } from './ui/passo-plantas.js';
 import { copiarTexto } from './ui/area-de-transferencia.js';
 
 const tela = obterElementosDaTela();
@@ -63,6 +64,12 @@ const abaConta = criarAbaConta(tela, {
   },
 });
 
+const passoPlantas = criarPassoPlantas(tela, {
+  obterCatalogo: () => config.catalogo,
+  obterPedido: () => pedido,
+  obterAreaTotal: () => resultado.areaTotal,
+  aoMudarPedido: alterarPedido,
+});
 const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
 const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
@@ -118,6 +125,7 @@ function desenharFormulario() {
   tela.descarte.value = String(pedido.descarte);
   desenharPartes();
   desenharServicos();
+  passoPlantas.desenhar();
   tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(config, pedido);
 }
 
@@ -161,6 +169,7 @@ function atualizarResultado() {
   tela.mensagem.value = envio.mensagem;
   tela.whatsapp.href = envio.linkDoWhatsApp;
   tela.copiarPix.hidden = !config.contato.pix;
+  passoPlantas.desenharEscolhidos(resultado);
 
   desenharTerreno();
   armazenamento.gravar(CHAVES.RASCUNHO, pedido);
@@ -239,6 +248,7 @@ function apagarDoHistorico(id) {
 function aoMudarConfig() {
   salvarConfig();
   desenharServicos();
+  passoPlantas.desenhar();
   tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(config, pedido);
   atualizarResultado();
 }

@@ -19,7 +19,7 @@ const MAX_ITENS = 20;
  * @property {string} cliente
  * @property {string} endereco
  * @property {number} area
- * @property {{descricao: string, valor: number}[]} itens
+ * @property {{descricao: string, valor: number, aCombinar: boolean}[]} itens
  * @property {number} total
  * @property {boolean} minimo     se foi cobrado o valor mínimo
  * @property {string} telefone   do Cristiano, para o botão Aprovar
@@ -38,7 +38,11 @@ export function criarOrcamentoDoCliente({ codigo, cliente, endereco, resultado, 
     cliente,
     endereco,
     area: resultado.areaTotal,
-    itens: resultado.itens.map(({ descricao, valor }) => ({ descricao, valor })),
+    itens: resultado.itens.map(({ descricao, valor, aCombinar }) => ({
+      descricao,
+      valor,
+      aCombinar: aCombinar === true,
+    })),
     total: resultado.total,
     minimo: resultado.valorMinimoAplicado,
     telefone: contato.telefone,
@@ -67,7 +71,11 @@ const PARA_CURTO = {
  */
 export function criarLinkDoCliente(base, orcamento) {
   const curto = Object.fromEntries(Object.entries(PARA_CURTO).map(([longo, chave]) => [chave, orcamento[longo]]));
-  const json = JSON.stringify({ v: VERSAO, ...curto, i: orcamento.itens.map((item) => [item.descricao, item.valor]) });
+  const json = JSON.stringify({
+    v: VERSAO,
+    ...curto,
+    i: orcamento.itens.map((item) => (item.aCombinar ? [item.descricao, item.valor, 1] : [item.descricao, item.valor])),
+  });
   return `${base.split('#')[0]}${PREFIXO_DO_LINK}${paraBase64Url(json)}`;
 }
 
@@ -81,7 +89,9 @@ export function lerLinkDoCliente(hash) {
     const dados = JSON.parse(deBase64Url(hash.slice(PREFIXO_DO_LINK.length)));
     if (!dados || dados.v !== VERSAO || !Array.isArray(dados.i)) return null;
     const longo = Object.fromEntries(Object.entries(PARA_CURTO).map(([nome, chave]) => [nome, dados[chave]]));
-    const itens = dados.i.map((item) => (Array.isArray(item) ? { descricao: item[0], valor: item[1] } : null));
+    const itens = dados.i.map((item) =>
+      Array.isArray(item) ? { descricao: item[0], valor: item[1], aCombinar: item[2] === 1 } : null,
+    );
     return normalizar({ ...longo, itens });
   } catch {
     return null;
@@ -99,7 +109,11 @@ function normalizar(dados) {
   const itens = (Array.isArray(dados.itens) ? dados.itens : [])
     .filter((item) => item && typeof item.descricao === 'string')
     .slice(0, MAX_ITENS)
-    .map((item) => ({ descricao: texto(item.descricao), valor: valorValido(item.valor) }));
+    .map((item) => ({
+      descricao: texto(item.descricao),
+      valor: valorValido(item.valor),
+      aCombinar: item.aCombinar === true,
+    }));
   return {
     codigo: texto(dados.codigo)
       .toUpperCase()
