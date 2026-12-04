@@ -1,0 +1,75 @@
+/**
+ * Liga a navegação (abas e passos) à tela: mostra/esconde as seções,
+ * marca o passo e a aba atuais e cuida dos botões de voltar e próximo.
+ * As regras (qual é o próximo passo, o que aparece em cada aba) ficam em app/navegacao.js.
+ */
+import * as Navegacao from '../app/navegacao.js';
+import { elementosEm as todos } from './tela.js';
+
+/**
+ * @param {HTMLElement} elemento
+ * @param {boolean} atual
+ * @param {string} tipo  'step' para passos, 'page' para abas.
+ */
+function marcarAtual(elemento, atual, tipo) {
+  if (atual) elemento.setAttribute('aria-current', tipo);
+  else elemento.removeAttribute('aria-current');
+}
+
+/**
+ * @param {import('./tela.js').Tela} tela
+ * @param {{inicial: Navegacao.Navegacao, aoMudar: (navegacao: Navegacao.Navegacao) => void}} opcoes
+ */
+export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
+  let estado = inicial;
+
+  function desenhar() {
+    const descricao = Navegacao.descreverNavegacao(estado);
+    tela.tituloTela.textContent = descricao.titulo;
+    tela.passos.hidden = !descricao.mostrarPassos;
+    tela.voltarPasso.hidden = !descricao.mostrarVoltar;
+    tela.barraTotal.hidden = !descricao.mostrarBarraDoTotal;
+    tela.proximoPasso.textContent = `${descricao.textoDoProximo} →`;
+
+    todos(document, '[data-aba-conteudo]').forEach((secao) => {
+      secao.hidden = secao.dataset.abaConteudo !== estado.aba;
+    });
+    todos(document, '[data-passo]').forEach((secao) => {
+      secao.hidden = Number(secao.dataset.passo) !== estado.passo;
+    });
+    todos(tela.passos, '[data-ir-passo]').forEach((botao) => {
+      const passo = Number(botao.dataset.irPasso);
+      botao.classList.toggle('feito', passo < estado.passo);
+      marcarAtual(botao, passo === estado.passo, 'step');
+    });
+    todos(tela.abas, '[data-aba]').forEach((botao) => {
+      marcarAtual(botao, botao.dataset.aba === estado.aba, 'page');
+    });
+  }
+
+  /** @param {Navegacao.Navegacao} novoEstado */
+  function ir(novoEstado) {
+    const mudou = novoEstado.aba !== estado.aba || novoEstado.passo !== estado.passo;
+    estado = novoEstado;
+    desenhar();
+    if (mudou) window.scrollTo({ top: 0 });
+    aoMudar(estado);
+  }
+
+  document.addEventListener('click', (evento) => {
+    const alvo = /** @type {HTMLElement} */ (evento.target);
+    const botaoDePasso = /** @type {HTMLElement|null} */ (alvo.closest('[data-ir-passo]'));
+    if (botaoDePasso) ir(Navegacao.irParaPasso(estado, Number(botaoDePasso.dataset.irPasso)));
+    const botaoDeAba = /** @type {HTMLElement|null} */ (alvo.closest('[data-aba]'));
+    if (botaoDeAba) ir(Navegacao.trocarAba(estado, botaoDeAba.dataset.aba ?? ''));
+  });
+  tela.voltarPasso.addEventListener('click', () => ir(Navegacao.voltar(estado)));
+  tela.proximoPasso.addEventListener('click', () => ir(Navegacao.avancar(estado)));
+
+  desenhar();
+
+  return {
+    /** @param {number} passo */
+    irParaPasso: (passo) => ir(Navegacao.irParaPasso(estado, passo)),
+  };
+}

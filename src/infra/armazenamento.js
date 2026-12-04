@@ -8,6 +8,7 @@ export const CHAVES = Object.freeze({
   CONFIGURACAO: 'configuracao',
   HISTORICO: 'historico',
   RASCUNHO: 'rascunho',
+  NAVEGACAO: 'navegacao',
 });
 
 const PREFIXO = 'orcamento-jardinagem:';

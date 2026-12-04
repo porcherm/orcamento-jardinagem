@@ -16,6 +16,7 @@ import {
   salvarNoHistorico,
 } from './domain/historico.js';
 import * as Pedido from './app/pedido.js';
+import { ULTIMO_PASSO, normalizarNavegacao } from './app/navegacao.js';
 import { CHAVES, criarArmazenamento } from './infra/armazenamento.js';
 import { calcularAreaDaParte } from './domain/formas.js';
 import { paraNumeroPositivo } from './shared/numeros.js';
@@ -23,7 +24,9 @@ import { formatarMoeda, formatarNumero } from './shared/formatacao.js';
 import * as Componentes from './ui/componentes.js';
 import { gerarSvgDoTerreno } from './ui/desenho-terreno.js';
 import { criarAviso } from './ui/aviso.js';
-import { obterElementosDaTela } from './ui/tela.js';
+import { elementosEm, obterElementosDaTela } from './ui/tela.js';
+import { criarNavegacaoDaTela } from './ui/navegacao.js';
+import { registrarServiceWorker } from './infra/service-worker.js';
 
 const tela = obterElementosDaTela();
 
@@ -34,6 +37,11 @@ let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
 let pedido = carregarRascunho();
 let resultado = calcularOrcamento(pedido, config);
+
+const navegacao = criarNavegacaoDaTela(tela, {
+  inicial: normalizarNavegacao(armazenamento.ler(CHAVES.NAVEGACAO, null)),
+  aoMudar: (estado) => armazenamento.gravar(CHAVES.NAVEGACAO, estado),
+});
 
 // ---------- Estado ----------
 
@@ -68,13 +76,6 @@ function gravarHistorico(novoHistorico) {
 
 // ---------- Desenho da tela ----------
 
-/**
- * @param {HTMLElement} container
- * @param {string} seletor
- */
-const elementosEm = (container, seletor) =>
-  /** @type {NodeListOf<HTMLElement>} */ (container.querySelectorAll(seletor));
-
 function desenharFormulario() {
   tela.cliente.value = pedido.cliente;
   tela.endereco.value = pedido.endereco;
@@ -108,6 +109,8 @@ function atualizarResultado() {
 
   tela.areaTotal.textContent = `${formatarNumero(resultado.areaTotal)} m²`;
   tela.total.textContent = formatarMoeda(resultado.total);
+  tela.barraArea.textContent = `${formatarNumero(resultado.areaTotal)} m² · total`;
+  tela.barraValor.textContent = formatarMoeda(resultado.total);
   tela.avisoMinimo.style.display = resultado.valorMinimoAplicado ? 'inline-block' : 'none';
   tela.detalhamento.innerHTML = Componentes.renderizarDetalhamento(resultado);
   elementosEm(tela.partes, '[data-area-da-parte]').forEach((elemento) => {
@@ -162,6 +165,7 @@ async function copiarOrcamento() {
     await navigator.clipboard.writeText(tela.mensagem.value);
     aviso.mostrar('Orçamento copiado! É só colar no WhatsApp.');
   } catch {
+    tela.detalhesMensagem.open = true;
     tela.mensagem.select();
     aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
   }
@@ -170,8 +174,8 @@ async function copiarOrcamento() {
 function comecarNovoOrcamento() {
   const anterior = pedido;
   substituirPedido(Pedido.criarPedidoVazio());
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  tela.cliente.focus({ preventScroll: true });
+  navegacao.irParaPasso(0);
+  document.getElementById('medida-0-0')?.focus({ preventScroll: true });
   aviso.mostrar('Começando um orçamento novo.', { aoDesfazer: () => substituirPedido(anterior) });
 }
 
@@ -179,7 +183,7 @@ function abrirDoHistorico(id) {
   const registro = historico.find((item) => item.id === id);
   if (!registro) return;
   substituirPedido({ ...registro.pedido, id: registro.id });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  navegacao.irParaPasso(ULTIMO_PASSO);
   aviso.mostrar('Orçamento aberto. Salvar atualiza o mesmo orçamento.');
 }
 
@@ -271,6 +275,13 @@ function registrarEventosDosServicos() {
     desenharServicos();
     atualizarResultado();
   });
+  tela.servicos.addEventListener('click', (evento) => {
+    const botao = /** @type {HTMLElement|null} */ (alvoDoEvento(evento).closest('[data-ajustar-quantidade]'));
+    if (!botao?.dataset.ajustarQuantidade) return;
+    pedido = Pedido.somarQuantidade(pedido, botao.dataset.ajustarQuantidade, Number(botao.dataset.diferenca));
+    desenharServicos();
+    atualizarResultado();
+  });
   tela.servicos.addEventListener('input', (evento) => {
     const target = alvoDoEvento(evento);
     if (!target.dataset.quantidade) return;
@@ -300,16 +311,13 @@ function registrarEventosDoHistorico() {
 }
 
 function registrarEventosDasConfiguracoes() {
-  tela.telefone.addEventListener('input', () => {
-    config.contato.telefone = tela.telefone.value.trim();
-    salvarConfig();
-    atualizarResultado();
-  });
-  tela.pix.addEventListener('input', () => {
-    config.contato.pix = tela.pix.value.trim();
-    salvarConfig();
-    atualizarResultado();
-  });
+  for (const chave of /** @type {const} */ (['telefone', 'pix'])) {
+    tela[chave].addEventListener('input', () => {
+      config.contato[chave] = tela[chave].value.trim();
+      salvarConfig();
+      atualizarResultado();
+    });
+  }
   tela.tabelaPrecos.addEventListener('input', (evento) => {
     const target = alvoDoEvento(evento);
     const { nomeDoServico, precoDoServico } = target.dataset;
@@ -333,13 +341,6 @@ function registrarEventosDasConfiguracoes() {
     config = { ...criarConfigPadrao(), contato: config.contato };
     desenharConfiguracoes();
     aoMudarConfig();
-  });
-}
-
-function registrarServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.register('sw.js').catch(() => {
-    // Sem service worker o app funciona normalmente, só não fica offline.
   });
 }
 

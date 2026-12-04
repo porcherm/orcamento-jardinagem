@@ -5,6 +5,7 @@
  */
 import { FORMAS, FORMA_PADRAO } from '../domain/formas.js';
 import { DIFICULDADES, DIFICULDADE_PADRAO } from '../domain/precos.js';
+import { quantidadeDoServico } from '../domain/orcamento.js';
 
 /**
  * @typedef {import('../domain/orcamento.js').Pedido & {
@@ -139,3 +140,9 @@ export const alterarQuantidade = (pedido, idDoServico, valor) => ({
   ...pedido,
   quantidades: { ...pedido.quantidades, [idDoServico]: valor },
 });
+
+/** Botões − e + da quantidade de plantas: soma (ou tira) e nunca fica abaixo de zero. */
+export function somarQuantidade(pedido, idDoServico, diferenca) {
+  const nova = Math.max(0, quantidadeDoServico(pedido, idDoServico) + diferenca);
+  return alterarQuantidade(pedido, idDoServico, nova);
+}

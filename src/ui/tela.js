@@ -15,6 +15,15 @@ export function buscarPorId(id) {
   return /** @type {T} */ (elemento);
 }
 
+/**
+ * Todos os elementos que batem com o seletor, já como lista de HTMLElement.
+ * @param {ParentNode} raiz
+ * @param {string} seletor
+ * @returns {HTMLElement[]}
+ */
+export const elementosEm = (raiz, seletor) =>
+  [...raiz.querySelectorAll(seletor)].map((e) => /** @type {HTMLElement} */ (e));
+
 /** @typedef {ReturnType<typeof obterElementosDaTela>} Tela */
 
 export function obterElementosDaTela() {
@@ -52,5 +61,14 @@ export function obterElementosDaTela() {
     valorMinimo: campo('valor-minimo'),
     fatores: /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-fator]')),
     restaurarPrecos: elemento('restaurar-precos'),
+    detalhesMensagem: /** @type {HTMLDetailsElement} */ (buscarPorId('detalhes-mensagem')),
+    tituloTela: elemento('titulo-tela'),
+    passos: elemento('passos'),
+    abas: /** @type {HTMLElement} */ (document.querySelector('.abas')),
+    voltarPasso: elemento('voltar-passo'),
+    proximoPasso: elemento('proximo-passo'),
+    barraTotal: elemento('barra-total'),
+    barraArea: elemento('barra-area'),
+    barraValor: elemento('barra-valor'),
   };
 }

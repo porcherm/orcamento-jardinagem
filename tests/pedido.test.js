@@ -23,6 +23,15 @@ describe('pedido na tela', () => {
     assert.equal(pedido.parteAtiva, 1);
   });
 
+  it('botões − e + somam na quantidade, partindo de 1 e sem ficar negativa', () => {
+    const vazio = Pedido.criarPedidoVazio();
+    assert.equal(Pedido.somarQuantidade(vazio, 'poda', 1).quantidades.poda, 2);
+    const comTres = Pedido.alterarQuantidade(vazio, 'poda', '3');
+    assert.equal(Pedido.somarQuantidade(comTres, 'poda', -1).quantidades.poda, 2);
+    assert.equal(Pedido.somarQuantidade(Pedido.alterarQuantidade(vazio, 'poda', 0), 'poda', -1).quantidades.poda, 0);
+    assert.equal(vazio.quantidades.poda, undefined, 'não altera o original');
+  });
+
   it('não deixa remover a última parte', () => {
     const pedido = Pedido.criarPedidoVazio();
     assert.equal(Pedido.removerParte(pedido, 0), pedido);

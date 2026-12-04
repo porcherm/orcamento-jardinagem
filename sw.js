@@ -17,6 +17,7 @@ const ARQUIVOS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './src/main.js',
+  './src/app/navegacao.js',
   './src/app/pedido.js',
   './src/domain/formas.js',
   './src/domain/historico.js',
@@ -24,12 +25,14 @@ const ARQUIVOS = [
   './src/domain/orcamento.js',
   './src/domain/precos.js',
   './src/infra/armazenamento.js',
+  './src/infra/service-worker.js',
   './src/shared/formatacao.js',
   './src/shared/numeros.js',
   './src/ui/aviso.js',
   './src/ui/componentes.js',
   './src/ui/desenho-terreno.js',
   './src/ui/html.js',
+  './src/ui/navegacao.js',
   './src/ui/tela.js',
 ];
 
