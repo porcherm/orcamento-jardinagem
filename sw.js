@@ -32,6 +32,7 @@ const ARQUIVOS = [
   './src/ui/componentes.js',
   './src/ui/desenho-terreno.js',
   './src/ui/html.js',
+  './src/ui/login.js',
   './src/ui/navegacao.js',
   './src/ui/tela.js',
 ];

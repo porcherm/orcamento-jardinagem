@@ -19,6 +19,31 @@
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
+    <!-- Tela de login: cobre o app até tocar em "Entrar" (por enquanto não confere senha) -->
+    <section class="login" id="tela-login" aria-labelledby="titulo-login">
+      <form class="login-cartao" id="form-login" novalidate>
+        <div class="login-marca">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21v-8" />
+            <path d="M12 13c0-4 2.5-7 7-8-.5 4.5-3 8-7 8z" />
+            <path d="M12 15c0-3-2-5.5-6-6 .3 3.5 2.3 6 6 6z" />
+          </svg>
+          Cristiano Jardinagens
+        </div>
+        <h1 id="titulo-login">Entrar</h1>
+        <p class="nota">Orçamentos de jardinagem na palma da mão.</p>
+        <div>
+          <label for="login-usuario">E-mail ou usuário</label>
+          <input id="login-usuario" type="text" autocomplete="username" placeholder="cristiano@email.com" />
+        </div>
+        <div>
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" autocomplete="current-password" placeholder="Sua senha" />
+        </div>
+        <button type="submit" class="btn principal" id="entrar">Entrar</button>
+      </form>
+    </section>
+
     <!-- Topo: nome do negócio, título da tela e "voltar" entre os passos -->
     <header class="topo">
       <button type="button" class="voltar" id="voltar-passo" aria-label="Voltar ao passo anterior" hidden>
