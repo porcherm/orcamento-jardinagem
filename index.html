@@ -48,7 +48,7 @@
       </button>
       <div>
         <div class="marca">Cristiano Jardinagens</div>
-        <h1 id="titulo-tela">Novo orçamento</h1>
+        <h1 id="titulo-tela" tabindex="-1">Novo orçamento</h1>
       </div>
     </header>
 
@@ -74,7 +74,7 @@
       <!-- ===== Aba Orçamento: 4 passos, um por vez ===== -->
       <div data-aba-conteudo="orcamento">
         <section class="passo" data-passo="0" aria-labelledby="titulo-terreno">
-          <h2 id="titulo-terreno">Qual o tamanho do terreno?</h2>
+          <h2 id="titulo-terreno" tabindex="-1">Qual o tamanho do terreno?</h2>
           <div id="partes"></div>
           <div class="fig"><svg id="desenho" role="img" aria-label="Desenho do terreno"></svg></div>
           <button type="button" class="btn somar" id="adicionar-parte">+ Somar outra parte do terreno</button>
@@ -84,34 +84,34 @@
         </section>
 
         <section class="passo" data-passo="1" aria-labelledby="titulo-servico" hidden>
-          <h2 id="titulo-servico">O que vai ser feito?</h2>
+          <h2 id="titulo-servico" tabindex="-1">O que vai ser feito?</h2>
           <div id="servicos"></div>
           <h3>Como está o terreno?</h3>
           <div class="seg" id="dificuldades"></div>
         </section>
 
         <section class="passo" data-passo="2" aria-labelledby="titulo-extras" hidden>
-          <h2 id="titulo-extras">Tem algo a mais pra cobrar?</h2>
+          <h2 id="titulo-extras" tabindex="-1">Tem algo a mais pra cobrar?</h2>
           <p class="nota">Se não tiver, é só pular.</p>
           <div class="cartao lista-campos">
             <div class="linha-campo">
               <label for="deslocamento">Deslocamento <small>ida até o cliente</small></label>
               <span class="dinheiro"
                 ><span>R$</span
-                ><input id="deslocamento" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+                ><input id="deslocamento" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
               /></span>
             </div>
             <div class="linha-campo">
               <label for="descarte">Descarte de resíduos <small>levar galhos e mato</small></label>
               <span class="dinheiro"
-                ><span>R$</span><input id="descarte" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+                ><span>R$</span><input id="descarte" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
               /></span>
             </div>
           </div>
         </section>
 
         <section class="passo" data-passo="3" aria-labelledby="titulo-enviar" hidden>
-          <h2 id="titulo-enviar" class="so-leitor">Resumo e envio</h2>
+          <h2 id="titulo-enviar" class="so-leitor" tabindex="-1">Resumo e envio</h2>
           <div class="dupla">
             <div>
               <label for="cliente">Cliente</label>
@@ -154,7 +154,7 @@
 
       <!-- ===== Aba Salvos ===== -->
       <div data-aba-conteudo="salvos" hidden>
-        <h2 class="secao">Todos os orçamentos <span id="contagem-historico"></span></h2>
+        <h2 class="secao" tabindex="-1">Todos os orçamentos <span id="contagem-historico"></span></h2>
         <label for="busca" class="so-leitor">Buscar por cliente ou bairro</label>
         <div class="busca">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -169,7 +169,7 @@
 
       <!-- ===== Aba Preços ===== -->
       <div data-aba-conteudo="precos" hidden>
-        <h2 class="secao">Serviços</h2>
+        <h2 class="secao" tabindex="-1">Serviços</h2>
         <p class="nota">
           Valores de exemplo, só pra testar. Ajuste com os preços reais; eles ficam salvos neste aparelho.
         </p>
@@ -189,15 +189,15 @@
         <div class="cartao lista-campos">
           <div class="linha-campo">
             <label for="valor-minimo">Valor mínimo <small>nenhum serviço sai abaixo (R$)</small></label>
-            <input id="valor-minimo" type="number" inputmode="decimal" min="0" />
+            <input id="valor-minimo" type="text" inputmode="decimal" autocomplete="off" />
           </div>
           <div class="linha-campo">
             <label for="fator-matoAlto">Mato alto <small>multiplica o preço por</small></label>
-            <input id="fator-matoAlto" data-fator="matoAlto" type="number" inputmode="decimal" step="0.05" min="1" />
+            <input id="fator-matoAlto" data-fator="matoAlto" type="text" inputmode="decimal" autocomplete="off" />
           </div>
           <div class="linha-campo">
             <label for="fator-dificil">Terreno difícil <small>multiplica o preço por</small></label>
-            <input id="fator-dificil" data-fator="dificil" type="number" inputmode="decimal" step="0.05" min="1" />
+            <input id="fator-dificil" data-fator="dificil" type="text" inputmode="decimal" autocomplete="off" />
           </div>
         </div>
 

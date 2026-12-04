@@ -43,6 +43,7 @@ export function iniciarLogin() {
     gravarSessao();
     mostrarLogin(false);
     window.scrollTo({ top: 0 });
+    document.getElementById('titulo-tela')?.focus({ preventScroll: true });
   });
 
   // Sem foco automático: no celular abriria o teclado por cima da tela.

@@ -19,7 +19,7 @@ import * as Pedido from './app/pedido.js';
 import { ULTIMO_PASSO, normalizarNavegacao } from './app/navegacao.js';
 import { CHAVES, criarArmazenamento } from './infra/armazenamento.js';
 import { calcularAreaDaParte } from './domain/formas.js';
-import { paraNumeroPositivo } from './shared/numeros.js';
+import { numeroParaCampo, paraNumeroPositivo } from './shared/numeros.js';
 import { formatarMoeda, formatarNumero } from './shared/formatacao.js';
 import * as Componentes from './ui/componentes.js';
 import { gerarSvgDoTerreno } from './ui/desenho-terreno.js';
@@ -98,9 +98,9 @@ function desenharServicos() {
 function desenharConfiguracoes() {
   tela.telefone.value = config.contato.telefone;
   tela.pix.value = config.contato.pix;
-  tela.valorMinimo.value = String(config.valorMinimo);
+  tela.valorMinimo.value = numeroParaCampo(config.valorMinimo);
   tela.fatores.forEach((campo) => {
-    campo.value = String(config.fatores[campo.dataset.fator ?? ''] ?? 1);
+    campo.value = numeroParaCampo(config.fatores[campo.dataset.fator ?? ''] ?? 1);
   });
   tela.tabelaPrecos.innerHTML = Componentes.renderizarTabelaDePrecos(config);
 }

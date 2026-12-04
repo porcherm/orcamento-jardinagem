@@ -377,6 +377,82 @@ describe('preços', () => {
   });
 });
 
+describe('números digitados como no Brasil', () => {
+  /** Digita tecla por tecla, como no celular (o fill() do teste pularia o problema do campo). */
+  async function digitar(seletor, conteudo) {
+    await pagina.fill(seletor, '');
+    await pagina.click(seletor);
+    await pagina.keyboard.type(conteudo);
+  }
+
+  it('vírgula decimal na medida: 12,5 × 8 = 100 m²', async () => {
+    await digitar('#medida-0-0', '12,5');
+    assert.equal(await pagina.inputValue('#medida-0-0'), '12,5', 'a vírgula não some');
+    assert.equal(await texto('#barra-area'), '100 m² · total');
+  });
+
+  it('deslocamento com milhar e centavos', async () => {
+    await irParaPasso(PASSO.EXTRAS);
+    await digitar('#deslocamento', '1.200,50');
+    assert.equal(await texto('#barra-valor'), 'R$ 1.325,30'); // 124,80 + 1.200,50
+  });
+
+  it('preço com vírgula na tabela de preços aparece e calcula certo', async () => {
+    await irParaAba('precos');
+    assert.equal(await pagina.inputValue('[data-preco-do-servico="1"]'), '1,5');
+    await digitar('[data-preco-do-servico="0"]', '1,25');
+    await irParaAba('orcamento');
+    assert.equal(await texto('#barra-valor'), 'R$ 176,00'); // 96 × 1,25 × 1,3 + 20
+  });
+});
+
+describe('foco do teclado e leitor de tela', () => {
+  it('depois de entrar, o foco vai para o título da tela', async () => {
+    await contexto.close();
+    pagina = await abrirApp(COMPUTADOR, { entrar: false });
+    await pagina.press('#login-senha', 'Enter');
+    assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-tela');
+  });
+
+  it('ao trocar de passo ou de aba, o foco vai para o título da tela nova', async () => {
+    await pagina.click('#proximo-passo');
+    assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-servico');
+    await irParaAba('salvos');
+    assert.match(await pagina.evaluate(() => document.activeElement?.textContent ?? ''), /Todos os orçamentos/);
+  });
+});
+
+describe('textos compridos', () => {
+  it('nome e endereço enormes sem espaço não empurram a tela para o lado', async () => {
+    await pagina.setViewportSize({ width: 360, height: 700 });
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.fill('#cliente', 'A'.repeat(80));
+    await pagina.fill('#endereco', `Rua${'B'.repeat(80)}`);
+    await pagina.click('#salvar');
+    await irParaAba('salvos');
+    assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+  });
+});
+
+describe('sem internet', () => {
+  it('depois de aberto uma vez, abre e calcula offline', async () => {
+    await contexto.close();
+    contexto = await navegador.newContext({ viewport: CELULAR });
+    await contexto.route(/fonts\.(googleapis|gstatic)\.com/, (rota) => rota.abort());
+    pagina = await contexto.newPage();
+    errosNaPagina = [];
+    pagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
+    await pagina.goto(enderecoDoApp);
+    await pagina.evaluate(() => navigator.serviceWorker.ready);
+
+    await contexto.setOffline(true);
+    await pagina.reload();
+    await pagina.click('#entrar');
+    await pagina.fill('#medida-0-0', '20');
+    assert.equal(await texto('#barra-valor'), 'R$ 228,00');
+  });
+});
+
 describe('celular', () => {
   beforeEach(async () => {
     await contexto.close();
