@@ -22,9 +22,9 @@ async function listarArquivos(pasta) {
 }
 
 describe('service worker', () => {
-  it('lista todos os arquivos de src/, css/ e icons/', async () => {
+  it('lista todos os arquivos de src/, css/, icons/ e img/', async () => {
     const sw = await readFile(join(RAIZ, 'sw.js'), 'utf8');
-    const pastas = ['src', 'css', 'icons'].map((pasta) => listarArquivos(join(RAIZ, pasta)));
+    const pastas = ['src', 'css', 'icons', 'img'].map((pasta) => listarArquivos(join(RAIZ, pasta)));
     const arquivos = (await Promise.all(pastas))
       .flat()
       .map((arquivo) => `./${relative(RAIZ, arquivo).replaceAll('\\', '/')}`);

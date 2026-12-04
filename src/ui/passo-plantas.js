@@ -3,7 +3,11 @@
  */
 import { lerQuantidade, proximaQuantidade } from '../domain/catalogo.js';
 import * as Pedido from '../app/pedido.js';
-import { renderizarCatalogoNoOrcamento, renderizarEscolhidos } from './componentes-catalogo.js';
+import {
+  renderizarCatalogoNoOrcamento,
+  renderizarCreditosDasFotos,
+  renderizarEscolhidos,
+} from './componentes-catalogo.js';
 
 /**
  * @param {import('./tela.js').Tela} tela
@@ -61,6 +65,8 @@ export function criarPassoPlantas(tela, { obterCatalogo, obterPedido, obterAreaT
     true,
   );
   tela.buscaCatalogo.addEventListener('input', desenhar);
+  // Os créditos não mudam com o pedido: desenha uma vez só.
+  tela.creditosFotos.innerHTML = renderizarCreditosDasFotos(obterCatalogo());
 
   return { desenhar, desenharEscolhidos };
 }

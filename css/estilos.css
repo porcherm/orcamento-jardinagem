@@ -1231,6 +1231,40 @@ body.modo-cliente {
   font-size: 13px;
   color: var(--mut);
 }
+.item-catalogo .foto {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--line); /* enquanto a foto carrega */
+}
+@media (max-width: 380px) {
+  /* celular estreito: sobra espaço para o nome ao lado do contador */
+  .item-catalogo .foto {
+    width: 44px;
+    height: 44px;
+  }
+}
+.creditos {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.creditos summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.creditos ul {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.creditos a {
+  color: inherit;
+}
 .item-catalogo .contador {
   max-width: none;
   gap: 4px;

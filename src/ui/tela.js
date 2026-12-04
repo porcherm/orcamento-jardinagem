@@ -63,6 +63,7 @@ export function obterElementosDaTela() {
     restaurarPrecos: elemento('restaurar-precos'),
     sair: elemento('sair'),
     catalogoOrcamento: elemento('catalogo-orcamento'),
+    creditosFotos: elemento('creditos-fotos'),
     buscaCatalogo: campo('busca-catalogo'),
     escolhidos: elemento('escolhidos'),
     precosCatalogo: elemento('precos-catalogo'),
