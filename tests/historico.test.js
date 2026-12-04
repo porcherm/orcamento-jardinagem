@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  apagarOrcamento,
   criarRegistro,
   filtrarHistorico,
   gerarIdDeOrcamento,
@@ -133,6 +134,62 @@ describe('normalizarHistorico', () => {
       normalizarHistorico([null, { id: 1 }, registro('ok')]).map((r) => r.id),
       ['ok'],
     );
+  });
+
+  it('descarta total NaN ou infinito (NaN também é "number")', () => {
+    assert.deepEqual(normalizarHistorico([registro('a', { total: NaN }), registro('b', { total: Infinity })]), []);
+  });
+
+  it('datas NaN viram datas válidas (formatar data inválida quebra a tela)', () => {
+    const [item] = normalizarHistorico([registro('a', { salvoEm: NaN, criadoEm: NaN, datas: { salvo: NaN } })]);
+    assert.equal(item.salvoEm, 0);
+    assert.equal(item.criadoEm, 0);
+    assert.deepEqual(item.datas, { salvo: 0 });
+  });
+});
+
+describe('apagarOrcamento', () => {
+  const lista = [registro('a'), registro('b'), registro('c')];
+
+  it('apagar o orçamento aberto dá código novo a ele', () => {
+    const apagado = apagarOrcamento(lista, { id: 'b', cliente: 'Ana' }, 'b', 'novo');
+    assert.deepEqual(
+      apagado.historico.map((r) => r.id),
+      ['a', 'c'],
+    );
+    assert.deepEqual(apagado.pedido, { id: 'novo', cliente: 'Ana' });
+  });
+
+  it('desfazer devolve o registro e o código antigo: salvar de novo não duplica', () => {
+    const apagado = apagarOrcamento(lista, { id: 'b' }, 'b', 'novo');
+    const desfeito = apagado.desfazer(apagado.historico, apagado.pedido);
+    assert.deepEqual(
+      desfeito.historico.map((r) => r.id),
+      ['a', 'b', 'c'],
+    );
+    assert.equal(desfeito.pedido.id, 'b');
+    const salvo = salvarNoHistorico(desfeito.historico, registro(desfeito.pedido.id));
+    assert.deepEqual(
+      salvo.map((r) => r.id),
+      ['b', 'a', 'c'],
+    );
+  });
+
+  it('apagar outro orçamento não mexe no aberto, nem ao desfazer', () => {
+    const aberto = { id: 'a' };
+    const apagado = apagarOrcamento(lista, aberto, 'c', 'novo');
+    assert.equal(apagado.pedido, aberto);
+    assert.equal(apagado.desfazer(apagado.historico, aberto).pedido, aberto);
+  });
+
+  it('se outro orçamento foi aberto antes de desfazer, ele continua como está', () => {
+    const apagado = apagarOrcamento(lista, { id: 'b' }, 'b', 'novo');
+    const outro = { id: 'orcamento-novo' };
+    assert.equal(apagado.desfazer(apagado.historico, outro).pedido, outro);
+  });
+
+  it('id inexistente devolve null', () => {
+    assert.equal(apagarOrcamento(lista, { id: 'a' }, 'x'), null);
   });
 });
 

@@ -146,6 +146,34 @@ export function restaurarNoHistorico(historico, registro, posicao) {
 }
 
 /**
+ * Apaga um orçamento do histórico, cuidando do orçamento aberto na tela:
+ * - se ele for o apagado, ganha código novo (salvar de novo não ressuscita o apagado);
+ * - `desfazer` devolve o registro e, se o aberto ainda for aquele, o código antigo
+ *   (senão salvar criaria uma cópia do orçamento restaurado).
+ *
+ * @template {{id: string|null}} P
+ * @param {RegistroDoHistorico[]} historico
+ * @param {P} pedidoAberto
+ * @param {string} id
+ * @param {string} [idNovo]
+ * @returns {null | {historico: RegistroDoHistorico[], pedido: P,
+ *   desfazer: (historicoAtual: RegistroDoHistorico[], pedidoAtual: P) => {historico: RegistroDoHistorico[], pedido: P}}}
+ */
+export function apagarOrcamento(historico, pedidoAberto, id, idNovo = gerarIdDeOrcamento()) {
+  const { historico: semEle, removido, posicao } = removerDoHistorico(historico, id);
+  if (!removido) return null;
+  const eraOAberto = pedidoAberto.id === id;
+  return {
+    historico: semEle,
+    pedido: eraOAberto ? { ...pedidoAberto, id: idNovo } : pedidoAberto,
+    desfazer: (historicoAtual, pedidoAtual) => ({
+      historico: restaurarNoHistorico(historicoAtual, removido, posicao),
+      pedido: eraOAberto && pedidoAtual.id === idNovo ? { ...pedidoAtual, id } : pedidoAtual,
+    }),
+  };
+}
+
+/**
  * Busca por cliente ou endereço, sem diferenciar maiúsculas nem acentos
  * ("lucia" encontra "Lúcia").
  *
@@ -179,23 +207,23 @@ function normalizarTexto(texto) {
 export function normalizarHistorico(salvo) {
   if (!Array.isArray(salvo)) return [];
   return salvo
-    .filter((item) => item && typeof item.id === 'string' && typeof item.total === 'number' && item.pedido)
+    .filter((item) => item && typeof item.id === 'string' && Number.isFinite(item.total) && item.pedido)
     .map(normalizarSituacao);
 }
 
 /** Orçamentos salvos antes de existir status entram como "Não enviado", com a data em que foram salvos. */
 function normalizarSituacao(item) {
-  const salvoEm = typeof item.salvoEm === 'number' ? item.salvoEm : 0;
+  const salvoEm = Number.isFinite(item.salvoEm) ? item.salvoEm : 0;
   const datas =
     item.datas && typeof item.datas === 'object'
       ? Object.fromEntries(
-          Object.entries(item.datas).filter(([chave, data]) => ehStatus(chave) && typeof data === 'number'),
+          Object.entries(item.datas).filter(([chave, data]) => ehStatus(chave) && Number.isFinite(data)),
         )
       : {};
   return {
     ...item,
     salvoEm,
-    criadoEm: typeof item.criadoEm === 'number' ? item.criadoEm : salvoEm,
+    criadoEm: Number.isFinite(item.criadoEm) ? item.criadoEm : salvoEm,
     status: ehStatus(item.status) ? item.status : STATUS.SALVO,
     datas: Object.keys(datas).length ? datas : { [STATUS.SALVO]: salvoEm },
   };

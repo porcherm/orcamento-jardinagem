@@ -92,6 +92,7 @@ npm start                          # abre em http://localhost:5173
 ├── sw.js                   Service worker (offline)
 ├── manifest.webmanifest    Dados para instalar como app
 ├── icons/                  Ícones do app
+├── img/catalogo/           Fotos do catálogo (passo Plantas); créditos em src/ui/fotos-do-catalogo.js
 ├── scripts/
 │   ├── servidor.js         Servidor local (npm start e testes e2e)
 │   └── gerar-site.js       Monta o _site/ para publicar, com versão nova do cache
@@ -132,7 +133,7 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 **Adicionar um formato de terreno:** nova entrada em `FORMAS` (`src/domain/formas.js`) e o desenho em `DESENHOS` (`src/ui/desenho-terreno.js`).
 
-**Criou um arquivo novo em `src/`, `css/` ou `icons/`?** Adicione-o em `ARQUIVOS` no `sw.js`. Essa lista define o que fica offline **e** o que é publicado. O teste `service-worker.test.js` falha se esquecer.
+**Criou um arquivo novo em `src/`, `css/`, `icons/` ou `img/`?** Adicione-o em `ARQUIVOS` no `sw.js`. Essa lista define o que fica offline **e** o que é publicado. O teste `service-worker.test.js` falha se esquecer.
 
 **Versão do cache:** não precisa mexer. A publicação troca `VERSAO_DO_CACHE` pelo hash do commit sozinha.
 

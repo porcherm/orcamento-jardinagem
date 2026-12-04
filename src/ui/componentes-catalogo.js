@@ -6,6 +6,7 @@ import { CATEGORIAS, UNIDADES_DO_CATALOGO, buscarNoCatalogo, lerQuantidade } fro
 import { formatarMoeda } from '../shared/formatacao.js';
 import { numeroParaCampo } from '../shared/numeros.js';
 import { escaparHtml } from './html.js';
+import { FOTOS_DO_CATALOGO, caminhoDaFoto } from './fotos-do-catalogo.js';
 
 /** @typedef {import('../domain/catalogo.js').ItemDoCatalogo} ItemDoCatalogo */
 
@@ -41,8 +42,13 @@ function renderizarItem(item, digitado) {
   const quantidade = lerQuantidade(item, digitado);
   const teclado = item.unidade === UNIDADES_DO_CATALOGO.METRO_QUADRADO ? 'decimal' : 'numeric';
   const valor = digitado === undefined || quantidade === 0 ? '' : escaparHtml(digitado);
+  const caminho = caminhoDaFoto(item.id);
+  // alt vazio: o nome já está escrito ao lado, o leitor de tela não precisa ouvir duas vezes.
+  const foto = caminho
+    ? `<img class="foto" src="${escaparHtml(caminho)}" alt="" width="56" height="56" loading="lazy" decoding="async">`
+    : '';
   return `<div class="item-catalogo${quantidade > 0 ? ' on' : ''}" data-item="${id}">
-      <span class="nome">${nome} ${precoDoItem(item)}</span>
+      ${foto}<span class="nome">${nome} ${precoDoItem(item)}</span>
       <div class="contador">
         <button type="button" data-mudar-item="${id}" data-diferenca="-1" aria-label="Tirar 1 de ${nome}">−</button>
         <input type="text" inputmode="${teclado}" autocomplete="off" placeholder="0" data-quantidade-item="${id}"
@@ -73,6 +79,26 @@ export function renderizarCatalogoNoOrcamento(catalogo, materiais, { busca, aber
       ${itens.map((item) => renderizarItem(item, materiais[item.id])).join('')}
     </details>`;
   }).join('');
+}
+
+/**
+ * Crédito de cada foto do catálogo (as licenças CC BY / CC BY-SA exigem).
+ * @param {ItemDoCatalogo[]} catalogo
+ */
+export function renderizarCreditosDasFotos(catalogo) {
+  const linhas = catalogo
+    .filter((item) => Object.hasOwn(FOTOS_DO_CATALOGO, item.id))
+    .map((item) => {
+      const { autor, licenca, fonte } = FOTOS_DO_CATALOGO[item.id];
+      const quem = autor ? `${escaparHtml(autor)}, ` : '';
+      return `<li>${escaparHtml(item.nome)}: ${quem}${escaparHtml(licenca)} ·
+        <a href="${escaparHtml(fonte)}" target="_blank" rel="noopener">Wikimedia Commons</a></li>`;
+    })
+    .join('');
+  return `<details class="creditos">
+      <summary>Créditos das fotos</summary>
+      <ul>${linhas}</ul>
+    </details>`;
 }
 
 /**
