@@ -1,5 +1,5 @@
 /**
- * Aba Preços: tabela de preços, valor mínimo, fatores de dificuldade, telefone e Pix.
+ * Aba Preços: tabela de preços, valor mínimo e fatores de dificuldade.
  * A configuração mora no main.js; aqui só se mostra nos campos e se avisa quando algo muda.
  */
 import { criarConfigPadrao } from '../domain/precos.js';
@@ -10,13 +10,11 @@ import { renderizarTabelaDePrecos } from './componentes.js';
  * @typedef {import('../domain/precos.js').Configuracao} Configuracao
  * @param {import('./tela.js').Tela} tela
  * @param {{obterConfig: () => Configuracao, trocarConfig: (config: Configuracao) => void,
- *   aoMudarContato: () => void, aoMudarPrecos: () => void}} dependencias
+ *   aoMudarPrecos: () => void}} dependencias
  */
-export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarContato, aoMudarPrecos }) {
+export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarPrecos }) {
   function desenhar() {
     const config = obterConfig();
-    tela.telefone.value = config.contato.telefone;
-    tela.pix.value = config.contato.pix;
     tela.valorMinimo.value = numeroParaCampo(config.valorMinimo);
     tela.fatores.forEach((campo) => {
       campo.value = numeroParaCampo(config.fatores[campo.dataset.fator ?? ''] ?? 1);
@@ -24,12 +22,6 @@ export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarContato
     tela.tabelaPrecos.innerHTML = renderizarTabelaDePrecos(config);
   }
 
-  for (const chave of /** @type {const} */ (['telefone', 'pix'])) {
-    tela[chave].addEventListener('input', () => {
-      obterConfig().contato[chave] = tela[chave].value.trim();
-      aoMudarContato();
-    });
-  }
   tela.tabelaPrecos.addEventListener('input', (evento) => {
     const campo = /** @type {HTMLInputElement} */ (evento.target);
     const { nomeDoServico, precoDoServico } = campo.dataset;

@@ -12,7 +12,8 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
 - **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
 - **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
-- **Aba Preços**: tabela de preços, valor mínimo, fatores de dificuldade, telefone e Pix.
+- **Aba Preços**: tabela de preços, valor mínimo e fatores de dificuldade.
+- **Aba Conta**: telefone/WhatsApp (para onde vai o "Aprovo" do cliente), chave Pix e o botão **Sair** (volta para o login; os dados do aparelho continuam salvos).
 
 A aba e o passo atuais ficam salvos, então ao reabrir o app ele volta onde estava.
 

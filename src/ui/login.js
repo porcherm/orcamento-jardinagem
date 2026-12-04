@@ -17,6 +17,14 @@ function lerSessao() {
   }
 }
 
+function apagarSessao() {
+  try {
+    sessionStorage.removeItem(CHAVE_DA_SESSAO);
+  } catch {
+    // Sem sessionStorage não há sessão para apagar.
+  }
+}
+
 function gravarSessao() {
   try {
     sessionStorage.setItem(CHAVE_DA_SESSAO, 'sim');
@@ -34,6 +42,13 @@ function mostrarLogin(visivel) {
     const parte = /** @type {HTMLElement|null} */ (document.querySelector(seletor));
     if (parte) parte.inert = visivel;
   });
+}
+
+/** Volta para a tela de login. Os dados salvos no aparelho continuam lá. */
+export function sair() {
+  apagarSessao();
+  mostrarLogin(true);
+  document.getElementById('login-usuario')?.focus();
 }
 
 export function iniciarLogin() {

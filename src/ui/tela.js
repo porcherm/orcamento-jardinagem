@@ -61,6 +61,7 @@ export function obterElementosDaTela() {
     valorMinimo: campo('valor-minimo'),
     fatores: /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-fator]')),
     restaurarPrecos: elemento('restaurar-precos'),
+    sair: elemento('sair'),
     detalhesMensagem: /** @type {HTMLDetailsElement} */ (buscarPorId('detalhes-mensagem')),
     tituloTela: elemento('titulo-tela'),
     passos: elemento('passos'),

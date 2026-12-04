@@ -32,6 +32,7 @@ import { criarAbaSalvos } from './ui/aba-salvos.js';
 import { criarAbaRendimentos } from './ui/aba-rendimentos.js';
 import { criarMudancaDeStatus } from './ui/mudar-status.js';
 import { criarAbaPrecos } from './ui/aba-precos.js';
+import { criarAbaConta } from './ui/aba-conta.js';
 import { copiarTexto } from './ui/area-de-transferencia.js';
 
 const tela = obterElementosDaTela();
@@ -52,11 +53,14 @@ const navegacao = criarNavegacaoDaTela(tela, {
 const abaPrecos = criarAbaPrecos(tela, {
   obterConfig: () => config,
   trocarConfig: (novaConfig) => (config = novaConfig),
+  aoMudarPrecos: aoMudarConfig,
+});
+const abaConta = criarAbaConta(tela, {
+  obterContato: () => config.contato,
   aoMudarContato: () => {
     salvarConfig();
     atualizarResultado();
   },
-  aoMudarPrecos: aoMudarConfig,
 });
 
 const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
@@ -127,6 +131,7 @@ function desenharServicos() {
 
 function desenharConfiguracoes() {
   abaPrecos.desenhar();
+  abaConta.desenhar();
 }
 
 function atualizarResultado() {

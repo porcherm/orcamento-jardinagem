@@ -38,6 +38,7 @@ const ARQUIVOS = [
   './src/infra/service-worker.js',
   './src/shared/formatacao.js',
   './src/shared/numeros.js',
+  './src/ui/aba-conta.js',
   './src/ui/aba-precos.js',
   './src/ui/aba-rendimentos.js',
   './src/ui/aba-salvos.js',

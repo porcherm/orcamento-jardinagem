@@ -999,8 +999,8 @@ textarea {
 }
 .abas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 0 var(--lado) env(safe-area-inset-bottom);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0 max(0px, calc((100% - var(--largura)) / 2)) env(safe-area-inset-bottom);
   background: var(--card);
   border-top: 1px solid var(--line);
 }
@@ -1024,7 +1024,7 @@ textarea {
 }
 .abas [aria-current] {
   color: var(--ink);
-  font-weight: 600;
+  box-shadow: inset 0 3px 0 var(--grass);
 }
 .abas [aria-current] svg {
   color: var(--grass);
@@ -1135,18 +1135,31 @@ body.modo-cliente {
   margin: 0;
 }
 
-/* Celular pequeno (320 px): os 4 nomes das abas cabem sem cortar */
-@media (max-width: 359px) {
-  .abas {
-    padding-inline: 4px;
-  }
+/* Celular: 5 abas lado a lado; o texto diminui para "Rendimentos" caber */
+@media (max-width: 420px) {
   .abas button {
-    padding: 0;
     font-size: 11px;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
-  /* Sem negrito aqui: "Rendimentos" em negrito não cabe; a aba atual segue marcada pela cor e pelo ícone. */
-  .abas [aria-current] {
-    font-weight: 400;
+}
+@media (max-width: 350px) {
+  .abas button {
+    font-size: 10px;
+    letter-spacing: -0.03em;
   }
+}
+
+/* Aba Conta */
+.conta-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.conta-cabecalho div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.conta-cabecalho strong {
+  font-size: 18px;
 }

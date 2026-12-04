@@ -87,4 +87,10 @@ describe('descreverNavegacao', () => {
     assert.equal(tela.titulo, 'Rendimentos');
     assert.equal(tela.mostrarPassos, false);
   });
+
+  it('a aba Conta tem título próprio', () => {
+    const tela = Navegacao.descreverNavegacao(Navegacao.trocarAba(Navegacao.criarNavegacao(), ABAS.CONTA));
+    assert.equal(tela.titulo, 'Minha conta');
+    assert.equal(tela.mostrarBarraDoTotal, false);
+  });
 });
