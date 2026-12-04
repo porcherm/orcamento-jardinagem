@@ -17,9 +17,13 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/estilos.css" />
-    <script type="module" src="src/main.js"></script>
+    <link rel="modulepreload" href="src/main.js" />
+    <script type="module" src="src/inicio.js"></script>
   </head>
   <body>
+    <!-- Página do cliente (link #ver=…): preenchida por src/ui/visao-do-cliente.js -->
+    <section class="cliente" id="tela-cliente" hidden></section>
+
     <!-- Tela de login: cobre o app até tocar em "Entrar" (por enquanto não confere senha) -->
     <section class="login" id="tela-login" aria-labelledby="titulo-login">
       <form class="login-cartao" id="form-login" novalidate>
@@ -141,6 +145,7 @@
             <button type="button" class="btn contorno" id="copiar">Copiar texto</button>
             <button type="button" class="btn contorno" id="salvar">Só salvar</button>
           </div>
+          <button type="button" class="btn contorno" id="copiar-pix" hidden>Copiar chave Pix</button>
 
           <details class="mensagem" id="detalhes-mensagem">
             <summary>Ver a mensagem que vai pro cliente</summary>
@@ -154,14 +159,16 @@
 
       <!-- ===== Aba Salvos ===== -->
       <div data-aba-conteudo="salvos" hidden>
+        <section class="cartao resumo-mes" id="resumo-mes" aria-labelledby="titulo-resumo"></section>
         <h2 class="secao" tabindex="-1">Todos os orçamentos <span id="contagem-historico"></span></h2>
-        <label for="busca" class="so-leitor">Buscar por cliente ou bairro</label>
+        <div class="filtros" id="filtros-status" role="group" aria-label="Filtrar por situação"></div>
+        <label for="busca" class="so-leitor">Buscar por cliente, bairro ou código</label>
         <div class="busca">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-4-4" />
           </svg>
-          <input id="busca" type="text" placeholder="Buscar cliente ou bairro" autocomplete="off" />
+          <input id="busca" type="text" placeholder="Buscar cliente, bairro ou código" autocomplete="off" />
         </div>
         <ul class="historico" id="lista-historico"></ul>
         <p class="nota">Ficam salvos neste celular. Enviar ou copiar já salva sozinho.</p>

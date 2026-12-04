@@ -8,6 +8,8 @@ export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
  * @property {string} endereco
  * @property {import('./orcamento.js').ResultadoDoOrcamento} resultado
  * @property {{telefone: string, pix: string}} contato
+ * @property {string} [codigo]        código curto do orçamento
+ * @property {string} [linkDoCliente] link para o cliente ver e aprovar
  */
 
 /**
@@ -17,12 +19,12 @@ export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
  * @param {DadosDaMensagem} dados
  * @returns {string}
  */
-export function montarMensagem({ cliente, endereco, resultado, contato }) {
+export function montarMensagem({ cliente, endereco, resultado, contato, codigo = '', linkDoCliente = '' }) {
   const servicos = resultado.itens.filter((item) => item.tipo === 'servico');
   const extras = resultado.itens.filter((item) => item.tipo !== 'servico');
 
   const cabecalho = [
-    `*Orçamento – ${NOME_DO_NEGOCIO}*`,
+    `*Orçamento – ${NOME_DO_NEGOCIO}*${codigo ? ` (${codigo})` : ''}`,
     cliente.trim() && `Cliente: ${cliente.trim()}`,
     endereco.trim() && `Local: ${endereco.trim()}`,
     `Área: ${formatarNumero(resultado.areaTotal)} m²`,
@@ -38,6 +40,7 @@ export function montarMensagem({ cliente, endereco, resultado, contato }) {
     linhasPreenchidas(cabecalho),
     `*Total: ${formatarMoeda(resultado.total)}*`,
     linhasPreenchidas(pagamento),
+    linkDoCliente && `Ver e aprovar o orçamento:\n${linkDoCliente}`,
     'Qualquer dúvida, é só chamar!',
   ]
     .filter(Boolean)

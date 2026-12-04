@@ -25,6 +25,12 @@ const GLOBAIS_DO_NAVEGADOR = Object.fromEntries(
     'encodeURIComponent',
     'decodeURIComponent',
     'getComputedStyle',
+    'TextEncoder',
+    'TextDecoder',
+    'btoa',
+    'atob',
+    'history',
+    'PopStateEvent',
   ].map((nome) => [nome, 'readonly']),
 );
 
@@ -33,7 +39,18 @@ const GLOBAIS_DO_SERVICE_WORKER = Object.fromEntries(
 );
 
 const GLOBAIS_DO_NODE = Object.fromEntries(
-  ['process', 'console', 'URL', 'setTimeout', 'clearTimeout', 'structuredClone'].map((nome) => [nome, 'readonly']),
+  [
+    'process',
+    'console',
+    'URL',
+    'setTimeout',
+    'clearTimeout',
+    'structuredClone',
+    'TextEncoder',
+    'TextDecoder',
+    'btoa',
+    'atob',
+  ].map((nome) => [nome, 'readonly']),
 );
 
 const regrasDeErro = {

@@ -8,6 +8,10 @@ import {
   removerDoHistorico,
   restaurarNoHistorico,
   salvarNoHistorico,
+  alterarStatusNoHistorico,
+  codigoDoOrcamento,
+  contarPorStatus,
+  filtrarPorStatus,
 } from '../src/domain/historico.js';
 
 const registro = (id, mudancas = {}) => ({
@@ -135,5 +139,69 @@ describe('normalizarHistorico', () => {
 describe('gerarIdDeOrcamento', () => {
   it('gera ids diferentes', () => {
     assert.notEqual(gerarIdDeOrcamento(1), gerarIdDeOrcamento(1));
+  });
+});
+
+describe('status no histórico', () => {
+  it('orçamento novo nasce "Não enviado" com a data de criação', () => {
+    const novo = criarRegistro({ id: 'x', cliente: 'Ana', endereco: '' }, { areaTotal: 1, total: 10, itens: [] }, 42);
+    assert.equal(novo.status, 'salvo');
+    assert.equal(novo.criadoEm, 42);
+    assert.deepEqual(novo.datas, { salvo: 42 });
+  });
+
+  it('salvar de novo mantém status, datas e criação', () => {
+    const lista = [registro('a', { status: 'aprovado', datas: { aprovado: 5 }, criadoEm: 1 })];
+    const nova = salvarNoHistorico(
+      lista,
+      registro('a', { status: 'salvo', datas: { salvo: 9 }, criadoEm: 9, total: 300 }),
+    );
+    assert.equal(nova[0].total, 300);
+    assert.equal(nova[0].status, 'aprovado');
+    assert.equal(nova[0].criadoEm, 1);
+  });
+
+  it('muda o status sem mudar a ordem', () => {
+    const lista = [registro('a', { status: 'enviado', datas: {} }), registro('b', { status: 'enviado', datas: {} })];
+    const nova = alterarStatusNoHistorico(lista, 'b', 'aprovado', 7);
+    assert.deepEqual(
+      nova.map((r) => [r.id, r.status]),
+      [
+        ['a', 'enviado'],
+        ['b', 'aprovado'],
+      ],
+    );
+  });
+
+  it('filtra e conta por status', () => {
+    const lista = [
+      registro('a', { status: 'pago' }),
+      registro('b', { status: 'enviado' }),
+      registro('c', { status: 'pago' }),
+    ];
+    assert.deepEqual(
+      filtrarPorStatus(lista, 'pago').map((r) => r.id),
+      ['a', 'c'],
+    );
+    assert.equal(filtrarPorStatus(lista, 'todos').length, 3);
+    assert.deepEqual(contarPorStatus(lista), { todos: 3, salvo: 0, enviado: 1, aprovado: 0, feito: 0, pago: 2 });
+  });
+
+  it('orçamentos antigos (sem status) entram como "Não enviado"', () => {
+    const [antigo] = normalizarHistorico([registro('a', { salvoEm: 77 })]);
+    assert.equal(antigo.status, 'salvo');
+    assert.equal(antigo.criadoEm, 77);
+    assert.deepEqual(antigo.datas, { salvo: 77 });
+    const [estranho] = normalizarHistorico([
+      registro('b', { status: 'cancelado', datas: { pago: 'ontem', feito: 3 } }),
+    ]);
+    assert.equal(estranho.status, 'salvo');
+    assert.deepEqual(estranho.datas, { feito: 3 });
+  });
+
+  it('código curto do orçamento e busca por ele', () => {
+    assert.equal(codigoDoOrcamento('orc-lz8k2x-a1b2'), '2XA1B2');
+    const lista = [registro('orc-lz8k2x-a1b2', { cliente: 'Ana' })];
+    assert.equal(filtrarHistorico(lista, '2xa1b2').length, 1);
   });
 });

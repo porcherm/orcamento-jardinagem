@@ -7,7 +7,10 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Por enquanto não confere senha**: "Entrar" só abre o app, e ele não pede de novo até fechar o navegador. A verificação de verdade depende do backend (próxima etapa do roadmap) e entra em `src/ui/login.js`.
 
 - **Aba Orçamento**, em 4 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Extras** → **4 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
-- **Aba Salvos**: histórico com busca. _Abrir / reenviar_ leva direto ao passo Enviar.
+- **Aba Salvos**: resumo do mês (orçado, aprovado, recebido e a receber, com setas para trocar de mês), filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
+- **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
+- **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
+- **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
 - **Aba Preços**: tabela de preços, valor mínimo, fatores de dificuldade, telefone e Pix.
 
 A aba e o passo atuais ficam salvos, então ao reabrir o app ele volta onde estava.
@@ -64,13 +67,17 @@ npm start                          # abre em http://localhost:5173
 ├── index.html              Só a estrutura da tela (sem regras, sem estilos inline grandes)
 ├── css/estilos.css         Visual
 ├── src/
+│   ├── inicio.js           Entrada: link do cliente (#ver=) abre só a página do cliente; senão carrega o main.js
 │   ├── main.js             Liga a tela às regras: eventos → atualiza estado → redesenha
 │   ├── domain/             Regras de negócio puras (não conhecem tela nem navegador)
 │   │   ├── formas.js       Formatos de terreno e cálculo de área
 │   │   ├── precos.js       Tabela de preços, dificuldades, configuração padrão
 │   │   ├── orcamento.js    Cálculo do orçamento (área × preço × fator, mínimo, extras)
 │   │   ├── mensagem.js     Texto do WhatsApp
-│   │   └── historico.js    Salvar / apagar / buscar orçamentos
+│   │   ├── historico.js    Salvar / apagar / buscar orçamentos
+│   │   ├── status.js       Situação do orçamento (Não enviado → … → Pago) e datas
+│   │   ├── resumo.js       Resumo do mês
+│   │   └── link-do-cliente.js  Link do orçamento para o cliente (codifica, valida o que vem de fora)
 │   ├── app/
 │   │   ├── pedido.js       Estado do formulário e alterações imutáveis
 │   │   └── navegacao.js    Aba e passo atuais (regras de avançar/voltar, o que aparece em cada tela)
