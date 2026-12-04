@@ -23,6 +23,7 @@ export const ABAS = Object.freeze({
   SALVOS: 'salvos',
   RENDIMENTOS: 'rendimentos',
   PRECOS: 'precos',
+  CONTA: 'conta',
 });
 
 export const ULTIMO_PASSO = PASSOS.length - 1;
@@ -33,6 +34,7 @@ const TITULOS = Object.freeze({
   [ABAS.SALVOS]: 'Orçamentos salvos',
   [ABAS.RENDIMENTOS]: 'Rendimentos',
   [ABAS.PRECOS]: 'Meus preços',
+  [ABAS.CONTA]: 'Minha conta',
 });
 
 /**

@@ -217,18 +217,36 @@
           </div>
         </div>
 
-        <h2 class="secao">Meus dados no orçamento</h2>
+        <button type="button" class="link perigo" id="restaurar-precos">Voltar aos preços de exemplo</button>
+      </div>
+
+      <!-- ===== Aba Conta ===== -->
+      <div data-aba-conteudo="conta" hidden>
+        <div class="cartao conta-cabecalho">
+          <img src="icons/logo.svg" alt="" width="56" height="56" />
+          <div>
+            <strong>Cristiano Jardinagens</strong>
+            <span class="nota">Esses dados vão nos orçamentos e no link do cliente.</span>
+          </div>
+        </div>
+        <h2 class="secao" tabindex="-1">Meus dados</h2>
         <div class="cartao campos">
           <div>
-            <label for="telefone">Telefone / WhatsApp</label>
+            <label for="telefone"
+              >Telefone / WhatsApp <small>é para este número que o cliente manda o "Aprovo"</small></label
+            >
             <input id="telefone" type="text" inputmode="tel" placeholder="(51) 9 0000-0000" autocomplete="off" />
           </div>
           <div>
-            <label for="pix">Chave Pix</label>
+            <label for="pix">Chave Pix <small>aparece no orçamento e no botão "Copiar chave Pix"</small></label>
             <input id="pix" type="text" placeholder="CPF, e-mail ou telefone" autocomplete="off" />
           </div>
         </div>
-        <button type="button" class="link perigo" id="restaurar-precos">Voltar aos preços de exemplo</button>
+        <h2 class="secao">Acesso</h2>
+        <div class="cartao campos">
+          <p class="nota">Os orçamentos e os preços ficam salvos neste aparelho, mesmo depois de sair.</p>
+          <button type="button" class="btn contorno" id="sair">Sair</button>
+        </div>
       </div>
     </main>
 
@@ -260,10 +278,17 @@
         </button>
         <button type="button" data-aba="precos">
           <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
+            <circle cx="8" cy="8" r="1.6" />
+          </svg>
+          Preços
+        </button>
+        <button type="button" data-aba="conta">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />
           </svg>
-          Preços
+          Conta
         </button>
       </nav>
     </footer>

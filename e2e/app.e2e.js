@@ -362,7 +362,7 @@ describe('histórico', () => {
 
 describe('preços', () => {
   it('Pix e telefone aparecem na mensagem', async () => {
-    await irParaAba('precos');
+    await irParaAba('conta');
     await pagina.fill('#pix', 'cris@pix.com');
     await pagina.fill('#telefone', '(51) 99999-0000');
     const conteudo = await mensagem();
@@ -491,7 +491,7 @@ describe('copiar chave Pix', () => {
   it('o botão só aparece com Pix configurado e copia só a chave', async () => {
     await irParaPasso(PASSO.ENVIAR);
     assert.equal(await pagina.locator('#copiar-pix').isVisible(), false, 'sem Pix, sem botão');
-    await irParaAba('precos');
+    await irParaAba('conta');
     await pagina.fill('#pix', 'cris@pix.com');
     await irParaPasso(PASSO.ENVIAR);
     await pagina.click('#copiar-pix');
@@ -623,25 +623,31 @@ describe('aba Rendimentos', () => {
     assert.match(await texto('#lista-a-receber'), /Dona Lúcia/);
   });
 
-  it('as 4 abas cabem no celular pequeno, mesmo sem a fonte Barlow e com a aba em negrito', async () => {
-    await pagina.setViewportSize({ width: 320, height: 568 });
+  it('as 5 abas cabem no celular, do pequeno ao grande, mesmo com uma fonte larga', async () => {
     // Fonte larga de propósito: no celular sem internet (ou no CI) a Barlow pode não carregar.
     await pagina.addStyleTag({
       content: ".abas button { font-family: 'DejaVu Sans', Verdana, sans-serif !important }",
     });
     await irParaAba('rendimentos');
-    const abas = await pagina
-      .locator('.abas button')
-      .evaluateAll((botoes) => botoes.map((botao) => botao.scrollWidth <= botao.clientWidth));
-    assert.deepEqual(abas, [true, true, true, true]);
-    assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    for (const largura of [320, 360, 390]) {
+      await pagina.setViewportSize({ width: largura, height: 640 });
+      const cabem = await pagina.locator('.abas button').evaluateAll((botoes) =>
+        botoes.map((botao) => {
+          const trecho = document.createRange();
+          trecho.selectNodeContents(botao);
+          return trecho.getBoundingClientRect().width <= botao.clientWidth;
+        }),
+      );
+      assert.deepEqual(cabem, [true, true, true, true, true], `${largura}px`);
+      assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+    }
   });
 });
 
 describe('link para o cliente aprovar', () => {
   /** Prepara um orçamento com nome, telefone e Pix e devolve o link que vai na mensagem. */
   async function pegarLink(cliente = 'Dona Lúcia') {
-    await irParaAba('precos');
+    await irParaAba('conta');
     await pagina.fill('#telefone', '(51) 99999-0000');
     await pagina.fill('#pix', 'cris@pix.com');
     await irParaPasso(PASSO.ENVIAR);
@@ -697,6 +703,49 @@ describe('link para o cliente aprovar', () => {
     assert.match(await paginaDoCliente.locator('#tela-cliente').innerText(), /Não deu para abrir este orçamento/);
     assert.equal(await paginaDoCliente.locator('#tela-login').isVisible(), false);
     await contextoDoCliente.close();
+  });
+});
+
+describe('aba Conta', () => {
+  it('telefone e Pix ficam na Conta (não mais em Preços) e vão para o orçamento', async () => {
+    await irParaAba('precos');
+    assert.equal(await pagina.locator('#pix').isVisible(), false);
+    await irParaAba('conta');
+    assert.equal(await texto('#titulo-tela'), 'Minha conta');
+    await pagina.fill('#telefone', '(51) 99999-0000');
+    await pagina.fill('#pix', 'cris@pix.com');
+    assert.match(await mensagem(), /Pix: cris@pix\.com/);
+    await recarregar();
+    await irParaAba('conta');
+    assert.equal(await pagina.inputValue('#pix'), 'cris@pix.com', 'fica salvo');
+  });
+
+  it('voltar aos preços de exemplo não apaga os dados da conta', async () => {
+    await irParaAba('conta');
+    await pagina.fill('#pix', 'cris@pix.com');
+    await irParaAba('precos');
+    await pagina.click('#restaurar-precos');
+    await irParaAba('conta');
+    assert.equal(await pagina.inputValue('#pix'), 'cris@pix.com');
+  });
+
+  it('Sair volta para o login sem perder os orçamentos', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#salvar');
+    await irParaAba('conta');
+    await pagina.click('#sair');
+    assert.ok(await pagina.locator('#tela-login').isVisible());
+    await recarregar();
+    assert.ok(await pagina.locator('#tela-login').isVisible(), 'continua fora depois de recarregar');
+    await pagina.click('#entrar');
+    await irParaAba('salvos');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
+  });
+
+  it('ícones: Conta usa o sol e Preços tem um ícone próprio', async () => {
+    const desenho = (aba) => pagina.locator(`.abas [data-aba="${aba}"] svg`).innerHTML();
+    assert.match(await desenho('conta'), /<circle cx="12" cy="12" r="3"/);
+    assert.notEqual(await desenho('precos'), await desenho('conta'));
   });
 });
 
