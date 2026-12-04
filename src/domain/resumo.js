@@ -61,3 +61,25 @@ export function somarMeses({ ano, mes }, passo) {
   const data = new Date(ano, mes + passo, 1);
   return { ano: data.getFullYear(), mes: data.getMonth() };
 }
+
+/**
+ * Quem ainda deve: aprovados ou feitos, do mais antigo para o mais novo (o mais atrasado primeiro).
+ * @param {import('./historico.js').RegistroDoHistorico[]} historico
+ */
+export function listarAReceber(historico) {
+  return historico
+    .filter((registro) => A_RECEBER.includes(registro.status))
+    .sort((a, b) => (dataDaAprovacao(a) ?? a.criadoEm) - (dataDaAprovacao(b) ?? b.criadoEm));
+}
+
+/**
+ * Pagamentos que entraram no mês, do mais recente para o mais antigo.
+ * @param {import('./historico.js').RegistroDoHistorico[]} historico
+ * @param {number} ano
+ * @param {number} mes  0 = janeiro
+ */
+export function listarRecebidosNoMes(historico, ano, mes) {
+  return historico
+    .filter((registro) => noMes(registro.datas?.[STATUS.PAGO], ano, mes))
+    .sort((a, b) => b.datas[STATUS.PAGO] - a.datas[STATUS.PAGO]);
+}

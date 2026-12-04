@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { resumirMes, somarMeses } from '../src/domain/resumo.js';
+import { listarAReceber, listarRecebidosNoMes, resumirMes, somarMeses } from '../src/domain/resumo.js';
 
 const dia = (ano, mes, d = 10) => new Date(ano, mes, d, 12).getTime();
 const DEZ = dia(2026, 11);
@@ -46,5 +46,33 @@ describe('somarMeses', () => {
   it('vira o ano nos dois sentidos', () => {
     assert.deepEqual(somarMeses({ ano: 2026, mes: 11 }, 1), { ano: 2027, mes: 0 });
     assert.deepEqual(somarMeses({ ano: 2026, mes: 0 }, -1), { ano: 2025, mes: 11 });
+  });
+});
+
+describe('listas da aba Rendimentos', () => {
+  const antigo = { id: 'antigo', total: 1, status: 'feito', datas: { aprovado: dia(2026, 9) }, criadoEm: dia(2026, 9) };
+  const novo = { id: 'novo', total: 1, status: 'aprovado', datas: { aprovado: DEZ }, criadoEm: DEZ };
+  const pagoDez = { id: 'pagoDez', total: 1, status: 'pago', datas: { pago: dia(2026, 11, 3) }, criadoEm: NOV };
+  const pagoDezDepois = { id: 'pagoDez2', total: 1, status: 'pago', datas: { pago: dia(2026, 11, 20) }, criadoEm: NOV };
+  const pagoNov = { id: 'pagoNov', total: 1, status: 'pago', datas: { pago: NOV }, criadoEm: NOV };
+  const enviado = { id: 'enviado', total: 1, status: 'enviado', datas: {}, criadoEm: DEZ };
+  const todos = [novo, pagoDez, enviado, antigo, pagoNov, pagoDezDepois];
+
+  it('a receber: só aprovados e feitos, o mais atrasado primeiro', () => {
+    assert.deepEqual(
+      listarAReceber(todos).map((r) => r.id),
+      ['antigo', 'novo'],
+    );
+  });
+
+  it('recebidos no mês: só os pagos naquele mês, o mais recente primeiro', () => {
+    assert.deepEqual(
+      listarRecebidosNoMes(todos, 2026, 11).map((r) => r.id),
+      ['pagoDez2', 'pagoDez'],
+    );
+    assert.deepEqual(
+      listarRecebidosNoMes(todos, 2026, 10).map((r) => r.id),
+      ['pagoNov'],
+    );
   });
 });

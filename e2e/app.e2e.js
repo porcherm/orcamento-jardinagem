@@ -428,6 +428,8 @@ describe('foco do teclado e leitor de tela', () => {
     await pagina.click('#proximo-passo');
     assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-servico');
     await irParaAba('salvos');
+    assert.match(await pagina.evaluate(() => document.activeElement?.textContent ?? ''), /Todos os orçamentos/);
+    await irParaAba('rendimentos');
     assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-resumo');
   });
 });
@@ -566,18 +568,31 @@ describe('situação dos orçamentos', () => {
   });
 });
 
-describe('resumo do mês', () => {
+describe('aba Rendimentos', () => {
+  const numero = (rotulo) => texto(`.numero:has(dt:text-is("${rotulo}")) dd`);
+
+  it('Salvos e Rendimentos são abas separadas', async () => {
+    await irParaAba('salvos');
+    assert.equal(await pagina.locator('#resumo-mes').isVisible(), false, 'resumo não fica no histórico');
+    assert.ok(await pagina.locator('#lista-historico').isVisible());
+    await irParaAba('rendimentos');
+    assert.equal(await texto('#titulo-tela'), 'Rendimentos');
+    assert.ok(await pagina.locator('#resumo-mes').isVisible());
+    assert.equal(await pagina.locator('#lista-historico').isVisible(), false, 'histórico não fica nos rendimentos');
+  });
+
   it('mostra orçado, recebido e a receber, e troca de mês', async () => {
     await irParaPasso(PASSO.ENVIAR);
     await pagina.click('#copiar'); // R$ 144,80
-    await irParaAba('salvos');
-    const numero = (rotulo) => texto(`.numero:has(dt:text-is("${rotulo}")) dd`);
+    await irParaAba('rendimentos');
     assert.equal(await numero('Orçado'), 'R$ 144,80');
     assert.equal(await numero('Recebido'), 'R$ 0,00');
 
+    await irParaAba('salvos');
     await pagina.selectOption('[data-mudar-status]', 'feito');
+    await irParaAba('rendimentos');
     assert.equal(await numero('A receber'), 'R$ 144,80');
-    await pagina.click('[data-acao="status"]'); // Recebi o pagamento
+    await pagina.click('#lista-a-receber [data-acao="status"]'); // Recebi o pagamento
     assert.equal(await numero('Recebido'), 'R$ 144,80');
     assert.equal(await numero('A receber'), 'R$ 0,00');
 
@@ -586,6 +601,35 @@ describe('resumo do mês', () => {
     assert.notEqual(await texto('#titulo-resumo'), mesAtual);
     assert.equal(await numero('Orçado'), 'R$ 0,00');
     assert.equal(await numero('A receber'), 'R$ 0,00', 'a receber não depende do mês e aqui está zerado');
+  });
+
+  it('quem falta pagar aparece em "A receber" e vai para "Recebidos" ao marcar o pagamento', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.fill('#cliente', 'Dona Lúcia');
+    await pagina.click('#copiar');
+    await irParaAba('rendimentos');
+    assert.match(await texto('#lista-a-receber'), /Nada a receber/);
+
+    await irParaAba('salvos');
+    await pagina.click('[data-acao="status"]'); // Cliente aprovou
+    await irParaAba('rendimentos');
+    assert.match(await texto('#lista-a-receber'), /Dona Lúcia/);
+    await pagina.click('#lista-a-receber [data-acao="status"]'); // Serviço feito
+    await pagina.click('#lista-a-receber [data-acao="status"]'); // Recebi o pagamento
+    assert.match(await texto('#lista-a-receber'), /Nada a receber/);
+    assert.match(await texto('#lista-recebidos'), /Dona Lúcia/);
+
+    await pagina.click('#aviso button'); // Desfazer
+    assert.match(await texto('#lista-a-receber'), /Dona Lúcia/);
+  });
+
+  it('as 4 abas cabem no celular pequeno', async () => {
+    await pagina.setViewportSize({ width: 320, height: 568 });
+    const abas = await pagina
+      .locator('.abas button')
+      .evaluateAll((botoes) => botoes.map((botao) => botao.scrollWidth <= botao.clientWidth));
+    assert.deepEqual(abas, [true, true, true, true]);
+    assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
   });
 });
 

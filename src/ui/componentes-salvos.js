@@ -1,44 +1,11 @@
 /**
- * HTML da aba Salvos: resumo do mês, filtros por situação e a lista de orçamentos.
+ * HTML da aba Salvos: filtros por situação e a lista de orçamentos.
  * Funções puras (testáveis no Node); todo texto variável passa por escaparHtml.
  */
 import { NOMES_DOS_STATUS, ORDEM_DOS_STATUS, proximaAcao } from '../domain/status.js';
 import { codigoDoOrcamento } from '../domain/historico.js';
 import { formatarDataHora, formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 import { escaparHtml } from './html.js';
-
-const formatadorDoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
-
-/** @param {{ano: number, mes: number}} periodo @returns {string} ex.: "Dezembro de 2026" */
-export function nomeDoMes({ ano, mes }) {
-  const nome = formatadorDoMes.format(new Date(ano, mes, 1));
-  return nome.charAt(0).toUpperCase() + nome.slice(1);
-}
-
-/** @param {number} quantidade */
-const orcamentos = (quantidade) => `${quantidade} orçamento${quantidade === 1 ? '' : 's'}`;
-
-/**
- * @param {import('../domain/resumo.js').ResumoDoMes} resumo
- * @param {{ano: number, mes: number}} periodo
- * @returns {string}
- */
-export function renderizarResumo(resumo, periodo) {
-  const taxa = resumo.taxaDeAprovacao === null ? '' : ` · ${resumo.taxaDeAprovacao}% aprovados`;
-  const numero = (rotulo, soma, detalhe, classe = '') => `<div class="numero ${classe}">
-      <dt>${rotulo}</dt><dd>${escaparHtml(formatarMoeda(soma.valor))}</dd><small>${escaparHtml(detalhe)}</small></div>`;
-  return `<div class="mes-nav">
-      <button type="button" data-mudar-mes="-1" aria-label="Mês anterior">‹</button>
-      <h2 id="titulo-resumo" tabindex="-1">${escaparHtml(nomeDoMes(periodo))}</h2>
-      <button type="button" data-mudar-mes="1" aria-label="Próximo mês">›</button>
-    </div>
-    <dl class="numeros">
-      ${numero('Orçado', resumo.orcado, orcamentos(resumo.orcado.quantidade) + taxa)}
-      ${numero('Aprovado', resumo.aprovado, orcamentos(resumo.aprovado.quantidade))}
-      ${numero('Recebido', resumo.recebido, orcamentos(resumo.recebido.quantidade), 'destaque')}
-      ${numero('A receber', resumo.aReceber, `${orcamentos(resumo.aReceber.quantidade)}, de todos os meses`)}
-    </dl>`;
-}
 
 /**
  * @param {Record<string, number>} contagem  de contarPorStatus
