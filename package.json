@@ -1,0 +1,17 @@
+{
+  "name": "orcamento-jardinagem",
+  "version": "1.0.0",
+  "description": "Calculadora de orçamento de jardinagem por metro quadrado (PWA).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/servidor.js",
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "test:cobertura": "node --test --experimental-test-coverage --test-coverage-exclude=tests/** --test-coverage-exclude=scripts/**"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}
