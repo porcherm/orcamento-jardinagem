@@ -4,6 +4,8 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 ## Como a tela é organizada
 
+- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Por enquanto não confere senha**: "Entrar" só abre o app, e ele não pede de novo até fechar o navegador. A verificação de verdade depende do backend (próxima etapa do roadmap) e entra em `src/ui/login.js`.
+
 - **Aba Orçamento**, em 4 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Extras** → **4 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
 - **Aba Salvos**: histórico com busca. _Abrir / reenviar_ leva direto ao passo Enviar.
 - **Aba Preços**: tabela de preços, valor mínimo, fatores de dificuldade, telefone e Pix.

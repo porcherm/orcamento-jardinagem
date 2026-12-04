@@ -10,6 +10,8 @@ const GLOBAIS_DO_NAVEGADOR = Object.fromEntries(
     'document',
     'navigator',
     'localStorage',
+    'sessionStorage',
+    'HTMLFormElement',
     'location',
     'console',
     'setTimeout',
@@ -22,6 +24,7 @@ const GLOBAIS_DO_NAVEGADOR = Object.fromEntries(
     'structuredClone',
     'encodeURIComponent',
     'decodeURIComponent',
+    'getComputedStyle',
   ].map((nome) => [nome, 'readonly']),
 );
 

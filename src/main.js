@@ -27,6 +27,7 @@ import { criarAviso } from './ui/aviso.js';
 import { elementosEm, obterElementosDaTela } from './ui/tela.js';
 import { criarNavegacaoDaTela } from './ui/navegacao.js';
 import { registrarServiceWorker } from './infra/service-worker.js';
+import { iniciarLogin } from './ui/login.js';
 
 const tela = obterElementosDaTela();
 
@@ -351,4 +352,5 @@ desenharConfiguracoes();
 atualizarResultado();
 desenharHistorico();
 registrarEventos();
+iniciarLogin();
 registrarServiceWorker();

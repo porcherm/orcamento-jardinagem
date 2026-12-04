@@ -48,8 +48,12 @@ afterEach(async () => {
   assert.deepEqual(errosNaPagina, [], 'A página não deve ter erros de JavaScript');
 });
 
-/** Cada teste começa num navegador "limpo" (sem nada salvo). */
-async function abrirApp(tamanhoDaTela) {
+/**
+ * Cada teste começa num navegador "limpo" (sem nada salvo) e já passa pelo login.
+ * @param {{width: number, height: number}} tamanhoDaTela
+ * @param {{entrar?: boolean}} [opcoes]
+ */
+async function abrirApp(tamanhoDaTela, { entrar = true } = {}) {
   contexto = await navegador.newContext({
     viewport: tamanhoDaTela,
     serviceWorkers: 'block',
@@ -63,6 +67,7 @@ async function abrirApp(tamanhoDaTela) {
   await novaPagina.goto(enderecoDoApp);
   // Espera o main.js desenhar o formulário.
   await novaPagina.waitForFunction(() => document.querySelector('#partes')?.childElementCount);
+  if (entrar) await novaPagina.click('#entrar');
   return novaPagina;
 }
 
@@ -86,6 +91,50 @@ async function irParaAba(aba) {
 
 /** Qual seção de passo está aparecendo agora. */
 const passoVisivel = () => pagina.locator('[data-passo]:visible').getAttribute('data-passo');
+
+describe('tela de login', () => {
+  /** @param {{width: number, height: number}} tamanho */
+  async function abrirSemEntrar(tamanho) {
+    await contexto.close();
+    pagina = await abrirApp(tamanho, { entrar: false });
+  }
+
+  it('aparece ao abrir o app e esconde o app por trás', async () => {
+    await abrirSemEntrar(COMPUTADOR);
+    assert.ok(await pagina.locator('#tela-login').isVisible());
+    assert.equal(await pagina.locator('.conteudo').evaluate((el) => el.inert), true, 'app inacessível por Tab');
+  });
+
+  it('no computador o quadro fica no meio do lado esquerdo, com fundo verde', async () => {
+    await abrirSemEntrar(COMPUTADOR);
+    const quadro = await pagina.locator('.login-cartao').boundingBox();
+    assert.ok(quadro);
+    assert.ok(quadro.x + quadro.width < COMPUTADOR.width / 2, 'inteiro na metade esquerda');
+    const centroVertical = quadro.y + quadro.height / 2;
+    assert.ok(Math.abs(centroVertical - COMPUTADOR.height / 2) < 4, 'centralizado na altura');
+    const fundo = await pagina.locator('#tela-login').evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(fundo, 'rgb(29, 74, 42)');
+  });
+
+  it('no celular o quadro fica centralizado', async () => {
+    await abrirSemEntrar(CELULAR);
+    const quadro = await pagina.locator('.login-cartao').boundingBox();
+    assert.ok(quadro);
+    const sobraEsquerda = quadro.x;
+    const sobraDireita = CELULAR.width - quadro.x - quadro.width;
+    assert.ok(Math.abs(sobraEsquerda - sobraDireita) < 2);
+  });
+
+  it('Entrar abre o app, e recarregar não pede login de novo', async () => {
+    await abrirSemEntrar(COMPUTADOR);
+    await pagina.fill('#login-usuario', 'cristiano');
+    await pagina.press('#login-senha', 'Enter');
+    assert.equal(await pagina.locator('#tela-login').isVisible(), false);
+    assert.ok(await pagina.locator('#proximo-passo').isVisible());
+    await pagina.reload();
+    assert.equal(await pagina.locator('#tela-login').isVisible(), false);
+  });
+});
 
 describe('navegação em passos e abas', () => {
   it('começa no passo Terreno, com o total no rodapé e sem botão voltar', async () => {
