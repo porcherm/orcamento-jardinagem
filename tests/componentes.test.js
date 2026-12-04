@@ -60,6 +60,7 @@ describe('renderizarServicos', () => {
       Pedido.alternarServico(Pedido.criarPedidoVazio(), 'poda', true),
     );
     assert.match(comPoda, /data-quantidade="poda"/);
+    assert.equal(comPoda.match(/data-ajustar-quantidade="poda"/g).length, 2, 'botões − e +');
   });
 });
 

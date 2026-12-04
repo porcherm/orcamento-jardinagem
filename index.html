@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Orçamento de Jardinagem</title>
     <meta name="description" content="Calculadora de orçamento de jardinagem por metro quadrado." />
     <meta name="theme-color" content="#1d4a2a" />
@@ -19,151 +19,211 @@
     <script type="module" src="src/main.js"></script>
   </head>
   <body>
-    <header class="band top">
-      <div class="in">
-        <div>
-          <div class="brand">Cristiano Jardinagens</div>
-          <h1>Calculadora de orçamento</h1>
-        </div>
+    <!-- Topo: nome do negócio, título da tela e "voltar" entre os passos -->
+    <header class="topo">
+      <button type="button" class="voltar" id="voltar-passo" aria-label="Voltar ao passo anterior" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <div>
+        <div class="marca">Cristiano Jardinagens</div>
+        <h1 id="titulo-tela">Novo orçamento</h1>
       </div>
     </header>
 
-    <main class="wrap">
-      <div>
-        <section class="box">
-          <h2>
-            <span><span class="step">1</span>Cliente</span>
-          </h2>
-          <div class="row">
-            <div>
-              <label for="cliente">Nome</label
-              ><input id="cliente" type="text" placeholder="Ex.: Dona Lúcia" autocomplete="off" />
-            </div>
-            <div>
-              <label for="endereco">Bairro / endereço</label
-              ><input id="endereco" type="text" placeholder="Ex.: Morada do Vale" autocomplete="off" />
-            </div>
-          </div>
-        </section>
+    <!-- Barra de passos do orçamento (cada passo é clicável) -->
+    <nav class="passos" id="passos" aria-label="Passos do orçamento">
+      <ol>
+        <li>
+          <button type="button" data-ir-passo="0"><span class="trilho"></span>1 Terreno</button>
+        </li>
+        <li>
+          <button type="button" data-ir-passo="1"><span class="trilho"></span>2 Serviço</button>
+        </li>
+        <li>
+          <button type="button" data-ir-passo="2"><span class="trilho"></span>3 Extras</button>
+        </li>
+        <li>
+          <button type="button" data-ir-passo="3"><span class="trilho"></span>4 Enviar</button>
+        </li>
+      </ol>
+    </nav>
 
-        <section class="box">
-          <h2>
-            <span><span class="step">2</span>Medidas do terreno</span>
-          </h2>
+    <main class="conteudo">
+      <!-- ===== Aba Orçamento: 4 passos, um por vez ===== -->
+      <div data-aba-conteudo="orcamento">
+        <section class="passo" data-passo="0" aria-labelledby="titulo-terreno">
+          <h2 id="titulo-terreno">Qual o tamanho do terreno?</h2>
           <div id="partes"></div>
-          <button type="button" class="btn ghost" id="adicionar-parte">+ Adicionar outra parte do terreno</button>
-          <p class="note">
-            Terreno com formato estranho? Divide em partes (ex.: um retângulo + um triângulo) e o app soma tudo.
+          <div class="fig"><svg id="desenho" role="img" aria-label="Desenho do terreno"></svg></div>
+          <button type="button" class="btn somar" id="adicionar-parte">+ Somar outra parte do terreno</button>
+          <p class="nota">
+            Terreno com formato estranho? Divide em pedaços (ex.: um retângulo + um triângulo) e o app soma tudo.
           </p>
         </section>
 
-        <section class="box">
-          <h2>
-            <span><span class="step">3</span>Serviço</span>
-          </h2>
+        <section class="passo" data-passo="1" aria-labelledby="titulo-servico" hidden>
+          <h2 id="titulo-servico">O que vai ser feito?</h2>
           <div id="servicos"></div>
-          <label style="margin-top: 12px">Como está o terreno?</label>
+          <h3>Como está o terreno?</h3>
           <div class="seg" id="dificuldades"></div>
         </section>
 
-        <section class="box">
-          <h2>
-            <span><span class="step">4</span>Adicionais</span>
-          </h2>
-          <div class="row">
-            <div>
-              <label for="deslocamento">Deslocamento (R$)</label
-              ><input id="deslocamento" type="number" inputmode="decimal" min="0" step="1" />
+        <section class="passo" data-passo="2" aria-labelledby="titulo-extras" hidden>
+          <h2 id="titulo-extras">Tem algo a mais pra cobrar?</h2>
+          <p class="nota">Se não tiver, é só pular.</p>
+          <div class="cartao lista-campos">
+            <div class="linha-campo">
+              <label for="deslocamento">Deslocamento <small>ida até o cliente</small></label>
+              <span class="dinheiro"
+                ><span>R$</span
+                ><input id="deslocamento" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+              /></span>
             </div>
-            <div>
-              <label for="descarte">Descarte de resíduos (R$)</label
-              ><input id="descarte" type="number" inputmode="decimal" min="0" step="1" />
+            <div class="linha-campo">
+              <label for="descarte">Descarte de resíduos <small>levar galhos e mato</small></label>
+              <span class="dinheiro"
+                ><span>R$</span><input id="descarte" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+              /></span>
             </div>
           </div>
         </section>
+
+        <section class="passo" data-passo="3" aria-labelledby="titulo-enviar" hidden>
+          <h2 id="titulo-enviar" class="so-leitor">Resumo e envio</h2>
+          <div class="dupla">
+            <div>
+              <label for="cliente">Cliente</label>
+              <input id="cliente" type="text" placeholder="Ex.: Dona Lúcia" autocomplete="off" />
+            </div>
+            <div>
+              <label for="endereco">Bairro</label>
+              <input id="endereco" type="text" placeholder="Ex.: Morada do Vale" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="cartao resumo" aria-live="polite">
+            <div class="resumo-area"><span>Área total</span><b id="area-total">0 m²</b></div>
+            <table class="detalhes">
+              <tbody id="detalhamento"></tbody>
+            </table>
+            <div class="resumo-total"><span>Total</span><span class="total" id="total">R$ 0,00</span></div>
+            <div class="minimo" id="aviso-minimo">Aplicado o valor mínimo de serviço</div>
+            <button type="button" class="link" data-ir-passo="0">Corrigir medidas ou serviço</button>
+          </div>
+
+          <a class="btn whatsapp" id="whatsapp" href="#" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.5-4.5A8 8 0 1 1 8.5 18.5z" /></svg>
+            Enviar no WhatsApp
+          </a>
+          <div class="dupla">
+            <button type="button" class="btn contorno" id="copiar">Copiar texto</button>
+            <button type="button" class="btn contorno" id="salvar">Só salvar</button>
+          </div>
+
+          <details class="mensagem" id="detalhes-mensagem">
+            <summary>Ver a mensagem que vai pro cliente</summary>
+            <label for="mensagem" class="so-leitor">Mensagem que vai pro cliente</label>
+            <textarea id="mensagem" readonly></textarea>
+          </details>
+
+          <button type="button" class="btn novo" id="novo">+ Começar outro orçamento</button>
+        </section>
       </div>
 
-      <aside class="box res" aria-live="polite">
-        <div class="fig"><svg id="desenho" role="img" aria-label="Desenho do terreno"></svg></div>
-        <div class="kpi">
-          <span class="m2">Área total <b id="area-total">0 m²</b></span>
-          <span class="total" id="total">R$ 0,00</span>
+      <!-- ===== Aba Salvos ===== -->
+      <div data-aba-conteudo="salvos" hidden>
+        <h2 class="secao">Todos os orçamentos <span id="contagem-historico"></span></h2>
+        <label for="busca" class="so-leitor">Buscar por cliente ou bairro</label>
+        <div class="busca">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+          <input id="busca" type="text" placeholder="Buscar cliente ou bairro" autocomplete="off" />
         </div>
-        <div class="min" id="aviso-minimo">Aplicado o valor mínimo de serviço</div>
-        <table class="brk">
-          <tbody id="detalhamento"></tbody>
-        </table>
-        <div class="acts">
-          <button type="button" class="btn cp" id="copiar">Copiar orçamento</button>
-          <a class="btn wa" id="whatsapp" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
-          <button type="button" class="btn sv" id="salvar">Salvar</button>
-          <button type="button" class="btn nv" id="novo">+ Novo orçamento</button>
-        </div>
-        <div id="aviso" role="status"></div>
-        <label for="mensagem" style="margin-top: 6px">Mensagem que vai pro cliente</label>
-        <textarea id="mensagem" readonly></textarea>
-      </aside>
-    </main>
-
-    <section class="hist">
-      <div class="box">
-        <h2>
-          <span>Orçamentos salvos <span class="cnt" id="contagem-historico"></span></span>
-        </h2>
-        <label for="busca">Buscar por cliente ou bairro</label>
-        <input id="busca" type="text" placeholder="Ex.: Lúcia" autocomplete="off" />
-        <ul class="hl" id="lista-historico"></ul>
-        <p class="note">
-          Os orçamentos ficam salvos neste aparelho. Copiar ou enviar no WhatsApp também salva automaticamente.
-        </p>
+        <ul class="historico" id="lista-historico"></ul>
+        <p class="nota">Ficam salvos neste celular. Enviar ou copiar já salva sozinho.</p>
       </div>
-    </section>
 
-    <section class="cfg">
-      <details id="configuracoes">
-        <summary>Ajustar tabela de preços</summary>
-        <h3 style="font-size: 19px; margin: 6px 0 8px">Teus dados no orçamento</h3>
-        <div class="mm">
-          <div>
-            <label for="telefone">Telefone / WhatsApp</label
-            ><input id="telefone" type="text" inputmode="tel" placeholder="(51) 9 0000-0000" autocomplete="off" />
-          </div>
-          <div>
-            <label for="pix">Chave Pix</label
-            ><input id="pix" type="text" placeholder="CPF, e-mail ou telefone" autocomplete="off" />
-          </div>
-        </div>
-        <h3 style="font-size: 19px; margin: 10px 0 4px">Preços</h3>
-        <p class="sample">
+      <!-- ===== Aba Preços ===== -->
+      <div data-aba-conteudo="precos" hidden>
+        <h2 class="secao">Serviços</h2>
+        <p class="nota">
           Valores de exemplo, só pra testar. Ajuste com os preços reais; eles ficam salvos neste aparelho.
         </p>
-        <table class="pt">
-          <thead>
-            <tr>
-              <th>Serviço</th>
-              <th>Preço (R$)</th>
-            </tr>
-          </thead>
-          <tbody id="tabela-precos"></tbody>
-        </table>
-        <div class="mm">
-          <div>
-            <label for="valor-minimo">Valor mínimo (R$)</label
-            ><input id="valor-minimo" type="number" inputmode="decimal" min="0" />
+        <div class="cartao">
+          <table class="precos">
+            <thead class="so-leitor">
+              <tr>
+                <th>Serviço</th>
+                <th>Preço (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-precos"></tbody>
+          </table>
+        </div>
+
+        <h2 class="secao">Regras</h2>
+        <div class="cartao lista-campos">
+          <div class="linha-campo">
+            <label for="valor-minimo">Valor mínimo <small>nenhum serviço sai abaixo (R$)</small></label>
+            <input id="valor-minimo" type="number" inputmode="decimal" min="0" />
           </div>
-          <div>
-            <label for="fator-matoAlto">Fator "mato alto"</label
-            ><input id="fator-matoAlto" data-fator="matoAlto" type="number" inputmode="decimal" step="0.05" min="1" />
+          <div class="linha-campo">
+            <label for="fator-matoAlto">Mato alto <small>multiplica o preço por</small></label>
+            <input id="fator-matoAlto" data-fator="matoAlto" type="number" inputmode="decimal" step="0.05" min="1" />
           </div>
-          <div>
-            <label for="fator-dificil">Fator "difícil"</label
-            ><input id="fator-dificil" data-fator="dificil" type="number" inputmode="decimal" step="0.05" min="1" />
+          <div class="linha-campo">
+            <label for="fator-dificil">Terreno difícil <small>multiplica o preço por</small></label>
+            <input id="fator-dificil" data-fator="dificil" type="number" inputmode="decimal" step="0.05" min="1" />
           </div>
         </div>
-        <button type="button" class="btn ghost" id="restaurar-precos" style="margin-bottom: 14px">
-          Voltar aos valores de exemplo
+
+        <h2 class="secao">Meus dados no orçamento</h2>
+        <div class="cartao campos">
+          <div>
+            <label for="telefone">Telefone / WhatsApp</label>
+            <input id="telefone" type="text" inputmode="tel" placeholder="(51) 9 0000-0000" autocomplete="off" />
+          </div>
+          <div>
+            <label for="pix">Chave Pix</label>
+            <input id="pix" type="text" placeholder="CPF, e-mail ou telefone" autocomplete="off" />
+          </div>
+        </div>
+        <button type="button" class="link perigo" id="restaurar-precos">Voltar aos preços de exemplo</button>
+      </div>
+    </main>
+
+    <!-- Rodapé fixo: aviso, total com "Próximo" e as abas -->
+    <footer class="rodape">
+      <div id="aviso" role="status"></div>
+      <div class="barra" id="barra-total">
+        <div class="barra-valores">
+          <span id="barra-area">0 m²</span>
+          <b id="barra-valor">R$ 0,00</b>
+        </div>
+        <button type="button" class="btn principal" id="proximo-passo">Próximo</button>
+      </div>
+      <nav class="abas" aria-label="Seções do app">
+        <button type="button" data-aba="orcamento">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="5" y="3" width="14" height="18" rx="2" />
+            <path d="M9 8h6M9 12h6M9 16h3" />
+          </svg>
+          Orçamento
         </button>
-      </details>
-    </section>
+        <button type="button" data-aba="salvos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+          Salvos
+        </button>
+        <button type="button" data-aba="precos">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" />
+          </svg>
+          Preços
+        </button>
+      </nav>
+    </footer>
   </body>
 </html>

@@ -64,9 +64,13 @@ export function renderizarServicos(config, pedido) {
       if (!marcado || cobraPorArea(servico)) return opcao;
 
       return `${opcao}<div class="qt">
-        <label for="quantidade-${id}">Quantas plantas? <small style="font-weight:400">(${escaparHtml(servico.nome)})</small></label>
-        <input id="quantidade-${id}" type="number" inputmode="numeric" min="0" step="1" data-quantidade="${id}"
-          value="${escaparHtml(pedido.quantidades[servico.id] ?? quantidadeDoServico(pedido, servico.id))}">
+        <label for="quantidade-${id}">Quantas plantas? <small>(${escaparHtml(servico.nome)})</small></label>
+        <div class="contador">
+          <button type="button" data-ajustar-quantidade="${id}" data-diferenca="-1" aria-label="Uma planta a menos">−</button>
+          <input id="quantidade-${id}" type="number" inputmode="numeric" min="0" step="1" data-quantidade="${id}"
+            value="${escaparHtml(pedido.quantidades[servico.id] ?? quantidadeDoServico(pedido, servico.id))}">
+          <button type="button" data-ajustar-quantidade="${id}" data-diferenca="1" aria-label="Uma planta a mais">+</button>
+        </div>
       </div>`;
     })
     .join('');
@@ -131,7 +135,7 @@ export function renderizarHistorico(registros, { idAtual, existeAlgumSalvo }) {
         <span class="d">${escaparHtml(formatarNumero(registro.areaTotal))} m² · ${escaparHtml(registro.resumoDosServicos || '—')}</span>
         <span class="v">${escaparHtml(formatarMoeda(registro.total))}</span>
         <div class="b">
-          <button type="button" class="ab" data-acao="abrir" data-id="${id}">Abrir</button>
+          <button type="button" class="ab" data-acao="abrir" data-id="${id}">Abrir / reenviar</button>
           <button type="button" class="ap" data-acao="apagar" data-id="${id}">Apagar</button>
         </div>
       </li>`;

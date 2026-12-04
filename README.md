@@ -2,6 +2,14 @@
 
 Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m², escolhe os serviços e gera a mensagem pronta para mandar no WhatsApp. Funciona no celular, sem internet (PWA), e guarda o histórico de orçamentos no aparelho.
 
+## Como a tela é organizada
+
+- **Aba Orçamento**, em 4 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Extras** → **4 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
+- **Aba Salvos**: histórico com busca. _Abrir / reenviar_ leva direto ao passo Enviar.
+- **Aba Preços**: tabela de preços, valor mínimo, fatores de dificuldade, telefone e Pix.
+
+A aba e o passo atuais ficam salvos, então ao reabrir o app ele volta onde estava.
+
 ## Rodando
 
 Precisa do **Node 22+**. O app em si não tem dependências; as de desenvolvimento são só ferramentas de qualidade.
@@ -38,10 +46,14 @@ npm start                          # abre em http://localhost:5173
 │   │   ├── orcamento.js    Cálculo do orçamento (área × preço × fator, mínimo, extras)
 │   │   ├── mensagem.js     Texto do WhatsApp
 │   │   └── historico.js    Salvar / apagar / buscar orçamentos
-│   ├── app/pedido.js       Estado do formulário e alterações imutáveis
-│   ├── infra/armazenamento.js  localStorage à prova de erro
+│   ├── app/
+│   │   ├── pedido.js       Estado do formulário e alterações imutáveis
+│   │   └── navegacao.js    Aba e passo atuais (regras de avançar/voltar, o que aparece em cada tela)
+│   ├── infra/
+│   │   ├── armazenamento.js    localStorage à prova de erro
+│   │   └── service-worker.js   Registro do sw.js
 │   ├── shared/             Números e formatação (moeda, data, plural)
-│   └── ui/                 Geração de HTML/SVG (funções puras) e aviso com "Desfazer"
+│   └── ui/                 Geração de HTML/SVG (funções puras), aviso com "Desfazer" e navegação na tela
 ├── sw.js                   Service worker (offline)
 ├── manifest.webmanifest    Dados para instalar como app
 ├── icons/                  Ícones do app
@@ -90,7 +102,7 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 ## Qualidade de código
 
 - **Testes unitários** (`tests/`): cálculo de área e orçamento, mensagem do WhatsApp, histórico, dados salvos corrompidos, armazenamento com erro, HTML gerado (incluindo XSS), desenho do terreno, geração do site e a lista do service worker.
-- **Testes de ponta a ponta** (`e2e/`): abrem o app num Chromium e usam a tela de verdade: digitar medidas, várias partes, podas, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), configurações, rascunho após recarregar e layout no celular. Cada teste também falha se a página tiver qualquer erro de JavaScript.
+- **Testes de ponta a ponta** (`e2e/`): abrem o app num Chromium e usam a tela de verdade: navegar pelos passos e abas (inclusive depois de recarregar), digitar medidas, várias partes, podas com − e +, extras, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), preços, rascunho após recarregar e, no celular, nenhuma tela com rolagem lateral e o rodapé sempre à vista. Cada teste também falha se a página tiver qualquer erro de JavaScript.
 - **ESLint** (`eslint.config.js`): além de bugs prováveis, limita complexidade (10), profundidade (3), parâmetros (4) e tamanho de função (60 linhas) e de arquivo (300). Roda com `--max-warnings 0`.
 - **Prettier** (`.prettierrc.json`): 120 colunas, aspas simples, vírgula no final.
 - **Tipos** (`jsconfig.json`): o TypeScript confere o JavaScript de `src/` usando os tipos escritos em JSDoc (`checkJs` + `strict`). No VS Code os erros aparecem enquanto você digita.
