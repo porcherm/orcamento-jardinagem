@@ -12,6 +12,29 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 A aba e o passo atuais ficam salvos, então ao reabrir o app ele volta onde estava.
 
+## Logo e cores
+
+**Logo "C canteiro":** o C de Cristiano desenhado como um terreno quadrado (o m² que o app mede), com uma folha nascendo no canto.
+
+| Arquivo                                    | Uso                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `icons/logo.svg`                           | Ícone com fundo Verde Mata (favicon SVG, tela de login)                                                            |
+| `icons/simbolo-claro.svg`                  | Símbolo sem fundo, para fundos escuros                                                                             |
+| `icons/simbolo-verde.svg`                  | Símbolo em uma cor (Verde Mata), para fundos claros e impressão                                                    |
+| `icons/icon-192.png`, `icons/icon-512.png` | Ícones do app instalado (quadrado cheio; o símbolo fica na zona segura, então serve para ícone redondo do Android) |
+| `icons/apple-touch-icon.png`               | Ícone na tela de início do iPhone                                                                                  |
+| `icons/favicon.ico`                        | Favicon para navegadores antigos (16, 32 e 48 px)                                                                  |
+
+**Paleta "Gramado Cortado" (60 / 30 / 10):**
+
+| Cor         | Hex       | Onde                                                                                                             |
+| ----------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
+| Névoa Verde | `#F2F5EC` | 60%: fundo das telas                                                                                             |
+| Verde Mata  | `#1F4D2B` | 30%: topo, login, títulos, totais, botões secundários                                                            |
+| Verde Broto | `#A8D14F` | 10%: só nas ações principais (Próximo, Entrar, WhatsApp) e no passo atual, **sempre com texto escuro `#1B2A10`** |
+
+Regras de uso do logo: não esticar, não girar, não trocar as cores fora da paleta e deixar em volta um espaço livre de pelo menos a largura da folha. Tamanho mínimo: 16 px (favicon).
+
 ## Rodando
 
 Precisa do **Node 22+**. O app em si não tem dependências; as de desenvolvimento são só ferramentas de qualidade.

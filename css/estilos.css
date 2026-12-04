@@ -1,23 +1,30 @@
 /* VOICE: prático, de trabalho de campo, botões grandes, zero enfeite
    IDEA: um app de celular em passos — uma pergunta por tela, total sempre à vista
-   COLOUR and TYPE: verde-mata dominante, verde-grama de apoio, amarelo-sol de destaque; Barlow Condensed + Barlow
+   COLOUR and TYPE: paleta "Gramado Cortado" (60/30/10): Névoa Verde #F2F5EC de fundo, Verde Mata #1F4D2B
+     principal, Verde Broto #A8D14F só nas ações principais (com texto escuro); Barlow Condensed + Barlow
    LAYOUT: topo verde · barra de passos · conteúdo do passo · rodapé fixo (total + Próximo, abas) */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f3f5ef, #0e1a12);
-  --card: light-dark(#fff, #16261a);
-  --ink: light-dark(#1b2a1e, #e8f1e6);
-  --mut: light-dark(#5b6b5e, #a3b6a6);
-  --line: light-dark(#dbe2d6, #2a3f2f);
-  --campo: light-dark(#f3f5ef, #10200f);
-  --borda-campo: light-dark(#c9d3c3, #39523d);
-  --deep: #1d4a2a;
-  --grass: light-dark(#2f7d3b, #5fb24f);
-  --grass-claro: light-dark(#e6f0e1, #1c3321);
-  --sun: #f2c230;
-  --whats: #17753f;
-  --g1: light-dark(#5aa547, #3f7f33);
-  --g2: light-dark(#4b933b, #356d2b);
+  /* Paleta Gramado Cortado */
+  --nevoa: #f2f5ec; /* 60% fundo */
+  --mata: #1f4d2b; /* 30% principal: topo, login, títulos, totais */
+  --broto: #a8d14f; /* 10% destaque: Próximo, Entrar, WhatsApp, passo atual */
+  --sobre-broto: #1b2a10; /* texto em cima do broto (contraste 8,6) */
+
+  --bg: light-dark(var(--nevoa), #0e1a11);
+  --card: light-dark(#fff, #15261a);
+  --ink: light-dark(#1a2b1e, #e9f1e4);
+  --mut: light-dark(#556657, #a6b8a4);
+  --line: light-dark(#dce5d4, #2a3f2c);
+  --campo: light-dark(#f7f9f3, #10200f);
+  --borda-campo: light-dark(#c6d2be, #3a533c);
+  --deep: var(--mata);
+  --grass: light-dark(var(--mata), var(--broto));
+  --sobre-grass: light-dark(#fff, var(--sobre-broto));
+  --grass-claro: light-dark(#e8f1d8, #1f3a22);
+  --foco: light-dark(var(--mata), var(--broto));
+  --g1: light-dark(#8dbf45, #4f7a2a);
+  --g2: light-dark(#79ad38, #44692a);
   --largura: 640px;
   --lado: max(16px, calc((100% - var(--largura)) / 2));
 }
@@ -75,7 +82,7 @@ textarea {
   stroke-linejoin: round;
 }
 :focus-visible {
-  outline: 3px solid var(--sun);
+  outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
 .so-leitor {
@@ -126,6 +133,10 @@ textarea {
   color: #fff;
   cursor: pointer;
 }
+.topo :focus-visible,
+#aviso :focus-visible {
+  outline-color: var(--broto);
+}
 .voltar svg {
   width: 22px;
   height: 22px;
@@ -174,9 +185,11 @@ textarea {
   font-weight: 600;
   color: var(--ink);
 }
-.passos .feito .trilho,
-.passos [aria-current] .trilho {
+.passos .feito .trilho {
   background: var(--grass);
+}
+.passos [aria-current] .trilho {
+  background: var(--broto);
 }
 
 /* ---------- Conteúdo ---------- */
@@ -268,8 +281,8 @@ textarea {
   text-align: center;
 }
 .principal {
-  background: var(--deep);
-  color: #fff;
+  background: var(--broto);
+  color: var(--sobre-broto);
   font-size: 17px;
 }
 .contorno {
@@ -279,8 +292,8 @@ textarea {
 }
 .whatsapp {
   min-height: 58px;
-  background: var(--whats);
-  color: #fff;
+  background: var(--broto);
+  color: var(--sobre-broto);
   font-size: 19px;
 }
 .whatsapp svg {
@@ -288,7 +301,7 @@ textarea {
   height: 22px;
 }
 .somar {
-  border: 2px dashed light-dark(#9fbf97, #4f7a49);
+  border: 2px dashed light-dark(#a9c79a, #4f7a49);
   background: transparent;
   color: var(--grass);
 }
@@ -358,7 +371,7 @@ textarea {
 .shapes button[aria-pressed='true'] {
   background: var(--grass);
   border-color: var(--grass);
-  color: #fff;
+  color: var(--sobre-grass);
 }
 .row {
   display: grid;
@@ -383,7 +396,7 @@ textarea {
   position: relative;
   height: 200px;
   border-radius: 16px;
-  background: light-dark(#e6f0e1, #122217);
+  background: light-dark(#e6eedc, #122217);
   color: var(--ink);
   overflow: hidden;
 }
@@ -456,7 +469,7 @@ textarea {
 .contador button:last-child {
   background: var(--grass);
   border-color: var(--grass);
-  color: #fff;
+  color: var(--sobre-grass);
 }
 .contador input {
   text-align: center;
@@ -505,7 +518,7 @@ textarea {
   color: #d6e8d0;
 }
 .seg input:focus-visible + span {
-  outline: 3px solid var(--sun);
+  outline: 3px solid var(--foco);
 }
 
 /* ---------- Passo 3 e Preços: linhas "rótulo | campo" ---------- */
@@ -604,8 +617,8 @@ textarea {
 }
 .minimo {
   font-size: 13px;
-  color: light-dark(#7a5400, #f2d27a);
-  background: color-mix(in srgb, var(--sun) 22%, transparent);
+  color: light-dark(#5f4a00, #f2d27a);
+  background: light-dark(#fbf0c4, #3a3214);
   padding: 4px 10px;
   border-radius: 8px;
   display: none;
@@ -772,7 +785,7 @@ textarea {
 #aviso button {
   background: none;
   border: 0;
-  color: var(--sun);
+  color: var(--broto);
   text-decoration: underline;
   font-weight: 600;
   cursor: pointer;
@@ -870,14 +883,9 @@ body.no-login {
   text-transform: uppercase;
   color: var(--grass);
 }
-.login-marca svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.login-marca img {
+  width: 44px;
+  height: 44px;
 }
 .login h1 {
   font-size: 36px;

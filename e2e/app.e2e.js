@@ -113,7 +113,7 @@ describe('tela de login', () => {
     const centroVertical = quadro.y + quadro.height / 2;
     assert.ok(Math.abs(centroVertical - COMPUTADOR.height / 2) < 4, 'centralizado na altura');
     const fundo = await pagina.locator('#tela-login').evaluate((el) => getComputedStyle(el).backgroundColor);
-    assert.equal(fundo, 'rgb(29, 74, 42)');
+    assert.equal(fundo, 'rgb(31, 77, 43)'); // Verde Mata #1F4D2B
   });
 
   it('no celular o quadro fica centralizado', async () => {
