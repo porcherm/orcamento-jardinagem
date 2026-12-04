@@ -159,7 +159,6 @@
 
       <!-- ===== Aba Salvos ===== -->
       <div data-aba-conteudo="salvos" hidden>
-        <section class="cartao resumo-mes" id="resumo-mes" aria-labelledby="titulo-resumo"></section>
         <h2 class="secao" tabindex="-1">Todos os orçamentos <span id="contagem-historico"></span></h2>
         <div class="filtros" id="filtros-status" role="group" aria-label="Filtrar por situação"></div>
         <label for="busca" class="so-leitor">Buscar por cliente, bairro ou código</label>
@@ -172,6 +171,16 @@
         </div>
         <ul class="historico" id="lista-historico"></ul>
         <p class="nota">Ficam salvos neste celular. Enviar ou copiar já salva sozinho.</p>
+      </div>
+
+      <!-- ===== Aba Rendimentos ===== -->
+      <div data-aba-conteudo="rendimentos" hidden>
+        <section class="cartao resumo-mes" id="resumo-mes" aria-labelledby="titulo-resumo"></section>
+        <h2 class="secao">A receber <span id="contagem-a-receber"></span></h2>
+        <ul class="historico curta" id="lista-a-receber"></ul>
+        <h2 class="secao">Recebidos no mês <span id="contagem-recebidos"></span></h2>
+        <ul class="historico curta" id="lista-recebidos"></ul>
+        <p class="nota">Os valores vêm dos orçamentos salvos e da situação de cada um (aba Salvos).</p>
       </div>
 
       <!-- ===== Aba Preços ===== -->
@@ -244,6 +253,10 @@
         <button type="button" data-aba="salvos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
           Salvos
+        </button>
+        <button type="button" data-aba="rendimentos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" /></svg>
+          Rendimentos
         </button>
         <button type="button" data-aba="precos">
           <svg viewBox="0 0 24 24" aria-hidden="true">

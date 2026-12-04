@@ -81,4 +81,10 @@ describe('descreverNavegacao', () => {
   it('todo passo, menos o último, tem texto para o botão próximo', () => {
     Navegacao.PASSOS.slice(0, -1).forEach((passo) => assert.ok(passo.proximo, passo.id));
   });
+
+  it('a aba Rendimentos tem título próprio e não mostra os passos', () => {
+    const tela = Navegacao.descreverNavegacao(Navegacao.trocarAba(Navegacao.criarNavegacao(), ABAS.RENDIMENTOS));
+    assert.equal(tela.titulo, 'Rendimentos');
+    assert.equal(tela.mostrarPassos, false);
+  });
 });

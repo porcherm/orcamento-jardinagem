@@ -999,12 +999,13 @@ textarea {
 }
 .abas {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0 var(--lado) env(safe-area-inset-bottom);
   background: var(--card);
   border-top: 1px solid var(--line);
 }
 .abas button {
+  padding: 0 2px;
   min-height: 62px;
   border: 0;
   background: none;
@@ -1121,4 +1122,31 @@ body.modo-cliente {
   min-height: 24px;
   color: var(--grass);
   font-weight: 600;
+}
+
+/* Listas curtas da aba Rendimentos */
+.historico.curta li {
+  padding: 12px 14px;
+}
+.historico.curta .b {
+  margin-top: 8px;
+}
+.historico.curta .vazio {
+  margin: 0;
+}
+
+/* Celular pequeno (320 px): os 4 nomes das abas cabem sem cortar */
+@media (max-width: 359px) {
+  .abas {
+    padding-inline: 4px;
+  }
+  .abas button {
+    padding: 0;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  /* Sem negrito aqui: "Rendimentos" em negrito não cabe; a aba atual segue marcada pela cor e pelo ícone. */
+  .abas [aria-current] {
+    font-weight: 400;
+  }
 }

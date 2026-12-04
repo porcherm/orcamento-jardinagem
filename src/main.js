@@ -29,6 +29,8 @@ import { criarNavegacaoDaTela } from './ui/navegacao.js';
 import { registrarServiceWorker } from './infra/service-worker.js';
 import { iniciarLogin } from './ui/login.js';
 import { criarAbaSalvos } from './ui/aba-salvos.js';
+import { criarAbaRendimentos } from './ui/aba-rendimentos.js';
+import { criarMudancaDeStatus } from './ui/mudar-status.js';
 import { criarAbaPrecos } from './ui/aba-precos.js';
 import { copiarTexto } from './ui/area-de-transferencia.js';
 
@@ -57,14 +59,15 @@ const abaPrecos = criarAbaPrecos(tela, {
   aoMudarPrecos: aoMudarConfig,
 });
 
+const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
 const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
-  gravarHistorico,
   obterIdAtual: () => pedido.id,
   aoAbrir: abrirDoHistorico,
   aoApagar: apagarDoHistorico,
-  aviso,
+  aoMudarStatus,
 });
+const abaRendimentos = criarAbaRendimentos(tela, { obterHistorico: () => historico, aoMudarStatus });
 
 // ---------- Estado ----------
 
@@ -168,6 +171,7 @@ function desenharTerreno() {
 
 function desenharHistorico() {
   abaSalvos.desenhar();
+  abaRendimentos.desenhar();
 }
 
 // ---------- Ações ----------
