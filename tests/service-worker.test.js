@@ -38,4 +38,10 @@ describe('service worker', () => {
     const listados = [...sw.matchAll(/'\.\/([^']+)'/g)].map(([, caminho]) => caminho);
     await Promise.all(listados.map((caminho) => readFile(join(RAIZ, caminho))));
   });
+
+  it('nunca mistura versões: instala sem cache HTTP e busca os arquivos do app na rede primeiro', async () => {
+    const sw = await readFile(join(RAIZ, 'sw.js'), 'utf8');
+    assert.match(sw, /cache: 'reload'/, 'a instalação ignora o cache HTTP');
+    assert.match(sw, /doProprioApp \? redePrimeiro/, 'arquivos do app vêm da rede primeiro');
+  });
 });

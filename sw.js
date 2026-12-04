@@ -40,7 +40,9 @@ self.addEventListener('install', (evento) => {
   evento.waitUntil(
     caches
       .open(VERSAO_DO_CACHE)
-      .then((cache) => cache.addAll(ARQUIVOS))
+      // cache: 'reload' busca direto no servidor: sem isso o navegador pode
+      // reaproveitar um estilos.css antigo do cache HTTP e misturar versões.
+      .then((cache) => cache.addAll(ARQUIVOS.map((arquivo) => new Request(arquivo, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -57,28 +59,30 @@ self.addEventListener('activate', (evento) => {
 });
 
 /**
- * Página principal: rede primeiro (pega atualizações), cache se estiver offline.
- * Demais arquivos (scripts, estilos, fontes): cache primeiro.
+ * Arquivos do app (página, scripts, estilos, ícones): rede primeiro, cache se estiver offline.
+ * Assim a página e o CSS/JS vêm sempre da mesma versão quando há internet;
+ * com cache primeiro, logo depois de uma publicação o HTML novo chegava com o CSS antigo.
+ * Arquivos de fora (fontes do Google): cache primeiro, porque não mudam.
  */
 self.addEventListener('fetch', (evento) => {
   const { request } = evento;
   if (request.method !== 'GET') return;
-
-  if (request.mode === 'navigate') {
-    evento.respondWith(
-      fetch(request)
-        .then((resposta) => guardarNoCache('./index.html', resposta))
-        .catch(() => caches.match('./index.html')),
-    );
-    return;
-  }
-
-  evento.respondWith(
-    caches
-      .match(request)
-      .then((emCache) => emCache || fetch(request).then((resposta) => guardarNoCache(request, resposta))),
-  );
+  const doProprioApp = new URL(request.url).origin === self.location.origin;
+  evento.respondWith(doProprioApp ? redePrimeiro(request) : cachePrimeiro(request));
 });
+
+function redePrimeiro(request) {
+  const chave = request.mode === 'navigate' ? './index.html' : request;
+  return fetch(request, { cache: 'no-cache' })
+    .then((resposta) => guardarNoCache(chave, resposta))
+    .catch(() => caches.match(chave).then((emCache) => emCache || Response.error()));
+}
+
+function cachePrimeiro(request) {
+  return caches
+    .match(request)
+    .then((emCache) => emCache || fetch(request).then((resposta) => guardarNoCache(request, resposta)));
+}
 
 function guardarNoCache(chave, resposta) {
   if (resposta.ok || resposta.type === 'opaque') {

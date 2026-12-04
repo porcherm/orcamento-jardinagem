@@ -26,7 +26,7 @@ const GLOBAIS_DO_NAVEGADOR = Object.fromEntries(
 );
 
 const GLOBAIS_DO_SERVICE_WORKER = Object.fromEntries(
-  ['self', 'caches', 'fetch', 'Promise'].map((nome) => [nome, 'readonly']),
+  ['self', 'caches', 'fetch', 'Promise', 'Request', 'Response', 'URL'].map((nome) => [nome, 'readonly']),
 );
 
 const GLOBAIS_DO_NODE = Object.fromEntries(
