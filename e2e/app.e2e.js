@@ -633,14 +633,19 @@ describe('aba Rendimentos', () => {
     await irParaAba('rendimentos');
     for (const largura of [320, 360, 390]) {
       await pagina.setViewportSize({ width: largura, height: 640 });
-      const cabem = await pagina.locator('.abas button').evaluateAll((botoes) =>
+      await pagina.waitForFunction(() => document.getAnimations().length === 0);
+      // No celular só a aba atual mostra o nome (inteiro); as outras ficam só com o ícone.
+      const abas = await pagina.locator('.abas button').evaluateAll((botoes) =>
         botoes.map((botao) => {
-          const trecho = document.createRange();
-          trecho.selectNodeContents(botao);
-          return trecho.getBoundingClientRect().width <= botao.clientWidth;
+          const nome = /** @type {HTMLElement} */ (botao.querySelector('.rotulo > span'));
+          const inteiro = nome.clientWidth > 0 && nome.scrollWidth <= nome.clientWidth;
+          return {
+            mostraNome: botao.hasAttribute('aria-current') ? inteiro : nome.clientWidth === 0,
+            cabe: botao.scrollWidth <= botao.clientWidth,
+          };
         }),
       );
-      assert.deepEqual(cabem, [true, true, true, true, true], `${largura}px`);
+      assert.deepEqual(abas, Array(5).fill({ mostraNome: true, cabe: true }), `${largura}px`);
       assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     }
   });
