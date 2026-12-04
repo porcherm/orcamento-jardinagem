@@ -18,34 +18,39 @@ function marcarAtual(elemento, atual, tipo) {
 
 /**
  * @param {import('./tela.js').Tela} tela
+ * @param {Navegacao.Navegacao} estado
+ */
+function desenharNavegacao(tela, estado) {
+  const descricao = Navegacao.descreverNavegacao(estado);
+  tela.tituloTela.textContent = descricao.titulo;
+  tela.passos.hidden = !descricao.mostrarPassos;
+  tela.voltarPasso.hidden = !descricao.mostrarVoltar;
+  tela.barraTotal.hidden = !descricao.mostrarBarraDoTotal;
+  tela.proximoPasso.textContent = `${descricao.textoDoProximo} →`;
+
+  todos(document, '[data-aba-conteudo]').forEach((secao) => {
+    secao.hidden = secao.dataset.abaConteudo !== estado.aba;
+  });
+  todos(document, '[data-passo]').forEach((secao) => {
+    secao.hidden = Number(secao.dataset.passo) !== estado.passo;
+  });
+  todos(tela.passos, '[data-ir-passo]').forEach((botao) => {
+    const passo = Number(botao.dataset.irPasso);
+    botao.classList.toggle('feito', passo < estado.passo);
+    marcarAtual(botao, passo === estado.passo, 'step');
+  });
+  todos(tela.abas, '[data-aba]').forEach((botao) => {
+    marcarAtual(botao, botao.dataset.aba === estado.aba, 'page');
+  });
+}
+/**
+ * @param {import('./tela.js').Tela} tela
  * @param {{inicial: Navegacao.Navegacao, aoMudar: (navegacao: Navegacao.Navegacao) => void}} opcoes
  */
 export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
   let estado = inicial;
 
-  function desenhar() {
-    const descricao = Navegacao.descreverNavegacao(estado);
-    tela.tituloTela.textContent = descricao.titulo;
-    tela.passos.hidden = !descricao.mostrarPassos;
-    tela.voltarPasso.hidden = !descricao.mostrarVoltar;
-    tela.barraTotal.hidden = !descricao.mostrarBarraDoTotal;
-    tela.proximoPasso.textContent = `${descricao.textoDoProximo} →`;
-
-    todos(document, '[data-aba-conteudo]').forEach((secao) => {
-      secao.hidden = secao.dataset.abaConteudo !== estado.aba;
-    });
-    todos(document, '[data-passo]').forEach((secao) => {
-      secao.hidden = Number(secao.dataset.passo) !== estado.passo;
-    });
-    todos(tela.passos, '[data-ir-passo]').forEach((botao) => {
-      const passo = Number(botao.dataset.irPasso);
-      botao.classList.toggle('feito', passo < estado.passo);
-      marcarAtual(botao, passo === estado.passo, 'step');
-    });
-    todos(tela.abas, '[data-aba]').forEach((botao) => {
-      marcarAtual(botao, botao.dataset.aba === estado.aba, 'page');
-    });
-  }
+  const desenhar = () => desenharNavegacao(tela, estado);
 
   /** Leva o foco ao título da tela que acabou de aparecer (o leitor de tela anuncia o passo novo). */
   function focarTituloDaTela() {
@@ -56,17 +61,29 @@ export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
     /** @type {HTMLElement|null} */ (document.querySelector(seletor))?.focus({ preventScroll: true });
   }
 
-  /** @param {Navegacao.Navegacao} novoEstado */
-  function ir(novoEstado) {
+  /**
+   * @param {Navegacao.Navegacao} novoEstado
+   * @param {{peloVoltarDoAparelho?: boolean}} [opcoes]
+   */
+  function ir(novoEstado, { peloVoltarDoAparelho = false } = {}) {
     const mudou = novoEstado.aba !== estado.aba || novoEstado.passo !== estado.passo;
     estado = novoEstado;
     desenhar();
     if (mudou) {
+      // Cada tela vira uma entrada do histórico: o "voltar" do Android/navegador volta uma tela
+      // em vez de fechar o app no meio do orçamento.
+      if (!peloVoltarDoAparelho) history.pushState({ ...history.state, navegacao: estado }, '');
       window.scrollTo({ top: 0 });
       focarTituloDaTela();
     }
     aoMudar(estado);
   }
+
+  window.addEventListener('popstate', (evento) => {
+    const salvo = evento.state?.navegacao;
+    if (salvo) ir(Navegacao.normalizarNavegacao(salvo), { peloVoltarDoAparelho: true });
+  });
+  history.replaceState({ ...history.state, navegacao: estado }, '');
 
   document.addEventListener('click', (evento) => {
     const alvo = /** @type {HTMLElement} */ (evento.target);

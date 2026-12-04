@@ -65,10 +65,18 @@ async function abrirApp(tamanhoDaTela, { entrar = true } = {}) {
   errosNaPagina = [];
   novaPagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
   await novaPagina.goto(enderecoDoApp);
-  // Espera o main.js desenhar o formulário.
-  await novaPagina.waitForFunction(() => document.querySelector('#partes')?.childElementCount);
+  await esperarApp(novaPagina);
   if (entrar) await novaPagina.click('#entrar');
   return novaPagina;
+}
+
+/** Espera o main.js terminar de montar a tela (ele carrega depois do inicio.js). */
+const esperarApp = (umaPagina) => umaPagina.waitForFunction(() => document.documentElement.dataset.pronto === 'app');
+
+/** Recarrega a página e espera o app ficar pronto. */
+async function recarregar() {
+  await pagina.reload();
+  await esperarApp(pagina);
 }
 
 /** Texto do elemento, trocando o espaço especial que o Intl coloca depois do "R$". */
@@ -82,6 +90,8 @@ const PASSO = { TERRENO: 0, SERVICO: 1, EXTRAS: 2, ENVIAR: 3 };
 
 /** Clica no passo pela barra de passos, como o usuário faria. */
 async function irParaPasso(passo) {
+  // Em Salvos/Preços a barra de passos some: primeiro volta para a aba Orçamento, como a pessoa faria.
+  if (!(await pagina.locator('#passos').isVisible())) await irParaAba('orcamento');
   await pagina.click(`#passos [data-ir-passo="${passo}"]`);
 }
 
@@ -131,7 +141,7 @@ describe('tela de login', () => {
     await pagina.press('#login-senha', 'Enter');
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
     assert.ok(await pagina.locator('#proximo-passo').isVisible());
-    await pagina.reload();
+    await recarregar();
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
   });
 });
@@ -182,7 +192,7 @@ describe('navegação em passos e abas', () => {
 
   it('depois de recarregar volta para a mesma tela', async () => {
     await irParaPasso(PASSO.SERVICO);
-    await pagina.reload();
+    await recarregar();
     assert.equal(await passoVisivel(), '1');
   });
 });
@@ -287,7 +297,7 @@ describe('ações do orçamento', () => {
     await pagina.fill('#medida-0-0', '10');
     await irParaPasso(PASSO.ENVIAR);
     await pagina.fill('#cliente', 'Seu João');
-    await pagina.reload();
+    await recarregar();
     assert.equal(await pagina.inputValue('#cliente'), 'Seu João');
     assert.equal(await texto('#area-total'), '80 m²');
   });
@@ -371,7 +381,7 @@ describe('preços', () => {
   it('preços ficam salvos depois de recarregar', async () => {
     await irParaAba('precos');
     await pagina.fill('#valor-minimo', '500');
-    await pagina.reload();
+    await recarregar();
     await irParaAba('orcamento');
     assert.equal(await texto('#barra-valor'), 'R$ 500,00');
   });
@@ -418,7 +428,7 @@ describe('foco do teclado e leitor de tela', () => {
     await pagina.click('#proximo-passo');
     assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-servico');
     await irParaAba('salvos');
-    assert.match(await pagina.evaluate(() => document.activeElement?.textContent ?? ''), /Todos os orçamentos/);
+    assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-resumo');
   });
 });
 
@@ -446,10 +456,198 @@ describe('sem internet', () => {
     await pagina.evaluate(() => navigator.serviceWorker.ready);
 
     await contexto.setOffline(true);
-    await pagina.reload();
+    await recarregar();
     await pagina.click('#entrar');
     await pagina.fill('#medida-0-0', '20');
     assert.equal(await texto('#barra-valor'), 'R$ 228,00');
+  });
+});
+
+describe('voltar do celular (botão/gesto de voltar)', () => {
+  it('volta um passo por vez, e avançar de novo funciona', async () => {
+    await pagina.click('#proximo-passo');
+    await pagina.click('#proximo-passo');
+    assert.equal(await passoVisivel(), '2');
+    await pagina.goBack();
+    assert.equal(await passoVisivel(), '1');
+    await pagina.goBack();
+    assert.equal(await passoVisivel(), '0');
+    await pagina.goForward();
+    assert.equal(await passoVisivel(), '1');
+  });
+
+  it('de uma aba, voltar leva para a tela anterior em vez de fechar o app', async () => {
+    await irParaPasso(PASSO.EXTRAS);
+    await irParaAba('salvos');
+    await pagina.goBack();
+    assert.equal(await texto('#titulo-tela'), 'Novo orçamento');
+    assert.equal(await passoVisivel(), '2');
+  });
+});
+
+describe('copiar chave Pix', () => {
+  it('o botão só aparece com Pix configurado e copia só a chave', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    assert.equal(await pagina.locator('#copiar-pix').isVisible(), false, 'sem Pix, sem botão');
+    await irParaAba('precos');
+    await pagina.fill('#pix', 'cris@pix.com');
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#copiar-pix');
+    assert.equal(await pagina.evaluate(() => navigator.clipboard.readText()), 'cris@pix.com');
+    assert.match(await texto('#aviso'), /Chave Pix copiada/);
+  });
+});
+
+describe('situação dos orçamentos', () => {
+  /** Situação mostrada no primeiro cartão da aba Salvos. */
+  const situacao = () => texto('#lista-historico li .etiqueta');
+
+  it('"Só salvar" fica como Não enviado; copiar marca como Enviado', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#salvar');
+    await irParaAba('salvos');
+    assert.equal(await situacao(), 'Não enviado');
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#copiar');
+    await irParaAba('salvos');
+    assert.equal(await situacao(), 'Enviado');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1, 'continua um só');
+  });
+
+  it('o botão de próximo passo leva até Pago, e desfazer volta', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#copiar');
+    await irParaAba('salvos');
+    for (const [rotulo, depois] of [
+      ['Cliente aprovou', 'Aprovado'],
+      ['Serviço feito', 'Feito'],
+      ['Recebi o pagamento', 'Pago'],
+    ]) {
+      await pagina.click(`[data-acao="status"]:has-text("${rotulo}")`);
+      assert.equal(await situacao(), depois);
+    }
+    assert.equal(await pagina.locator('[data-acao="status"]').count(), 0, 'pago não tem próximo passo');
+    await pagina.click('#aviso button');
+    assert.equal(await situacao(), 'Feito');
+  });
+
+  it('dá para corrigir a situação pela lista e salvar de novo não perde a situação', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#salvar');
+    await irParaAba('salvos');
+    await pagina.selectOption('[data-mudar-status]', 'aprovado');
+    assert.equal(await situacao(), 'Aprovado');
+    await pagina.click('[data-acao="abrir"]');
+    await pagina.click('#salvar');
+    await irParaAba('salvos');
+    assert.equal(await situacao(), 'Aprovado');
+  });
+
+  it('filtra por situação com contagem e busca pelo código', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.fill('#cliente', 'Ana');
+    await pagina.click('#salvar');
+    await pagina.click('#novo');
+    await pagina.fill('#medida-0-0', '10');
+    await pagina.fill('#medida-0-1', '10');
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.fill('#cliente', 'Bia');
+    await pagina.click('#copiar');
+    await irParaAba('salvos');
+    assert.match(await texto('[data-filtro="enviado"]'), /Enviado 1/);
+    await pagina.click('[data-filtro="enviado"]');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
+    assert.match(await texto('#lista-historico'), /Bia/);
+    await pagina.click('[data-filtro="todos"]');
+    const codigo = (await texto('#lista-historico li:last-child .codigo')).replace('Código ', '');
+    await pagina.fill('#busca', codigo.toLowerCase());
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
+    assert.match(await texto('#lista-historico'), /Ana/);
+  });
+});
+
+describe('resumo do mês', () => {
+  it('mostra orçado, recebido e a receber, e troca de mês', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#copiar'); // R$ 144,80
+    await irParaAba('salvos');
+    const numero = (rotulo) => texto(`.numero:has(dt:text-is("${rotulo}")) dd`);
+    assert.equal(await numero('Orçado'), 'R$ 144,80');
+    assert.equal(await numero('Recebido'), 'R$ 0,00');
+
+    await pagina.selectOption('[data-mudar-status]', 'feito');
+    assert.equal(await numero('A receber'), 'R$ 144,80');
+    await pagina.click('[data-acao="status"]'); // Recebi o pagamento
+    assert.equal(await numero('Recebido'), 'R$ 144,80');
+    assert.equal(await numero('A receber'), 'R$ 0,00');
+
+    const mesAtual = await texto('#titulo-resumo');
+    await pagina.click('[data-mudar-mes="-1"]');
+    assert.notEqual(await texto('#titulo-resumo'), mesAtual);
+    assert.equal(await numero('Orçado'), 'R$ 0,00');
+    assert.equal(await numero('A receber'), 'R$ 0,00', 'a receber não depende do mês e aqui está zerado');
+  });
+});
+
+describe('link para o cliente aprovar', () => {
+  /** Prepara um orçamento com nome, telefone e Pix e devolve o link que vai na mensagem. */
+  async function pegarLink(cliente = 'Dona Lúcia') {
+    await irParaAba('precos');
+    await pagina.fill('#telefone', '(51) 99999-0000');
+    await pagina.fill('#pix', 'cris@pix.com');
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.fill('#cliente', cliente);
+    const linha = (await mensagem()).split('\n').find((parte) => parte.includes('#ver='));
+    assert.ok(linha, 'a mensagem leva o link');
+    return linha;
+  }
+
+  /** Abre o link num navegador "do cliente" (sem nada salvo, sem login). */
+  async function abrirComoCliente(link) {
+    const contextoDoCliente = await navegador.newContext({ viewport: CELULAR, serviceWorkers: 'block' });
+    await contextoDoCliente.route(/fonts\.(googleapis|gstatic)\.com/, (rota) => rota.abort());
+    const paginaDoCliente = await contextoDoCliente.newPage();
+    const erros = [];
+    paginaDoCliente.on('pageerror', (erro) => erros.push(erro.message));
+    await paginaDoCliente.goto(link);
+    await paginaDoCliente.waitForFunction(() => document.documentElement.dataset.pronto === 'cliente');
+    return { contextoDoCliente, paginaDoCliente, erros };
+  }
+
+  it('o cliente vê o orçamento, sem login, e o Aprovar vai pro WhatsApp do Cristiano com o código', async () => {
+    const link = await pegarLink();
+    const codigo = (await mensagem()).match(/\(([A-Z0-9]{6})\)/)?.[1];
+    const { contextoDoCliente, paginaDoCliente, erros } = await abrirComoCliente(link);
+
+    assert.equal(await paginaDoCliente.locator('#tela-login').isVisible(), false);
+    const pagina2 = await paginaDoCliente.locator('#tela-cliente').innerText();
+    assert.match(pagina2, /Para Dona Lúcia/);
+    assert.match(pagina2, /Corte de grama/);
+    assert.equal((await paginaDoCliente.locator('#total-cliente').innerText()).replace(/\u00a0/g, ' '), 'R$ 144,80');
+
+    const aprovar = await paginaDoCliente.getAttribute('#aprovar', 'href');
+    assert.ok(aprovar?.startsWith('https://wa.me/5551999990000?text='));
+    assert.match(decodeURIComponent(aprovar.split('text=')[1]), new RegExp(`Aprovo o orçamento ${codigo}`));
+
+    const salvoNoCliente = await paginaDoCliente.evaluate(() => Object.keys(localStorage));
+    assert.deepEqual(salvoNoCliente, [], 'abrir o link não grava nada no celular do cliente');
+    assert.deepEqual(erros, []);
+    await contextoDoCliente.close();
+  });
+
+  it('nome com HTML aparece como texto, sem executar nada', async () => {
+    const link = await pegarLink('<img src=x onerror="window.invadido=1">');
+    const { contextoDoCliente, paginaDoCliente } = await abrirComoCliente(link);
+    assert.match(await paginaDoCliente.locator('.cliente-para').innerText(), /<img src=x/);
+    assert.equal(await paginaDoCliente.evaluate(() => 'invadido' in window), false);
+    await contextoDoCliente.close();
+  });
+
+  it('link quebrado mostra um aviso em vez do app', async () => {
+    const { contextoDoCliente, paginaDoCliente } = await abrirComoCliente(`${enderecoDoApp}#ver=quebrado`);
+    assert.match(await paginaDoCliente.locator('#tela-cliente').innerText(), /Não deu para abrir este orçamento/);
+    assert.equal(await paginaDoCliente.locator('#tela-login').isVisible(), false);
+    await contextoDoCliente.close();
   });
 });
 

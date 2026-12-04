@@ -4,22 +4,22 @@
  * Nenhuma regra de cálculo deve morar neste arquivo.
  */
 import { calcularOrcamento } from './domain/orcamento.js';
-import { criarLinkDoWhatsApp, montarMensagem } from './domain/mensagem.js';
-import { criarConfigPadrao, mesclarComPadrao } from './domain/precos.js';
+import { mesclarComPadrao } from './domain/precos.js';
 import {
+  atualizarNoHistorico,
   criarRegistro,
-  filtrarHistorico,
   gerarIdDeOrcamento,
   normalizarHistorico,
   removerDoHistorico,
   restaurarNoHistorico,
   salvarNoHistorico,
 } from './domain/historico.js';
+import { marcarComoEnviado } from './domain/status.js';
+import { prepararEnvio } from './app/envio.js';
 import * as Pedido from './app/pedido.js';
 import { ULTIMO_PASSO, normalizarNavegacao } from './app/navegacao.js';
 import { CHAVES, criarArmazenamento } from './infra/armazenamento.js';
 import { calcularAreaDaParte } from './domain/formas.js';
-import { numeroParaCampo, paraNumeroPositivo } from './shared/numeros.js';
 import { formatarMoeda, formatarNumero } from './shared/formatacao.js';
 import * as Componentes from './ui/componentes.js';
 import { gerarSvgDoTerreno } from './ui/desenho-terreno.js';
@@ -28,6 +28,9 @@ import { elementosEm, obterElementosDaTela } from './ui/tela.js';
 import { criarNavegacaoDaTela } from './ui/navegacao.js';
 import { registrarServiceWorker } from './infra/service-worker.js';
 import { iniciarLogin } from './ui/login.js';
+import { criarAbaSalvos } from './ui/aba-salvos.js';
+import { criarAbaPrecos } from './ui/aba-precos.js';
+import { copiarTexto } from './ui/area-de-transferencia.js';
 
 const tela = obterElementosDaTela();
 
@@ -44,16 +47,40 @@ const navegacao = criarNavegacaoDaTela(tela, {
   aoMudar: (estado) => armazenamento.gravar(CHAVES.NAVEGACAO, estado),
 });
 
+const abaPrecos = criarAbaPrecos(tela, {
+  obterConfig: () => config,
+  trocarConfig: (novaConfig) => (config = novaConfig),
+  aoMudarContato: () => {
+    salvarConfig();
+    atualizarResultado();
+  },
+  aoMudarPrecos: aoMudarConfig,
+});
+
+const abaSalvos = criarAbaSalvos(tela, {
+  obterHistorico: () => historico,
+  gravarHistorico,
+  obterIdAtual: () => pedido.id,
+  aoAbrir: abrirDoHistorico,
+  aoApagar: apagarDoHistorico,
+  aviso,
+});
+
 // ---------- Estado ----------
 
 function carregarRascunho() {
   const rascunho = armazenamento.ler(CHAVES.RASCUNHO, null);
-  return rascunho ? Pedido.normalizarPedido(rascunho) : Pedido.criarPedidoDeExemplo();
+  return comId(rascunho ? Pedido.normalizarPedido(rascunho) : Pedido.criarPedidoDeExemplo());
+}
+
+/** Todo orçamento tem código desde o começo, porque ele já vai na mensagem e no link do cliente. */
+function comId(umPedido) {
+  return umPedido.id ? umPedido : { ...umPedido, id: gerarIdDeOrcamento() };
 }
 
 /** Troca o pedido inteiro (abrir do histórico, novo, desfazer) e redesenha tudo. */
 function substituirPedido(novoPedido) {
-  pedido = Pedido.normalizarPedido(novoPedido);
+  pedido = comId(Pedido.normalizarPedido(novoPedido));
   desenharFormulario();
   atualizarResultado();
   desenharHistorico();
@@ -96,13 +123,7 @@ function desenharServicos() {
 }
 
 function desenharConfiguracoes() {
-  tela.telefone.value = config.contato.telefone;
-  tela.pix.value = config.contato.pix;
-  tela.valorMinimo.value = numeroParaCampo(config.valorMinimo);
-  tela.fatores.forEach((campo) => {
-    campo.value = numeroParaCampo(config.fatores[campo.dataset.fator ?? ''] ?? 1);
-  });
-  tela.tabelaPrecos.innerHTML = Componentes.renderizarTabelaDePrecos(config);
+  abaPrecos.desenhar();
 }
 
 function atualizarResultado() {
@@ -122,9 +143,16 @@ function atualizarResultado() {
     elemento.classList.toggle('on', Number(elemento.dataset.parte) === pedido.parteAtiva);
   });
 
-  const mensagem = montarMensagem({ ...pedido, resultado, contato: config.contato });
-  tela.mensagem.value = mensagem;
-  tela.whatsapp.href = criarLinkDoWhatsApp(mensagem);
+  const envio = prepararEnvio({
+    pedido,
+    resultado,
+    contato: config.contato,
+    base: `${window.location.origin}${window.location.pathname}`,
+    criadoEm: historico.find((item) => item.id === pedido.id)?.criadoEm ?? Date.now(),
+  });
+  tela.mensagem.value = envio.mensagem;
+  tela.whatsapp.href = envio.linkDoWhatsApp;
+  tela.copiarPix.hidden = !config.contato.pix;
 
   desenharTerreno();
   armazenamento.gravar(CHAVES.RASCUNHO, pedido);
@@ -139,37 +167,38 @@ function desenharTerreno() {
 }
 
 function desenharHistorico() {
-  tela.contagemHistorico.textContent = historico.length ? `· ${historico.length}` : '';
-  tela.listaHistorico.innerHTML = Componentes.renderizarHistorico(filtrarHistorico(historico, tela.busca.value), {
-    idAtual: pedido.id,
-    existeAlgumSalvo: historico.length > 0,
-  });
+  abaSalvos.desenhar();
 }
 
 // ---------- Ações ----------
 
-function salvarOrcamento({ silencioso = false } = {}) {
+/** @param {{silencioso?: boolean, enviado?: boolean}} [opcoes] enviado: copiou ou mandou no WhatsApp */
+function salvarOrcamento({ silencioso = false, enviado = false } = {}) {
   if (!resultado.total) {
     if (!silencioso) aviso.mostrar('Preencha medidas e serviço antes de salvar.');
     return;
   }
-  const id = pedido.id ?? gerarIdDeOrcamento();
-  pedido = { ...pedido, id };
-  gravarHistorico(salvarNoHistorico(historico, criarRegistro({ ...pedido, id }, resultado)));
+  const { id } = pedido;
+  const salvo = salvarNoHistorico(historico, criarRegistro({ ...pedido, id }, resultado));
+  gravarHistorico(enviado ? atualizarNoHistorico(salvo, id, (registro) => marcarComoEnviado(registro)) : salvo);
   armazenamento.gravar(CHAVES.RASCUNHO, pedido);
   if (!silencioso) aviso.mostrar('Orçamento salvo ✓');
 }
 
 async function copiarOrcamento() {
-  salvarOrcamento({ silencioso: true });
-  try {
-    await navigator.clipboard.writeText(tela.mensagem.value);
+  salvarOrcamento({ silencioso: true, enviado: true });
+  if (await copiarTexto(tela.mensagem.value)) {
     aviso.mostrar('Orçamento copiado! É só colar no WhatsApp.');
-  } catch {
-    tela.detalhesMensagem.open = true;
-    tela.mensagem.select();
-    aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
+    return;
   }
+  tela.detalhesMensagem.open = true;
+  tela.mensagem.select();
+  aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
+}
+
+async function copiarPix() {
+  const copiou = await copiarTexto(config.contato.pix);
+  aviso.mostrar(copiou ? 'Chave Pix copiada! É só colar na conversa.' : `Copie a chave: ${config.contato.pix}`);
 }
 
 function comecarNovoOrcamento() {
@@ -191,7 +220,7 @@ function abrirDoHistorico(id) {
 function apagarDoHistorico(id) {
   const { historico: semEle, removido, posicao } = removerDoHistorico(historico, id);
   if (!removido) return;
-  if (pedido.id === id) pedido = { ...pedido, id: null };
+  if (pedido.id === id) pedido = { ...pedido, id: gerarIdDeOrcamento() };
   gravarHistorico(semEle);
   aviso.mostrar('Orçamento apagado.', {
     aoDesfazer: () => gravarHistorico(restaurarNoHistorico(historico, removido, posicao)),
@@ -218,8 +247,6 @@ function registrarEventos() {
   registrarEventosDoTerreno();
   registrarEventosDosServicos();
   registrarEventosDasAcoes();
-  registrarEventosDoHistorico();
-  registrarEventosDasConfiguracoes();
   new ResizeObserver(desenharTerreno).observe(tela.desenho);
 }
 
@@ -296,53 +323,10 @@ function registrarEventosDosServicos() {
 
 function registrarEventosDasAcoes() {
   tela.copiar.addEventListener('click', copiarOrcamento);
-  tela.whatsapp.addEventListener('click', () => salvarOrcamento({ silencioso: true }));
+  tela.whatsapp.addEventListener('click', () => salvarOrcamento({ silencioso: true, enviado: true }));
+  tela.copiarPix.addEventListener('click', copiarPix);
   tela.salvar.addEventListener('click', () => salvarOrcamento());
   tela.novo.addEventListener('click', comecarNovoOrcamento);
-}
-
-function registrarEventosDoHistorico() {
-  tela.busca.addEventListener('input', desenharHistorico);
-  tela.listaHistorico.addEventListener('click', (evento) => {
-    const target = alvoDoEvento(evento);
-    const { acao, id } = target.dataset;
-    if (acao === 'abrir') abrirDoHistorico(id);
-    if (acao === 'apagar') apagarDoHistorico(id);
-  });
-}
-
-function registrarEventosDasConfiguracoes() {
-  for (const chave of /** @type {const} */ (['telefone', 'pix'])) {
-    tela[chave].addEventListener('input', () => {
-      config.contato[chave] = tela[chave].value.trim();
-      salvarConfig();
-      atualizarResultado();
-    });
-  }
-  tela.tabelaPrecos.addEventListener('input', (evento) => {
-    const target = alvoDoEvento(evento);
-    const { nomeDoServico, precoDoServico } = target.dataset;
-    if (nomeDoServico !== undefined) config.servicos[Number(nomeDoServico)].nome = target.value;
-    if (precoDoServico !== undefined) config.servicos[Number(precoDoServico)].preco = paraNumeroPositivo(target.value);
-    aoMudarConfig();
-  });
-  tela.valorMinimo.addEventListener('input', () => {
-    config.valorMinimo = paraNumeroPositivo(tela.valorMinimo.value);
-    aoMudarConfig();
-  });
-  tela.fatores.forEach((campo) => {
-    campo.addEventListener('input', () => {
-      const { fator } = campo.dataset;
-      if (!fator) return;
-      config.fatores[fator] = Math.max(1, paraNumeroPositivo(campo.value));
-      aoMudarConfig();
-    });
-  });
-  tela.restaurarPrecos.addEventListener('click', () => {
-    config = { ...criarConfigPadrao(), contato: config.contato };
-    desenharConfiguracoes();
-    aoMudarConfig();
-  });
 }
 
 // ---------- Início ----------
@@ -354,3 +338,5 @@ desenharHistorico();
 registrarEventos();
 iniciarLogin();
 registrarServiceWorker();
+// Avisa (testes e quem mais precisar) que o app terminou de montar a tela.
+document.documentElement.dataset.pronto = 'app';

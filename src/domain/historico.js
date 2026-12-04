@@ -4,6 +4,8 @@
  * sem mexer na original. Quem grava no aparelho é a camada `infra`.
  */
 
+import { STATUS, ehStatus, mudarStatus } from './status.js';
+
 export const LIMITE_DO_HISTORICO = 300;
 
 /**
@@ -16,6 +18,9 @@ export const LIMITE_DO_HISTORICO = 300;
  * @property {number} total
  * @property {string} resumoDosServicos
  * @property {Object} pedido      Estado completo, para reabrir o orçamento.
+ * @property {number} criadoEm    timestamp da primeira vez que foi salvo
+ * @property {string} status      um dos valores de STATUS
+ * @property {Record<string, number>} datas  quando entrou em cada status
  */
 
 /**
@@ -47,6 +52,9 @@ export function criarRegistro(pedido, resultado, agora = Date.now()) {
       .map((item) => item.descricao)
       .join(', '),
     pedido: structuredClone(pedido),
+    criadoEm: agora,
+    status: STATUS.SALVO,
+    datas: { [STATUS.SALVO]: agora },
   };
 }
 
@@ -60,7 +68,51 @@ export function criarRegistro(pedido, resultado, agora = Date.now()) {
  * @returns {RegistroDoHistorico[]}
  */
 export function salvarNoHistorico(historico, registro, limite = LIMITE_DO_HISTORICO) {
-  return [registro, ...historico.filter((item) => item.id !== registro.id)].slice(0, limite);
+  const anterior = historico.find((item) => item.id === registro.id);
+  // Salvar de novo não perde a situação nem a data de criação.
+  const atualizado = anterior
+    ? { ...registro, criadoEm: anterior.criadoEm, status: anterior.status, datas: anterior.datas }
+    : registro;
+  return [atualizado, ...historico.filter((item) => item.id !== registro.id)].slice(0, limite);
+}
+
+/**
+ * Aplica uma mudança a um registro, mantendo a posição dele na lista.
+ *
+ * @param {RegistroDoHistorico[]} historico
+ * @param {string} id
+ * @param {(registro: RegistroDoHistorico) => RegistroDoHistorico} mudanca
+ * @returns {RegistroDoHistorico[]}
+ */
+export function atualizarNoHistorico(historico, id, mudanca) {
+  return historico.map((item) => (item.id === id ? mudanca(item) : item));
+}
+
+/**
+ * @param {RegistroDoHistorico[]} historico
+ * @param {string} id
+ * @param {string} status
+ * @param {number} [agora]
+ */
+export const alterarStatusNoHistorico = (historico, id, status, agora = Date.now()) =>
+  atualizarNoHistorico(historico, id, (registro) => mudarStatus(registro, status, agora));
+
+/**
+ * @param {RegistroDoHistorico[]} historico
+ * @param {string} filtro  'todos' ou um status
+ * @returns {RegistroDoHistorico[]}
+ */
+export const filtrarPorStatus = (historico, filtro) =>
+  ehStatus(filtro) ? historico.filter((item) => item.status === filtro) : historico;
+
+/**
+ * @param {RegistroDoHistorico[]} historico
+ * @returns {Record<string, number>} quantos orçamentos em cada status, mais "todos"
+ */
+export function contarPorStatus(historico) {
+  const contagem = Object.fromEntries(Object.values(STATUS).map((status) => [status, 0]));
+  historico.forEach((item) => (contagem[item.status] += 1));
+  return { todos: historico.length, ...contagem };
 }
 
 /**
@@ -104,7 +156,9 @@ export function restaurarNoHistorico(historico, registro, posicao) {
 export function filtrarHistorico(historico, termo) {
   const busca = normalizarTexto(termo);
   if (!busca) return historico;
-  return historico.filter((item) => normalizarTexto(`${item.cliente} ${item.endereco}`).includes(busca));
+  return historico.filter((item) =>
+    normalizarTexto(`${item.cliente} ${item.endereco} ${codigoDoOrcamento(item.id)}`).includes(busca),
+  );
 }
 
 /** @param {unknown} texto */
@@ -124,5 +178,36 @@ function normalizarTexto(texto) {
  */
 export function normalizarHistorico(salvo) {
   if (!Array.isArray(salvo)) return [];
-  return salvo.filter((item) => item && typeof item.id === 'string' && typeof item.total === 'number' && item.pedido);
+  return salvo
+    .filter((item) => item && typeof item.id === 'string' && typeof item.total === 'number' && item.pedido)
+    .map(normalizarSituacao);
 }
+
+/** Orçamentos salvos antes de existir status entram como "Não enviado", com a data em que foram salvos. */
+function normalizarSituacao(item) {
+  const salvoEm = typeof item.salvoEm === 'number' ? item.salvoEm : 0;
+  const datas =
+    item.datas && typeof item.datas === 'object'
+      ? Object.fromEntries(
+          Object.entries(item.datas).filter(([chave, data]) => ehStatus(chave) && typeof data === 'number'),
+        )
+      : {};
+  return {
+    ...item,
+    salvoEm,
+    criadoEm: typeof item.criadoEm === 'number' ? item.criadoEm : salvoEm,
+    status: ehStatus(item.status) ? item.status : STATUS.SALVO,
+    datas: Object.keys(datas).length ? datas : { [STATUS.SALVO]: salvoEm },
+  };
+}
+
+/**
+ * Código curto para o cliente e o Cristiano falarem do mesmo orçamento ("ABC123").
+ * @param {string} id
+ * @returns {string}
+ */
+export const codigoDoOrcamento = (id) =>
+  String(id)
+    .replace(/[^a-z0-9]/gi, '')
+    .slice(-6)
+    .toUpperCase();

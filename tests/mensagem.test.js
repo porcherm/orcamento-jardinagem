@@ -64,3 +64,18 @@ describe('criarLinkDoWhatsApp', () => {
     assert.equal(criarLinkDoWhatsApp('Olá & tchau'), 'https://wa.me/?text=Ol%C3%A1%20%26%20tchau');
   });
 });
+
+describe('código e link do cliente na mensagem', () => {
+  it('põe o código no título e o link antes da despedida', () => {
+    const mensagem = montarMensagem({
+      cliente: '',
+      endereco: '',
+      resultado,
+      contato: semContato,
+      codigo: 'ABC123',
+      linkDoCliente: 'https://exemplo/#ver=xyz',
+    });
+    assert.match(mensagem, /^\*Orçamento – Cristiano Jardinagens\* \(ABC123\)/);
+    assert.match(mensagem, /Ver e aprovar o orçamento:\nhttps:\/\/exemplo\/#ver=xyz\n\nQualquer dúvida/);
+  });
+});

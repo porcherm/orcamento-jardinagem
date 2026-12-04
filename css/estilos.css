@@ -711,14 +711,185 @@ textarea {
   color: var(--grass);
   white-space: nowrap;
 }
-.historico .b {
+.historico .etiquetas {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.historico .codigo {
+  font-size: 13px;
+  color: var(--mut);
+  letter-spacing: 0.03em;
+}
+.historico .b,
+.historico .b2 {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 10px;
 }
-.historico .b button {
+.historico .b.so-um {
+  grid-template-columns: 1fr;
+}
+.historico .b2 {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  margin-top: 8px;
+}
+.historico .ac {
+  background: var(--broto);
+  color: var(--sobre-broto);
+  border: 0;
+}
+.historico .mudar {
+  margin: 0;
+  font-size: 13px;
+}
+.historico .mudar select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 0 10px;
+  border: 1.5px solid var(--borda-campo);
+  border-radius: 12px;
+  background: var(--campo);
+  color: var(--ink);
+  font-size: 15px;
+}
+.historico .ap {
+  min-width: 88px;
+}
+
+/* Etiqueta da situação: cor + texto (nunca só cor) */
+.etiqueta {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.status-salvo {
+  background: light-dark(#eceee8, #2a3329);
+  color: light-dark(#3f4a41, #d4dccf);
+}
+.status-enviado {
+  background: light-dark(#e2ebf5, #1d2c3d);
+  color: light-dark(#1f3f66, #b9d3f2);
+}
+.status-aprovado {
+  background: light-dark(#e8f1d8, #2a3d1a);
+  color: light-dark(#2c4a12, #cfe8a6);
+}
+.status-feito {
+  background: light-dark(#fbf0c4, #3a3214);
+  color: light-dark(#5f4a00, #f2d27a);
+}
+.status-pago {
+  background: var(--mata);
+  color: #fff;
+}
+
+/* Filtros por situação */
+.filtros {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.filtros button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1.5px solid var(--borda-campo);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.filtros button span {
+  color: var(--mut);
+  font-weight: 400;
+}
+.filtros button[aria-pressed='true'] {
+  background: var(--mata);
+  border-color: var(--mata);
+  color: #fff;
+}
+.filtros button[aria-pressed='true'] span {
+  color: #d6e8d0;
+}
+
+/* Resumo do mês */
+.resumo-mes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mes-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mes-nav h2 {
+  font-size: 22px;
+}
+.mes-nav button {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 22px;
+  cursor: pointer;
+}
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.numero {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.numero dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.numero dd {
+  margin: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--grass);
+  white-space: nowrap;
+}
+.numero small {
+  font-size: 12px;
+  color: var(--mut);
+}
+.numero.destaque {
+  background: var(--mata);
+}
+.numero.destaque dt,
+.numero.destaque dd,
+.numero.destaque small {
+  color: #fff;
+}
+.historico .b button,
+.historico .b2 button {
   min-height: 46px;
   border-radius: 12px;
   cursor: pointer;
@@ -909,4 +1080,45 @@ body.no-login {
   .login {
     justify-content: center;
   }
+}
+
+/* ---------- Página do cliente (link do orçamento) ---------- */
+body.modo-cliente {
+  background: var(--bg);
+}
+.cliente-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) var(--lado) 16px;
+  background: var(--mata);
+  color: #fff;
+}
+.cliente-topo h1 {
+  font-size: 30px;
+}
+.cliente-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px var(--lado) 32px;
+}
+.cliente-para {
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.cliente .pix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cliente .pix b {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+#aviso-cliente {
+  min-height: 24px;
+  color: var(--grass);
+  font-weight: 600;
 }

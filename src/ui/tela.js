@@ -70,5 +70,8 @@ export function obterElementosDaTela() {
     barraTotal: elemento('barra-total'),
     barraArea: elemento('barra-area'),
     barraValor: elemento('barra-valor'),
+    copiarPix: elemento('copiar-pix'),
+    resumoMes: elemento('resumo-mes'),
+    filtrosStatus: elemento('filtros-status'),
   };
 }

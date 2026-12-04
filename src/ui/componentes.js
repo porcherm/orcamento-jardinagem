@@ -6,7 +6,7 @@
 import { FORMAS } from '../domain/formas.js';
 import { DIFICULDADES, cobraPorArea, rotuloDaUnidade } from '../domain/precos.js';
 import { quantidadeDoServico } from '../domain/orcamento.js';
-import { formatarDataHora, formatarMoeda, formatarNumero } from '../shared/formatacao.js';
+import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 import { escaparHtml } from './html.js';
 import { numeroParaCampo } from '../shared/numeros.js';
 
@@ -117,29 +117,4 @@ export function renderizarDetalhamento(resultado) {
     .join('');
 }
 
-/**
- * @param {import('../domain/historico.js').RegistroDoHistorico[]} registros  Já filtrados.
- * @param {{idAtual: string|null, existeAlgumSalvo: boolean}} opcoes
- * @returns {string}
- */
-export function renderizarHistorico(registros, { idAtual, existeAlgumSalvo }) {
-  if (!registros.length) {
-    const texto = existeAlgumSalvo ? 'Nenhum orçamento encontrado.' : 'Nenhum orçamento salvo ainda.';
-    return `<p class="vazio">${texto}</p>`;
-  }
-  return registros
-    .map((registro) => {
-      const id = escaparHtml(registro.id);
-      return `<li class="${registro.id === idAtual ? 'cur' : ''}">
-        <span class="n">${escaparHtml(registro.cliente || 'Sem nome')}</span>
-        <span class="d">${escaparHtml(registro.endereco || 'Sem endereço')} · ${escaparHtml(formatarDataHora(registro.salvoEm))}</span>
-        <span class="d">${escaparHtml(formatarNumero(registro.areaTotal))} m² · ${escaparHtml(registro.resumoDosServicos || '—')}</span>
-        <span class="v">${escaparHtml(formatarMoeda(registro.total))}</span>
-        <div class="b">
-          <button type="button" class="ab" data-acao="abrir" data-id="${id}">Abrir / reenviar</button>
-          <button type="button" class="ap" data-acao="apagar" data-id="${id}">Apagar</button>
-        </div>
-      </li>`;
-    })
-    .join('');
-}
+export { renderizarHistorico } from './componentes-salvos.js';
