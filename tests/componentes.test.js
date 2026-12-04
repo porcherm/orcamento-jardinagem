@@ -49,6 +49,22 @@ describe('renderizarPartes', () => {
   });
 });
 
+describe('campos de número', () => {
+  // type="number" faz o Chrome apagar a vírgula: "12,5" virava 125.
+  it('medidas e preços usam campo de texto com teclado numérico', () => {
+    const partes = Componentes.renderizarPartes(Pedido.criarPedidoVazio());
+    const precos = Componentes.renderizarTabelaDePrecos(criarConfigPadrao());
+    for (const html of [partes, precos]) {
+      assert.doesNotMatch(html, /type="number"/);
+      assert.match(html, /inputmode="decimal"/);
+    }
+  });
+
+  it('preço aparece com vírgula no campo', () => {
+    assert.match(Componentes.renderizarTabelaDePrecos(criarConfigPadrao()), /value="1,5"/); // roçada R$ 1,50
+  });
+});
+
 describe('renderizarServicos', () => {
   it('campo de quantidade aparece só para serviço por planta marcado', () => {
     const config = criarConfigPadrao();

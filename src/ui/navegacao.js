@@ -47,12 +47,24 @@ export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
     });
   }
 
+  /** Leva o foco ao título da tela que acabou de aparecer (o leitor de tela anuncia o passo novo). */
+  function focarTituloDaTela() {
+    const seletor =
+      estado.aba === Navegacao.ABAS.ORCAMENTO
+        ? `[data-passo="${estado.passo}"] h2`
+        : `[data-aba-conteudo="${estado.aba}"] h2`;
+    /** @type {HTMLElement|null} */ (document.querySelector(seletor))?.focus({ preventScroll: true });
+  }
+
   /** @param {Navegacao.Navegacao} novoEstado */
   function ir(novoEstado) {
     const mudou = novoEstado.aba !== estado.aba || novoEstado.passo !== estado.passo;
     estado = novoEstado;
     desenhar();
-    if (mudou) window.scrollTo({ top: 0 });
+    if (mudou) {
+      window.scrollTo({ top: 0 });
+      focarTituloDaTela();
+    }
     aoMudar(estado);
   }
 

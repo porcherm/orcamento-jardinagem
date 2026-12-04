@@ -118,6 +118,8 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 **Adicionar uma unidade nova** (ex.: metro linear para cerca viva): adicione em `UNIDADES`, trate em `calcularItemDeServico` (`orcamento.js`) e ajuste o texto do campo de quantidade em `renderizarServicos` (`componentes.js`).
 
+**Campos de número:** use `type="text" inputmode="decimal"`, nunca `type="number"`: no Chrome o `type="number"` apaga a vírgula ("12,5" vira 125). A conversão fica em `paraNumeroPositivo` (`src/shared/numeros.js`), e para mostrar um número num campo use `numeroParaCampo`.
+
 **Adicionar um formato de terreno:** nova entrada em `FORMAS` (`src/domain/formas.js`) e o desenho em `DESENHOS` (`src/ui/desenho-terreno.js`).
 
 **Criou um arquivo novo em `src/`, `css/` ou `icons/`?** Adicione-o em `ARQUIVOS` no `sw.js`. Essa lista define o que fica offline **e** o que é publicado. O teste `service-worker.test.js` falha se esquecer.
@@ -126,8 +128,8 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 ## Qualidade de código
 
-- **Testes unitários** (`tests/`): cálculo de área e orçamento, mensagem do WhatsApp, histórico, dados salvos corrompidos, armazenamento com erro, HTML gerado (incluindo XSS), desenho do terreno, geração do site e a lista do service worker.
-- **Testes de ponta a ponta** (`e2e/`): abrem o app num Chromium e usam a tela de verdade: navegar pelos passos e abas (inclusive depois de recarregar), digitar medidas, várias partes, podas com − e +, extras, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), preços, rascunho após recarregar e, no celular, nenhuma tela com rolagem lateral e o rodapé sempre à vista. Cada teste também falha se a página tiver qualquer erro de JavaScript.
+- **Testes unitários** (`tests/`): leitura de números do jeito brasileiro ("12,5", "1.234,56", "R$ 20"), servidor local (não sai da pasta, não trava com endereço malformado), manifest, cálculo de área e orçamento, mensagem do WhatsApp, histórico, dados salvos corrompidos, armazenamento com erro, HTML gerado (incluindo XSS), desenho do terreno, geração do site e a lista do service worker.
+- **Testes de ponta a ponta** (`e2e/`): abrem o app num Chromium e usam a tela de verdade: navegar pelos passos e abas (inclusive depois de recarregar), digitar medidas, várias partes, podas com − e +, extras, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), preços, rascunho após recarregar, vírgula digitada tecla por tecla, foco do teclado ao trocar de tela, nomes enormes, funcionamento sem internet e, no celular, nenhuma tela com rolagem lateral e o rodapé sempre à vista. Cada teste também falha se a página tiver qualquer erro de JavaScript.
 - **ESLint** (`eslint.config.js`): além de bugs prováveis, limita complexidade (10), profundidade (3), parâmetros (4) e tamanho de função (60 linhas) e de arquivo (300). Roda com `--max-warnings 0`.
 - **Prettier** (`.prettierrc.json`): 120 colunas, aspas simples, vírgula no final.
 - **Tipos** (`jsconfig.json`): o TypeScript confere o JavaScript de `src/` usando os tipos escritos em JSDoc (`checkJs` + `strict`). No VS Code os erros aparecem enquanto você digita.

@@ -5,7 +5,7 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize, resolve } from 'node:path';
+import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ_DO_PROJETO = resolve(import.meta.dirname, '..');
@@ -17,18 +17,25 @@ const TIPOS = {
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
 };
 
 /**
- * @param {string} [raiz] pasta servida (padrão: a raiz do projeto)
+ * @param {string} [pasta] pasta servida (padrão: a raiz do projeto)
  * @returns {import('node:http').Server}
  */
-export function criarServidor(raiz = RAIZ_DO_PROJETO) {
+export function criarServidor(pasta = RAIZ_DO_PROJETO) {
+  const raiz = resolve(pasta);
   return createServer(async (requisicao, resposta) => {
-    const caminho = decodeURIComponent(new URL(requisicao.url ?? '/', 'http://localhost').pathname);
+    const caminho = decodificar(new URL(requisicao.url ?? '/', 'http://localhost').pathname);
+    if (caminho === null) {
+      resposta.writeHead(400).end('Endereço inválido');
+      return;
+    }
     const arquivo = normalize(join(raiz, caminho.endsWith('/') ? `${caminho}index.html` : caminho));
 
-    if (!arquivo.startsWith(raiz)) {
+    // Com o separador no fim: "/app-segredo" não passa por estar "dentro" de "/app".
+    if (arquivo !== raiz && !arquivo.startsWith(raiz + sep)) {
       resposta.writeHead(403).end();
       return;
     }
@@ -40,6 +47,15 @@ export function criarServidor(raiz = RAIZ_DO_PROJETO) {
       resposta.writeHead(404).end('Não encontrado');
     }
   });
+}
+
+/** @param {string} texto @returns {string|null} null se a URL tiver um %XX inválido */
+function decodificar(texto) {
+  try {
+    return decodeURIComponent(texto);
+  } catch {
+    return null;
+  }
 }
 
 const executadoDiretamente = process.argv[1] === fileURLToPath(import.meta.url);

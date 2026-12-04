@@ -8,6 +8,7 @@ import { DIFICULDADES, cobraPorArea, rotuloDaUnidade } from '../domain/precos.js
 import { quantidadeDoServico } from '../domain/orcamento.js';
 import { formatarDataHora, formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 import { escaparHtml } from './html.js';
+import { numeroParaCampo } from '../shared/numeros.js';
 
 /**
  * @param {import('../app/pedido.js').PedidoNaTela} pedido
@@ -28,7 +29,7 @@ export function renderizarPartes(pedido) {
         .map(
           (rotulo, posicao) => `<div>
             <label for="medida-${indice}-${posicao}">${rotulo}</label>
-            <input id="medida-${indice}-${posicao}" type="number" inputmode="decimal" min="0" step="0.1"
+            <input id="medida-${indice}-${posicao}" type="text" inputmode="decimal" autocomplete="off"
               data-parte="${indice}" data-posicao="${posicao}" value="${escaparHtml(parte.medidas[posicao] ?? '')}">
           </div>`,
         )
@@ -96,7 +97,7 @@ export function renderizarTabelaDePrecos(config) {
     .map(
       (servico, indice) => `<tr>
       <td><input type="text" data-nome-do-servico="${indice}" value="${escaparHtml(servico.nome)}" aria-label="Nome do serviço"></td>
-      <td><input type="number" inputmode="decimal" step="0.1" min="0" data-preco-do-servico="${indice}" value="${servico.preco}" aria-label="Preço"> <small>${rotuloDaUnidade(servico)}</small></td>
+      <td><input type="text" inputmode="decimal" autocomplete="off" data-preco-do-servico="${indice}" value="${numeroParaCampo(servico.preco)}" aria-label="Preço de ${escaparHtml(servico.nome)}"> <small>${rotuloDaUnidade(servico)}</small></td>
     </tr>`,
     )
     .join('');
