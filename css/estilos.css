@@ -1135,17 +1135,99 @@ body.modo-cliente {
   margin: 0;
 }
 
-/* Celular: 5 abas lado a lado; o texto diminui para "Rendimentos" caber */
-@media (max-width: 420px) {
+/* Celular: abas em "rótulo que se expande". Só a aba atual mostra o nome, dentro de uma
+   pílula que cresce a partir do ícone; as outras ficam só com o ícone (o nome continua no
+   botão para o leitor de tela). A largura do nome anima de 0fr a 1fr, então a pílula cresce
+   exatamente até o tamanho do texto, seja qual for a fonte. */
+@media (max-width: 640px) {
+  .abas {
+    --mola: cubic-bezier(0.34, 1.4, 0.5, 1);
+    display: flex;
+    gap: 4px;
+    padding: 8px max(8px, calc((100% - var(--largura)) / 2)) calc(8px + env(safe-area-inset-bottom));
+  }
+  .abas button {
+    flex: 1 1 auto;
+    min-width: auto; /* nunca encolhe a ponto de cortar o nome da aba atual */
+    flex-direction: row;
+    gap: 0;
+    min-height: 48px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      transform 0.15s ease;
+  }
+  .abas button:active {
+    transform: scale(0.94);
+  }
+  .abas [aria-current] {
+    background-color: var(--grass-claro);
+    box-shadow: none;
+  }
+  .abas [aria-current] svg {
+    animation: aba-pulo 0.5s var(--mola);
+  }
+  .rotulo {
+    display: grid;
+    grid-template-columns: 0fr;
+    margin-left: 0;
+    transition:
+      grid-template-columns 0.28s ease-in,
+      margin-left 0.28s ease-in;
+  }
+  .rotulo > span {
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition:
+      opacity 0.12s ease,
+      transform 0.2s ease-in;
+  }
+  .abas [aria-current] .rotulo {
+    grid-template-columns: 1fr;
+    margin-left: 6px;
+    transition:
+      grid-template-columns 0.45s var(--mola),
+      margin-left 0.45s var(--mola);
+  }
+  .abas [aria-current] .rotulo > span {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.25s ease 0.1s,
+      transform 0.45s var(--mola) 0.05s;
+  }
+}
+@keyframes aba-pulo {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.2) rotate(-6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (max-width: 380px) {
+  .abas button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 340px) {
+  .abas {
+    gap: 2px;
+    padding-inline: 6px;
+  }
   .abas button {
     font-size: 11px;
     letter-spacing: -0.01em;
-  }
-}
-@media (max-width: 350px) {
-  .abas button {
-    font-size: 10px;
-    letter-spacing: -0.03em;
   }
 }
 
