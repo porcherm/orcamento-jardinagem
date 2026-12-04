@@ -6,12 +6,11 @@
 import { calcularOrcamento } from './domain/orcamento.js';
 import { mesclarComPadrao } from './domain/precos.js';
 import {
+  apagarOrcamento,
   atualizarNoHistorico,
   criarRegistro,
   gerarIdDeOrcamento,
   normalizarHistorico,
-  removerDoHistorico,
-  restaurarNoHistorico,
   salvarNoHistorico,
 } from './domain/historico.js';
 import { marcarComoEnviado } from './domain/status.js';
@@ -236,13 +235,16 @@ function abrirDoHistorico(id) {
 }
 
 function apagarDoHistorico(id) {
-  const { historico: semEle, removido, posicao } = removerDoHistorico(historico, id);
-  if (!removido) return;
-  if (pedido.id === id) pedido = { ...pedido, id: gerarIdDeOrcamento() };
-  gravarHistorico(semEle);
-  aviso.mostrar('Orçamento apagado.', {
-    aoDesfazer: () => gravarHistorico(restaurarNoHistorico(historico, removido, posicao)),
-  });
+  const apagado = apagarOrcamento(historico, pedido, id);
+  if (!apagado) return;
+  aplicarApagado(apagado);
+  aviso.mostrar('Orçamento apagado.', { aoDesfazer: () => aplicarApagado(apagado.desfazer(historico, pedido)) });
+}
+
+/** Grava o histórico antes: o pedido procura nele a data de criação que vai na mensagem. */
+function aplicarApagado(estado) {
+  gravarHistorico(estado.historico);
+  alterarPedido(estado.pedido);
 }
 
 function aoMudarConfig() {
