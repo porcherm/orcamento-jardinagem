@@ -832,6 +832,56 @@ describe('aba Conta', () => {
   });
 });
 
+describe('dados na nuvem', () => {
+  const nuvem = () => pagina.evaluate(() => JSON.parse(localStorage.getItem('firebase-falso:nuvem') ?? '{}'));
+  const salvos = () => pagina.locator('#lista-historico li').count();
+
+  async function salvarUmOrcamento() {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#salvar');
+  }
+
+  async function entrarComo(email) {
+    await irParaAba('conta');
+    await pagina.click('#sair');
+    await pagina.evaluate((valor) => localStorage.setItem('firebase-falso:proximo', valor), email);
+    await pagina.click('#entrar-google');
+    await pagina.waitForFunction(
+      (valor) => document.getElementById('conta-email')?.textContent?.includes(valor),
+      email,
+    );
+    await esperarApp(pagina);
+  }
+
+  it('orçamento salvo vai para a pasta da conta', async () => {
+    await salvarUmOrcamento();
+    const caminhos = Object.keys(await nuvem());
+    assert.equal(caminhos.filter((caminho) => caminho.startsWith('usuarios/teste/orcamentos/')).length, 1);
+  });
+
+  it('aparelho sem os dados recebe os da nuvem', async () => {
+    await salvarUmOrcamento();
+    await pagina.evaluate(() => {
+      Object.keys(localStorage)
+        .filter((chave) => chave.startsWith('orcamento-jardinagem:'))
+        .forEach((chave) => localStorage.removeItem(chave));
+    });
+    await recarregar();
+    await irParaAba('salvos');
+    assert.equal(await salvos(), 1);
+  });
+
+  it('outra conta no mesmo aparelho não vê os orçamentos, e a primeira os recupera', async () => {
+    await salvarUmOrcamento();
+    await entrarComo('outra@exemplo.com');
+    await irParaAba('salvos');
+    assert.equal(await salvos(), 0);
+    await entrarComo('teste@exemplo.com');
+    await irParaAba('salvos');
+    assert.equal(await salvos(), 1);
+  });
+});
+
 describe('catálogo de plantas e materiais', () => {
   /** Preço de um item do catálogo na aba Preços (a categoria abre se precisar). */
   async function definirPreco(id, preco) {

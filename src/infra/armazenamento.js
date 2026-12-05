@@ -9,14 +9,17 @@ export const CHAVES = Object.freeze({
   HISTORICO: 'historico',
   RASCUNHO: 'rascunho',
   NAVEGACAO: 'navegacao',
+  PENDENTES: 'pendentes',
 });
 
 const PREFIXO = 'orcamento-jardinagem:';
 
 /**
  * @param {Pick<Storage, 'getItem'|'setItem'>|undefined} [storage]  Injetável para testes.
+ * @param {string} [conta]  separa os dados de cada conta (ver infra/conta.js)
  */
-export function criarArmazenamento(storage = obterLocalStorage()) {
+export function criarArmazenamento(storage = obterLocalStorage(), conta = '') {
+  const prefixo = PREFIXO + conta;
   return {
     /**
      * @template T
@@ -26,7 +29,7 @@ export function criarArmazenamento(storage = obterLocalStorage()) {
      */
     ler(chave, padrao) {
       try {
-        const bruto = storage?.getItem(PREFIXO + chave);
+        const bruto = storage?.getItem(prefixo + chave);
         return bruto == null ? padrao : JSON.parse(bruto);
       } catch {
         return padrao;
@@ -41,7 +44,7 @@ export function criarArmazenamento(storage = obterLocalStorage()) {
     gravar(chave, valor) {
       try {
         if (!storage) return false;
-        storage.setItem(PREFIXO + chave, JSON.stringify(valor));
+        storage.setItem(prefixo + chave, JSON.stringify(valor));
         return true;
       } catch {
         return false;

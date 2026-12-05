@@ -74,6 +74,7 @@ const ARQUIVOS = [
   './src/app/envio.js',
   './src/app/navegacao.js',
   './src/app/pedido.js',
+  './src/app/sincronizador.js',
   './src/domain/catalogo.js',
   './src/domain/formas.js',
   './src/domain/historico.js',
@@ -82,9 +83,12 @@ const ARQUIVOS = [
   './src/domain/orcamento.js',
   './src/domain/precos.js',
   './src/domain/resumo.js',
+  './src/domain/sincronia.js',
   './src/domain/status.js',
   './src/infra/armazenamento.js',
+  './src/infra/conta.js',
   './src/infra/firebase.js',
+  './src/infra/nuvem.js',
   './src/infra/service-worker.js',
   './src/shared/formatacao.js',
   './src/shared/numeros.js',
@@ -100,8 +104,10 @@ const ARQUIVOS = [
   './src/ui/componentes-salvos.js',
   './src/ui/componentes.js',
   './src/ui/desenho-terreno.js',
+  './src/ui/eventos-do-terreno.js',
   './src/ui/fotos-do-catalogo.js',
   './src/ui/html.js',
+  './src/ui/ligar-nuvem.js',
   './src/ui/login.js',
   './src/ui/mudar-status.js',
   './src/ui/navegacao.js',
@@ -110,10 +116,11 @@ const ARQUIVOS = [
   './src/ui/visao-do-cliente.js',
 ];
 
-/** Biblioteca do login, para o app continuar abrindo sem internet (mesma versão de src/infra/firebase.js). */
+/** Biblioteca do login e do banco, para o app continuar abrindo sem internet (mesma versão de src/infra/firebase.js). */
 const ARQUIVOS_DA_FIREBASE = [
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
+  'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js',
 ];
 
 self.addEventListener('install', (evento) => {

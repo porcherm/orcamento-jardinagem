@@ -1,0 +1,39 @@
+/**
+ * Liga o login à sincronização: quando alguém entra, começa; quando sai, para.
+ */
+import { escolherConta } from '../infra/conta.js';
+import { iniciarLogin } from './login.js';
+
+const AVISO_DE_FALHA = 'Não deu para sincronizar com a nuvem. Os dados continuam salvos neste aparelho.';
+
+/**
+ * @param {ReturnType<typeof import('../app/sincronizador.js').criarSincronizador>} sincronizador
+ * @param {{mostrar: (texto: string) => void}} aviso
+ */
+export function ligarNuvem(sincronizador, aviso) {
+  iniciarLogin({
+    // Devolve false quando a página vai recarregar para trocar de conta.
+    aoEntrar: (uid) => {
+      if (!escolherConta(uid)) return true;
+      window.location.reload();
+      return false;
+    },
+    aoConectar: async (abrirNuvem) => {
+      try {
+        sincronizador.iniciar(await abrirNuvem());
+      } catch {
+        aviso.mostrar(AVISO_DE_FALHA);
+      }
+    },
+    aoSair: () => sincronizador.parar(),
+  });
+}
+
+/** @param {{mostrar: (texto: string) => void}} aviso */
+export function criarAvisoDeFalha(aviso) {
+  let jaAvisou = false;
+  return () => {
+    if (!jaAvisou) aviso.mostrar(AVISO_DE_FALHA);
+    jaAvisou = true;
+  };
+}

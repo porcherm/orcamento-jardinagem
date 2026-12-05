@@ -2,8 +2,7 @@
  * Tela de login: o app só abre depois de entrar com uma conta Google (qualquer uma, por enquanto).
  * A Firebase guarda a sessão no aparelho, então só pede de novo depois de "Sair".
  *
- * Isso identifica a pessoa, mas não protege dados: eles ficam no aparelho (localStorage).
- * Quando forem para um banco, quem protege são as regras de segurança no servidor.
+ * O que protege os dados na nuvem são as regras do servidor (firestore.rules), não esta tela.
  */
 import { carregarAutenticacao } from '../infra/firebase.js';
 
@@ -25,6 +24,16 @@ let autenticacao = null;
 /** Só leva o foco para o app quando a pessoa acabou de tocar em "Entrar". */
 let acabouDePedirParaEntrar = false;
 
+/**
+ * @typedef {Object} Ganchos
+ * @property {(uid: string) => boolean} aoEntrar  false: não abrir o app (a página vai recarregar)
+ * @property {(abrirNuvem: () => Promise<import('../app/sincronizador.js').Nuvem>) => void} aoConectar
+ * @property {() => void} aoSair
+ */
+
+/** @type {Ganchos} */
+let ganchos;
+
 const elemento = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const botaoEntrar = () => /** @type {HTMLButtonElement} */ (elemento('entrar-google'));
 
@@ -44,6 +53,10 @@ function mostrarLogin(visivel) {
 
 /** @param {import('../infra/firebase.js').Usuario|null} usuario */
 function aoMudarUsuario(usuario) {
+  if (usuario && !ganchos.aoEntrar(usuario.uid)) return;
+  if (usuario)
+    ganchos.aoConectar(() => /** @type {NonNullable<typeof autenticacao>} */ (autenticacao).abrirNuvem(usuario.uid));
+  else ganchos.aoSair();
   elemento('tela-login').dataset.estado = usuario ? 'dentro' : 'fora';
   elemento('conta-email').textContent = usuario?.email ? `Você entrou como ${usuario.email}.` : '';
   botaoEntrar().disabled = false;
@@ -75,7 +88,9 @@ export async function sair() {
   botaoEntrar().focus();
 }
 
-export async function iniciarLogin() {
+/** @param {Ganchos} novosGanchos */
+export async function iniciarLogin(novosGanchos) {
+  ganchos = novosGanchos;
   // O app fica fechado até a Firebase dizer se já há alguém conectado.
   mostrarLogin(true);
   botaoEntrar().addEventListener('click', entrar);

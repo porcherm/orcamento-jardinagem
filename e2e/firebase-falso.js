@@ -1,6 +1,7 @@
 /**
  * Firebase de mentira para os testes de ponta a ponta: não abre a janela de login nem usa a internet.
  * "Entrar" conecta na hora uma conta de teste, guardada no localStorage como a sessão de verdade.
+ * O banco de mentira também fica no localStorage, e não confere regras de segurança.
  */
 const APP_FALSO = 'export const initializeApp = () => ({});';
 
@@ -18,7 +19,8 @@ export function onAuthStateChanged(auth, ouvinte) {
   queueMicrotask(() => ouvinte(atual()));
 }
 export async function signInWithPopup() {
-  localStorage.setItem(CHAVE, JSON.stringify({ email: 'teste@exemplo.com' }));
+  const email = localStorage.getItem('firebase-falso:proximo') ?? 'teste@exemplo.com';
+  localStorage.setItem(CHAVE, JSON.stringify({ uid: email.split('@')[0], email }));
   avisar();
 }
 export async function signOut() {
@@ -27,13 +29,49 @@ export async function signOut() {
 }
 `;
 
+const BANCO_FALSO = `
+const CHAVE = 'firebase-falso:nuvem';
+const ler = () => JSON.parse(localStorage.getItem(CHAVE) ?? '{}');
+const ouvintes = new Set();
+const gravar = (mudar) => {
+  const banco = ler();
+  mudar(banco);
+  localStorage.setItem(CHAVE, JSON.stringify(banco));
+  ouvintes.forEach((avisar) => avisar());
+};
+const metadata = { fromCache: false, hasPendingWrites: false };
+export const getFirestore = () => ({});
+export const doc = (_banco, ...partes) => ({ caminho: partes.join('/') });
+export const collection = (_banco, ...partes) => ({ caminho: partes.join('/'), lista: true });
+export async function setDoc({ caminho }, dados) {
+  gravar((banco) => (banco[caminho] = dados));
+}
+export async function deleteDoc({ caminho }) {
+  gravar((banco) => delete banco[caminho]);
+}
+export function onSnapshot({ caminho, lista }, _opcoes, aoReceber) {
+  const avisar = () => {
+    const banco = ler();
+    const docs = Object.keys(banco)
+      .filter((chave) => chave.startsWith(caminho + '/'))
+      .map((chave) => ({ data: () => banco[chave] }));
+    aoReceber(lista ? { metadata, docs } : { metadata, exists: () => caminho in banco, data: () => banco[caminho] });
+  };
+  ouvintes.add(avisar);
+  queueMicrotask(avisar);
+  return () => ouvintes.delete(avisar);
+}
+`;
+
+const MODULOS = { 'firebase-app.js': APP_FALSO, 'firebase-auth.js': AUTH_FALSO, 'firebase-firestore.js': BANCO_FALSO };
+
 /** @param {import('playwright').BrowserContext} contexto */
 export async function usarFirebaseFalso(contexto) {
   await contexto.route('https://www.gstatic.com/firebasejs/**', (rota) =>
     rota.fulfill({
       contentType: 'text/javascript',
       headers: { 'Access-Control-Allow-Origin': '*' },
-      body: rota.request().url().endsWith('firebase-app.js') ? APP_FALSO : AUTH_FALSO,
+      body: MODULOS[rota.request().url().split('/').pop() ?? ''],
     }),
   );
 }

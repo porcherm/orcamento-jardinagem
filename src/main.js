@@ -26,8 +26,11 @@ import { criarAviso } from './ui/aviso.js';
 import { elementosEm, obterElementosDaTela } from './ui/tela.js';
 import { criarNavegacaoDaTela } from './ui/navegacao.js';
 import { registrarServiceWorker } from './infra/service-worker.js';
-import { iniciarLogin } from './ui/login.js';
+import { criarAvisoDeFalha, ligarNuvem } from './ui/ligar-nuvem.js';
+import { criarSincronizador } from './app/sincronizador.js';
+import { prefixoDaConta } from './infra/conta.js';
 import { criarAbaSalvos } from './ui/aba-salvos.js';
+import { registrarEventosDoTerreno } from './ui/eventos-do-terreno.js';
 import { criarAbaRendimentos } from './ui/aba-rendimentos.js';
 import { criarMudancaDeStatus } from './ui/mudar-status.js';
 import { criarAbaPrecos } from './ui/aba-precos.js';
@@ -37,7 +40,7 @@ import { copiarTexto } from './ui/area-de-transferencia.js';
 
 const tela = obterElementosDaTela();
 
-const armazenamento = criarArmazenamento();
+const armazenamento = criarArmazenamento(undefined, prefixoDaConta());
 const aviso = criarAviso(tela.aviso);
 
 let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
@@ -61,6 +64,20 @@ const abaConta = criarAbaConta(tela, {
     salvarConfig();
     atualizarResultado();
   },
+});
+
+const sincronizador = criarSincronizador({
+  armazenamento,
+  obterHistorico: () => historico,
+  aplicarHistorico: trocarHistorico,
+  obterConfig: () => config,
+  aplicarConfig: (novaConfig) => {
+    config = novaConfig;
+    armazenamento.gravar(CHAVES.CONFIGURACAO, config);
+    desenharConfiguracoes();
+    redesenharPrecos();
+  },
+  aoFalhar: criarAvisoDeFalha(aviso),
 });
 
 const passoPlantas = criarPassoPlantas(tela, {
@@ -107,9 +124,17 @@ function alterarPedido(novoPedido) {
 
 function salvarConfig() {
   armazenamento.gravar(CHAVES.CONFIGURACAO, config);
+  sincronizador.configMudou();
 }
 
+/** Mudança feita pela pessoa: grava no aparelho e manda para a nuvem. */
 function gravarHistorico(novoHistorico) {
+  const anterior = historico;
+  trocarHistorico(novoHistorico);
+  sincronizador.historicoMudou(anterior, novoHistorico);
+}
+
+function trocarHistorico(novoHistorico) {
   historico = novoHistorico;
   armazenamento.gravar(CHAVES.HISTORICO, historico);
   desenharHistorico();
@@ -249,6 +274,11 @@ function aplicarApagado(estado) {
 
 function aoMudarConfig() {
   salvarConfig();
+  redesenharPrecos();
+}
+
+/** O que no orçamento depende da tabela de preços. */
+function redesenharPrecos() {
   desenharServicos();
   passoPlantas.desenhar();
   tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(config, pedido);
@@ -265,7 +295,7 @@ const alvoDoEvento = (evento) => /** @type {HTMLInputElement} */ (evento.target)
 
 function registrarEventos() {
   registrarEventosDoCliente();
-  registrarEventosDoTerreno();
+  registrarEventosDoTerreno(tela, { obterPedido: () => pedido, alterarPedido, substituirPedido });
   registrarEventosDosServicos();
   registrarEventosDasAcoes();
   new ResizeObserver(desenharTerreno).observe(tela.desenho);
@@ -284,36 +314,6 @@ function registrarEventosDoCliente() {
   tela.descarte.addEventListener('input', () =>
     alterarPedido(Pedido.alterarCampos(pedido, { descarte: tela.descarte.value })),
   );
-}
-
-function registrarEventosDoTerreno() {
-  tela.partes.addEventListener('input', (evento) => {
-    const target = alvoDoEvento(evento);
-    if (target.dataset.posicao === undefined) return;
-    alterarPedido(
-      Pedido.alterarMedida(pedido, Number(target.dataset.parte), Number(target.dataset.posicao), target.value),
-    );
-  });
-  tela.partes.addEventListener('click', (evento) => {
-    const target = alvoDoEvento(evento);
-    const elemento = /** @type {HTMLElement|null} */ (target.closest('[data-acao]'));
-    if (!elemento) return;
-    const { acao = '', forma, parte } = elemento.dataset;
-    const indice = Number(parte);
-    /** @type {Record<string, () => void>} */
-    const acoes = {
-      'trocar-forma': () => forma && substituirPedido(Pedido.trocarForma(pedido, indice, forma)),
-      'remover-parte': () => substituirPedido(Pedido.removerParte(pedido, indice)),
-      'selecionar-parte': () => {
-        if (pedido.parteAtiva !== indice) alterarPedido(Pedido.selecionarParte(pedido, indice));
-      },
-    };
-    acoes[acao]?.();
-  });
-  tela.adicionarParte.addEventListener('click', () => {
-    substituirPedido(Pedido.adicionarParte(pedido));
-    document.getElementById(`medida-${pedido.parteAtiva}-0`)?.focus();
-  });
 }
 
 function registrarEventosDosServicos() {
@@ -357,7 +357,7 @@ desenharConfiguracoes();
 atualizarResultado();
 desenharHistorico();
 registrarEventos();
-iniciarLogin();
+ligarNuvem(sincronizador, aviso);
 registrarServiceWorker();
 // Avisa (testes e quem mais precisar) que o app terminou de montar a tela.
 document.documentElement.dataset.pronto = 'app';

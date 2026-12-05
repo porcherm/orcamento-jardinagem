@@ -1,4 +1,7 @@
 {
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": "_site",
     "predeploy": ["node scripts/gerar-site.js"],

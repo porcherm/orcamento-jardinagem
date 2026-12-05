@@ -4,7 +4,7 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 ## Como a tela é organizada
 
-- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Continuar com Google** usa o Firebase Authentication (`src/infra/firebase.js`) e, **por enquanto, aceita qualquer conta**. A sessão fica no aparelho até tocar em **Sair**. O login só identifica a pessoa: os dados continuam no aparelho, e protegê-los depende de um banco com regras de segurança (próxima etapa do roadmap).
+- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Continuar com Google** usa o Firebase Authentication (`src/infra/firebase.js`) e, **por enquanto, aceita qualquer conta**. A sessão fica no aparelho até tocar em **Sair**. Orçamentos, preços, telefone e Pix são sincronizados com o Cloud Firestore; cada conta só acessa os próprios dados (`firestore.rules`). A primeira conta que entra no aparelho herda o que já estava salvo nele. Para publicar as regras junto com o site: `firebase deploy --only hosting,firestore:rules`.
 
 - **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
 - **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
@@ -160,7 +160,7 @@ Instalar no celular: abrir o link no **Chrome (Android)** → ⋮ → _Instalar 
 
 ## Dados
 
-Preços, Pix, telefone, rascunho e histórico ficam no `localStorage` do aparelho, com o prefixo `orcamento-jardinagem:`. Trocar de celular ou limpar os dados do navegador apaga tudo. Sincronizar entre aparelhos exige um backend (próxima etapa do roadmap).
+O `localStorage` do aparelho (prefixo `orcamento-jardinagem:`) é a cópia de trabalho, e funciona sem internet. Histórico, preços, Pix e telefone também vão para o Firestore, em `usuarios/{uid}`; o rascunho e a tela atual ficam só no aparelho. Mudanças feitas sem internet são enviadas quando o app volta a conectar.
 
 ## Próximos passos sugeridos
 

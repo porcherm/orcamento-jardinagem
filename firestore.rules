@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// Cada conta lê e grava somente os próprios dados. Tudo o que não está liberado aqui é bloqueado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{uid} {
+      function ehODono() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // Só aceita o formato que o app grava, com tamanho limitado.
+      function formatoValido() {
+        return request.resource.data.keys().hasOnly(['json'])
+          && request.resource.data.json is string
+          && request.resource.data.json.size() < 100000;
+      }
+
+      match /orcamentos/{id} {
+        allow read, delete: if ehODono();
+        allow create, update: if ehODono() && formatoValido();
+      }
+
+      match /dados/config {
+        allow read: if ehODono();
+        allow create, update: if ehODono() && formatoValido();
+      }
+    }
+  }
+}
