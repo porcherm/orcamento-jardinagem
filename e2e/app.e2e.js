@@ -799,13 +799,14 @@ describe('link para o cliente aprovar', () => {
 
   it('o cliente vê o orçamento, sem login, e o Aprovar vai pro WhatsApp do Cristiano com o código', async () => {
     const link = await pegarLink();
-    const codigo = (await mensagem()).match(/\(([A-Z0-9]{6})\)/)?.[1];
+    const codigo = (await mensagem()).match(/Orçamento nº ([A-Z0-9]{6})/)?.[1];
     const { contextoDoCliente, paginaDoCliente, erros } = await abrirComoCliente(link);
 
     assert.equal(await paginaDoCliente.locator('#tela-login').isVisible(), false);
     const pagina2 = await paginaDoCliente.locator('#tela-cliente').innerText();
     assert.match(pagina2, /Para Dona Lúcia/);
     assert.match(pagina2, /Corte de grama/);
+    assert.match(pagina2, /Válido até \d/);
     assert.equal((await paginaDoCliente.locator('#total-cliente').innerText()).replace(/\u00a0/g, ' '), 'R$ 144,80');
 
     const aprovar = await paginaDoCliente.getAttribute('#aprovar', 'href');

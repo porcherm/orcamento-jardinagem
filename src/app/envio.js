@@ -11,7 +11,7 @@ import { criarLinkDoCliente, criarOrcamentoDoCliente } from '../domain/link-do-c
  * @param {import('../domain/orcamento.js').ResultadoDoOrcamento} dados.resultado
  * @param {{telefone: string, pix: string}} dados.contato
  * @param {string} dados.base      endereço do app (sem o #)
- * @param {number} dados.criadoEm  data que aparece para o cliente
+ * @param {number} dados.criadoEm  data que aparece para o cliente; a validade conta dela
  */
 export function prepararEnvio({ pedido, resultado, contato, base, criadoEm }) {
   const codigo = codigoDoOrcamento(pedido.id);
@@ -25,6 +25,6 @@ export function prepararEnvio({ pedido, resultado, contato, base, criadoEm }) {
   });
   // Sem nada a cobrar não faz sentido mandar o link de aprovação.
   const linkDoCliente = resultado.total > 0 ? criarLinkDoCliente(base, orcamento) : '';
-  const mensagem = montarMensagem({ ...pedido, resultado, contato, codigo, linkDoCliente });
+  const mensagem = montarMensagem({ ...pedido, resultado, contato, data: criadoEm, codigo, linkDoCliente });
   return { codigo, linkDoCliente, mensagem, linkDoWhatsApp: criarLinkDoWhatsApp(mensagem) };
 }

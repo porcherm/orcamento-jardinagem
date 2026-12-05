@@ -2,12 +2,28 @@ import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 
 export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
 
+/** Por quantos dias o preço vale, contados da data do orçamento. */
+export const DIAS_DE_VALIDADE = 7;
+
+/**
+ * @param {number} data  timestamp do orçamento
+ * @returns {Date} último dia em que o preço vale
+ */
+export function calcularValidade(data) {
+  const validade = new Date(data);
+  validade.setDate(validade.getDate() + DIAS_DE_VALIDADE);
+  return validade;
+}
+
+const formatadorDeDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
+
 /**
  * @typedef {Object} DadosDaMensagem
  * @property {string} cliente
  * @property {string} endereco
  * @property {import('./orcamento.js').ResultadoDoOrcamento} resultado
  * @property {{telefone: string, pix: string}} contato
+ * @property {number} [data]          timestamp do orçamento, de onde conta a validade
  * @property {string} [codigo]        código curto do orçamento
  * @property {string} [linkDoCliente] link para o cliente ver e aprovar
  */
@@ -19,35 +35,69 @@ export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
  * @param {DadosDaMensagem} dados
  * @returns {string}
  */
-export function montarMensagem({ cliente, endereco, resultado, contato, codigo = '', linkDoCliente = '' }) {
-  const servicos = resultado.itens.filter((item) => item.tipo === 'servico');
+export function montarMensagem({ cliente, endereco, resultado, contato, data = 0, codigo = '', linkDoCliente = '' }) {
   const materiais = resultado.itens.filter((item) => item.tipo === 'material');
-  const extras = resultado.itens.filter((item) => !['servico', 'material'].includes(item.tipo));
-
-  const cabecalho = [
-    `*Orçamento – ${NOME_DO_NEGOCIO}*${codigo ? ` (${codigo})` : ''}`,
-    cliente.trim() && `Cliente: ${cliente.trim()}`,
-    endereco.trim() && `Local: ${endereco.trim()}`,
-    `Área: ${formatarNumero(resultado.areaTotal)} m²`,
-    `Serviço: ${servicos.map((item) => item.descricao).join(', ') || '—'}`,
-    ...extras.map((item) => `${item.descricao}: ${formatarMoeda(item.valor)}`),
-  ];
-  const pagamento = [
-    contato.pix.trim() && `Pix: ${contato.pix.trim()}`,
-    contato.telefone.trim() && `Contato: ${contato.telefone.trim()}`,
-  ];
+  const temPreco = resultado.total > 0;
 
   return [
-    linhasPreenchidas(cabecalho),
+    saudacao(cliente.trim()),
+    secaoDeItens(endereco.trim(), resultado),
     secaoDeMateriais(materiais),
-    `*Total: ${formatarMoeda(resultado.total)}*`,
-    linhasPreenchidas(pagamento),
-    linkDoCliente && `Ver e aprovar o orçamento:\n${linkDoCliente}`,
-    'Qualquer dúvida, é só chamar!',
+    secaoDoTotal(resultado),
+    temPreco && data > 0 && `Válido até ${formatadorDeDia.format(calcularValidade(data))}.`,
+    secaoDePagamento(contato),
+    linkDoCliente && `👉 Toque para ver e aprovar:\n${linkDoCliente}`,
+    despedida(temPreco),
+    codigo && `Orçamento nº ${codigo}`,
   ]
     .filter(Boolean)
     .join('\n\n');
 }
+
+/** @param {string} nome */
+const saudacao = (nome) => `${nome ? `Olá, ${nome}!` : 'Olá!'} 🌿\nSegue seu orçamento da *${NOME_DO_NEGOCIO}*.`;
+
+/**
+ * Local, serviços e extras, cada um com o seu valor.
+ * @param {string} endereco
+ * @param {import('./orcamento.js').ResultadoDoOrcamento} resultado
+ */
+function secaoDeItens(endereco, { areaTotal, itens }) {
+  const servicos = itens.filter((item) => item.tipo === 'servico');
+  const extras = itens.filter((item) => !['servico', 'material'].includes(item.tipo));
+  // Só os serviços por m² têm fator; sem nenhum deles, a área vai numa linha própria.
+  const areaNosServicos = servicos.some((item) => item.fator !== undefined);
+  const area = `${formatarNumero(areaTotal)} m²`;
+
+  return linhasPreenchidas([
+    endereco && `Local: ${endereco}`,
+    !areaNosServicos && areaTotal > 0 && `Área: ${area}`,
+    ...servicos.map(
+      (item) => `*${item.descricao}*${item.fator === undefined ? '' : ` (${area})`}: ${formatarMoeda(item.valor)}`,
+    ),
+    !itens.length && 'Serviço: —',
+    ...extras.map(descreverItemComValor),
+  ]);
+}
+
+/** @param {import('./orcamento.js').ResultadoDoOrcamento} resultado */
+const secaoDoTotal = ({ total, valorMinimoAplicado }) =>
+  linhasPreenchidas([
+    // Sem esta linha a soma dos itens não bateria com o total.
+    valorMinimoAplicado && 'Inclui o valor mínimo de serviço',
+    `*Total: ${formatarMoeda(total)}*`,
+  ]);
+
+/** @param {{telefone: string, pix: string}} contato */
+const secaoDePagamento = ({ pix, telefone }) =>
+  linhasPreenchidas([pix.trim() && `Pix: ${pix.trim()}`, telefone.trim() && `Contato: ${telefone.trim()}`]);
+
+/** @param {boolean} temPreco  sem preço não há o que aprovar */
+const despedida = (temPreco) =>
+  linhasPreenchidas([
+    temPreco && 'Se preferir, é só responder *APROVADO* aqui.',
+    'Qualquer dúvida, estou à disposição!',
+  ]);
 
 /** @param {import('./orcamento.js').ItemDoOrcamento[]} materiais @returns {string} vazio se não houver */
 const secaoDeMateriais = (materiais) =>

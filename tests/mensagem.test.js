@@ -18,44 +18,66 @@ const semContato = { telefone: '', pix: '' };
 const normalizarEspacos = (texto) => texto.replace(/ /g, ' ');
 
 describe('montarMensagem', () => {
-  it('monta o orçamento completo', () => {
-    const mensagem = normalizarEspacos(
-      montarMensagem({
-        cliente: ' Dona Lúcia ',
-        endereco: 'Morada do Vale',
-        resultado,
-        contato: { telefone: '(51) 99999-0000', pix: 'cris@pix.com' },
-      }),
-    );
+  const data = new Date(2026, 11, 5, 12).getTime();
+  const montar = (extra = {}) =>
+    normalizarEspacos(montarMensagem({ cliente: '', endereco: '', resultado, contato: semContato, data, ...extra }));
+
+  it('monta o orçamento completo, com o valor de cada item', () => {
+    const mensagem = montar({
+      cliente: ' Dona Lúcia ',
+      endereco: 'Morada do Vale',
+      contato: { telefone: '(51) 99999-0000', pix: 'cris@pix.com' },
+    });
     assert.equal(
       mensagem,
       [
-        '*Orçamento – Cristiano Jardinagens*',
-        'Cliente: Dona Lúcia',
+        'Olá, Dona Lúcia! 🌿',
+        'Segue seu orçamento da *Cristiano Jardinagens*.',
+        '',
         'Local: Morada do Vale',
-        'Área: 96 m²',
-        'Serviço: Corte de grama, Podas (2 plantas)',
+        '*Corte de grama* (96 m²): R$ 124,80',
+        '*Podas (2 plantas)*: R$ 60,00',
         'Deslocamento: R$ 20,00',
         '',
         '*Total: R$ 204,80*',
         '',
+        'Válido até 12/12.',
+        '',
         'Pix: cris@pix.com',
         'Contato: (51) 99999-0000',
         '',
-        'Qualquer dúvida, é só chamar!',
+        'Se preferir, é só responder *APROVADO* aqui.',
+        'Qualquer dúvida, estou à disposição!',
       ].join('\n'),
     );
   });
 
-  it('omite linhas vazias (cliente, endereço, Pix, telefone)', () => {
-    const mensagem = montarMensagem({ cliente: '', endereco: '  ', resultado, contato: semContato });
-    assert.doesNotMatch(mensagem, /Cliente:|Local:|Pix:|Contato:/);
+  it('sem nome saúda só com "Olá!" e omite linhas vazias', () => {
+    const mensagem = montar({ endereco: '  ' });
+    assert.match(mensagem, /^Olá! 🌿\n/);
+    assert.doesNotMatch(mensagem, /Local:|Pix:|Contato:/);
     assert.doesNotMatch(mensagem, /\n{3,}/, 'não deve sobrar linha em branco dupla');
   });
 
-  it('sem serviço mostra um traço', () => {
+  it('a validade passa para o mês e o ano seguintes', () => {
+    assert.match(montar({ data: new Date(2026, 11, 28, 12).getTime() }), /Válido até 04\/01\./);
+  });
+
+  it('avisa quando o total é o valor mínimo', () => {
+    const minimo = { ...resultado, valorMinimoAplicado: true, total: 250 };
+    assert.match(montar({ resultado: minimo }), /Inclui o valor mínimo de serviço\n\*Total: R\$ 250,00\*/);
+  });
+
+  it('sem serviço por m², a área vai numa linha própria', () => {
+    const soPodas = { ...resultado, itens: [resultado.itens[1]] };
+    assert.match(montar({ resultado: soPodas }), /Área: 96 m²\n\*Podas/);
+  });
+
+  it('sem nada a cobrar mostra um traço, sem validade nem pedido de aprovação', () => {
     const vazio = { ...resultado, itens: [], total: 0, areaTotal: 0 };
-    assert.match(montarMensagem({ cliente: '', endereco: '', resultado: vazio, contato: semContato }), /Serviço: —/);
+    const mensagem = montar({ resultado: vazio });
+    assert.match(mensagem, /Serviço: —/);
+    assert.doesNotMatch(mensagem, /Válido até|APROVADO/);
   });
 });
 
@@ -66,7 +88,7 @@ describe('criarLinkDoWhatsApp', () => {
 });
 
 describe('código e link do cliente na mensagem', () => {
-  it('põe o código no título e o link antes da despedida', () => {
+  it('põe o link antes da despedida e o código no fim', () => {
     const mensagem = montarMensagem({
       cliente: '',
       endereco: '',
@@ -75,7 +97,7 @@ describe('código e link do cliente na mensagem', () => {
       codigo: 'ABC123',
       linkDoCliente: 'https://exemplo/#ver=xyz',
     });
-    assert.match(mensagem, /^\*Orçamento – Cristiano Jardinagens\* \(ABC123\)/);
-    assert.match(mensagem, /Ver e aprovar o orçamento:\nhttps:\/\/exemplo\/#ver=xyz\n\nQualquer dúvida/);
+    assert.match(mensagem, /👉 Toque para ver e aprovar:\nhttps:\/\/exemplo\/#ver=xyz\n\nSe preferir/);
+    assert.match(mensagem, /\n\nOrçamento nº ABC123$/);
   });
 });
