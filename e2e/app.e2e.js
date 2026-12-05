@@ -325,7 +325,8 @@ describe('ações do orçamento', () => {
     await irParaPasso(PASSO.ENVIAR);
     await pagina.click('#copiar');
     const copiado = await pagina.evaluate(() => navigator.clipboard.readText());
-    assert.equal(copiado, await pagina.locator('#mensagem').inputValue());
+    // A área de transferência do Windows troca as quebras de linha por \r\n.
+    assert.equal(copiado.replaceAll('\r\n', '\n'), await pagina.locator('#mensagem').inputValue());
     assert.equal(await pagina.locator('#lista-historico li').count(), 1);
   });
 
