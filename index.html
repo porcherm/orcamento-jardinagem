@@ -47,6 +47,20 @@
 
     <!-- Topo: nome do negócio, título da tela e "voltar" entre os passos -->
     <header class="topo">
+      <!-- No computador as abas viram um menu flutuante que abre por este botão -->
+      <button
+        type="button"
+        class="menu-botao"
+        id="abrir-menu"
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="menu-abas"
+      >
+        <span class="menu-bolha">
+          <span class="menu-linhas"><span></span><span></span><span></span></span>
+          <span class="rotulo" aria-hidden="true"><span>Menu</span></span>
+        </span>
+      </button>
       <button type="button" class="voltar" id="voltar-passo" aria-label="Voltar ao passo anterior" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
@@ -60,19 +74,29 @@
     <nav class="passos" id="passos" aria-label="Passos do orçamento">
       <ol>
         <li>
-          <button type="button" data-ir-passo="0"><span class="trilho"></span>1 Terreno</button>
+          <button type="button" data-ir-passo="0">
+            <span>1</span><span class="nome-passo"><span>&nbsp;Terreno</span></span>
+          </button>
         </li>
         <li>
-          <button type="button" data-ir-passo="1"><span class="trilho"></span>2 Serviço</button>
+          <button type="button" data-ir-passo="1">
+            <span>2</span><span class="nome-passo"><span>&nbsp;Serviço</span></span>
+          </button>
         </li>
         <li>
-          <button type="button" data-ir-passo="2"><span class="trilho"></span>3 Plantas</button>
+          <button type="button" data-ir-passo="2">
+            <span>3</span><span class="nome-passo"><span>&nbsp;Plantas</span></span>
+          </button>
         </li>
         <li>
-          <button type="button" data-ir-passo="3"><span class="trilho"></span>4 Extras</button>
+          <button type="button" data-ir-passo="3">
+            <span>4</span><span class="nome-passo"><span>&nbsp;Extras</span></span>
+          </button>
         </li>
         <li>
-          <button type="button" data-ir-passo="4"><span class="trilho"></span>5 Enviar</button>
+          <button type="button" data-ir-passo="4">
+            <span>5</span><span class="nome-passo"><span>&nbsp;Enviar</span></span>
+          </button>
         </li>
       </ol>
     </nav>
@@ -285,7 +309,7 @@
         </div>
         <button type="button" class="btn principal" id="proximo-passo">Próximo</button>
       </div>
-      <nav class="abas" aria-label="Seções do app">
+      <nav class="abas" id="menu-abas" aria-label="Seções do app">
         <button type="button" data-aba="orcamento">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="5" y="3" width="14" height="18" rx="2" />
