@@ -42,6 +42,15 @@ function mostrarErro(mensagem) {
   elemento('login-erro').textContent = mensagem;
 }
 
+/**
+ * O texto do spinner segue o estado da tela. O 'carregando' inicial já vem no index.html.
+ * @param {'fora'|'entrando'|'dentro'} estado
+ */
+function definirEstado(estado) {
+  elemento('tela-login').dataset.estado = estado;
+  elemento('login-carregando').textContent = estado === 'entrando' ? 'Entrando…' : '';
+}
+
 /** @param {boolean} visivel */
 function mostrarLogin(visivel) {
   elemento('tela-login').hidden = !visivel;
@@ -58,7 +67,7 @@ function aoMudarUsuario(usuario) {
   if (usuario)
     ganchos.aoConectar(() => /** @type {NonNullable<typeof autenticacao>} */ (autenticacao).abrirNuvem(usuario.uid));
   else ganchos.aoSair();
-  elemento('tela-login').dataset.estado = usuario ? 'dentro' : 'fora';
+  definirEstado(usuario ? 'dentro' : 'fora');
   elemento('conta-email').textContent = usuario?.email ? `Você entrou como ${usuario.email}.` : '';
   botaoEntrar().disabled = false;
   // Só revela com o círculo quem acabou de tocar em "Entrar"; sessão salva abre direto.
@@ -84,10 +93,12 @@ async function entrar() {
   mostrarErro('');
   acabouDePedirParaEntrar = true;
   guardarOrigemDoCirculo();
+  definirEstado('entrando');
   try {
     await autenticacao.entrar();
   } catch (erro) {
     acabouDePedirParaEntrar = false;
+    definirEstado('fora');
     const codigo = /** @type {{code?: string}} */ (erro).code ?? '';
     if (DESISTENCIAS.includes(codigo)) return;
     mostrarErro(MENSAGENS_DE_ERRO[codigo] ?? 'Não deu para entrar. Tente de novo.');
@@ -110,7 +121,7 @@ export async function iniciarLogin(novosGanchos) {
     autenticacao = await carregarAutenticacao();
     autenticacao.observarUsuario(aoMudarUsuario);
   } catch {
-    elemento('tela-login').dataset.estado = 'fora';
+    definirEstado('fora');
     mostrarErro('Não deu para carregar o login. Confira a internet e recarregue a página.');
   }
 }

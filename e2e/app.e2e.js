@@ -10,7 +10,7 @@ import { after, before, beforeEach, afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { criarServidor } from '../scripts/servidor.js';
-import { usarFirebaseFalso } from './firebase-falso.js';
+import { BIBLIOTECA_DA_FIREBASE, usarFirebaseFalso } from './firebase-falso.js';
 
 const CELULAR = { width: 390, height: 844 };
 const COMPUTADOR = { width: 1200, height: 900 };
@@ -168,6 +168,25 @@ describe('tela de login', () => {
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
   });
 
+  it('mostra o spinner enquanto o login carrega, e some depois', async () => {
+    await abrirSemEntrar(CELULAR);
+    const spinner = pagina.locator('#login-carregando');
+    assert.equal(await spinner.isVisible(), false);
+    // Segura a biblioteca do login para dar tempo de ver o carregamento.
+    let liberar = () => {};
+    const espera = new Promise((pronto) => (liberar = () => pronto(undefined)));
+    await contexto.route(BIBLIOTECA_DA_FIREBASE, async (rota) => {
+      await espera;
+      await rota.fallback();
+    });
+    await pagina.reload({ waitUntil: 'commit' });
+    await spinner.waitFor();
+    assert.equal(await spinner.evaluate((el) => getComputedStyle(el, '::before').animationName), 'girar');
+    liberar();
+    await esperarApp(pagina);
+    assert.equal(await spinner.isVisible(), false);
+  });
+
   it('mostra só o botão do Google, sem campos de e-mail e senha', async () => {
     await abrirSemEntrar(CELULAR);
     assert.deepEqual(await pagina.locator('#tela-login button').allInnerTexts(), ['Continuar com Google']);
@@ -181,7 +200,7 @@ describe('tela de login', () => {
 
   it('se a biblioteca do login não carregar, o app continua fechado e avisa', async () => {
     await abrirSemEntrar(COMPUTADOR);
-    await contexto.route('https://www.gstatic.com/firebasejs/**', (rota) => rota.abort());
+    await contexto.route(BIBLIOTECA_DA_FIREBASE, (rota) => rota.abort());
     await recarregar();
     assert.match(await texto('#login-erro'), /Não deu para carregar o login/);
     assert.equal(await pagina.locator('#entrar-google').isDisabled(), true);
