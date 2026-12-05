@@ -68,9 +68,16 @@ async function abrirApp(tamanhoDaTela, { entrar = true } = {}) {
   novaPagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
   await novaPagina.goto(enderecoDoApp);
   await esperarApp(novaPagina);
-  if (entrar) await novaPagina.click('#entrar-google');
+  if (entrar) {
+    await novaPagina.click('#entrar-google');
+    await esperarTransicao(novaPagina);
+  }
   return novaPagina;
 }
+
+/** A troca de aba e a entrada no app mudam a tela um quadro depois, dentro de uma View Transition. */
+const esperarTransicao = (umaPagina = pagina) =>
+  umaPagina.waitForFunction(() => !document.documentElement.dataset.transicao);
 
 /** Espera o main.js terminar de montar a tela (ele carrega depois do inicio.js). */
 const esperarApp = (umaPagina) =>
@@ -107,7 +114,13 @@ async function irParaAba(aba) {
   const menu = pagina.locator('#abrir-menu');
   if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
   await pagina.click(`.abas [data-aba="${aba}"]`);
+  await esperarTransicao();
+  await esperarContagem();
 }
+
+/** Durante a contagem o número tem dois spans; no fim volta a ser só texto. */
+const esperarContagem = () =>
+  pagina.waitForFunction(() => !document.querySelector('#barra-valor > span, [data-numero] > span'));
 
 /** Qual seção de passo está aparecendo agora. */
 const passoVisivel = () => pagina.locator('[data-passo]:visible').getAttribute('data-passo');
@@ -148,6 +161,7 @@ describe('tela de login', () => {
   it('Entrar abre o app, e recarregar não pede login de novo', async () => {
     await abrirSemEntrar(COMPUTADOR);
     await pagina.click('#entrar-google');
+    await esperarTransicao();
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
     assert.ok(await pagina.locator('#proximo-passo').isVisible());
     await recarregar();
@@ -469,6 +483,7 @@ describe('foco do teclado e leitor de tela', () => {
     await contexto.close();
     pagina = await abrirApp(COMPUTADOR, { entrar: false });
     await pagina.press('#entrar-google', 'Enter');
+    await esperarTransicao();
     assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-tela');
   });
 
@@ -506,6 +521,7 @@ describe('sem internet', () => {
     await pagina.goto(enderecoDoApp);
     await esperarApp(pagina);
     await pagina.click('#entrar-google');
+    await esperarTransicao();
     await pagina.evaluate(() => navigator.serviceWorker.ready);
     // Com o service worker no controle, recarregar guarda a biblioteca do login no aparelho.
     await recarregar();
@@ -524,10 +540,13 @@ describe('voltar do celular (botão/gesto de voltar)', () => {
     await pagina.click('#proximo-passo');
     assert.equal(await passoVisivel(), '2');
     await pagina.goBack();
+    await esperarTransicao();
     assert.equal(await passoVisivel(), '1');
     await pagina.goBack();
+    await esperarTransicao();
     assert.equal(await passoVisivel(), '0');
     await pagina.goForward();
+    await esperarTransicao();
     assert.equal(await passoVisivel(), '1');
   });
 
@@ -535,6 +554,7 @@ describe('voltar do celular (botão/gesto de voltar)', () => {
     await irParaPasso(PASSO.EXTRAS);
     await irParaAba('salvos');
     await pagina.goBack();
+    await esperarTransicao();
     assert.equal(await texto('#titulo-tela'), 'Novo orçamento');
     assert.equal(await passoVisivel(), String(PASSO.EXTRAS));
   });
@@ -622,7 +642,11 @@ describe('situação dos orçamentos', () => {
 });
 
 describe('aba Rendimentos', () => {
-  const numero = (rotulo) => texto(`.numero:has(dt:text-is("${rotulo}")) dd`);
+  /** Valor do cartão depois que a contagem termina. */
+  async function numero(rotulo) {
+    await esperarContagem();
+    return texto(`.numero:has(dt:text-is("${rotulo}")) dd`);
+  }
 
   it('Salvos e Rendimentos são abas separadas', async () => {
     await irParaAba('salvos');
@@ -710,6 +734,7 @@ describe('aba Rendimentos', () => {
     assert.equal(await menu.getAttribute('aria-expanded'), 'true');
     assert.ok(await abas.isVisible());
     await pagina.click('.abas [data-aba="salvos"]');
+    await esperarTransicao();
     assert.equal(await texto('#titulo-tela'), 'Orçamentos salvos');
     assert.equal(await menu.getAttribute('aria-expanded'), 'false', 'escolher uma aba fecha o menu');
 
@@ -822,6 +847,7 @@ describe('aba Conta', () => {
     await recarregar();
     assert.ok(await pagina.locator('#tela-login').isVisible(), 'continua fora depois de recarregar');
     await pagina.click('#entrar-google');
+    await esperarTransicao();
     await irParaAba('salvos');
     assert.equal(await pagina.locator('#lista-historico li').count(), 1);
   });
@@ -847,6 +873,7 @@ describe('dados na nuvem', () => {
     await pagina.click('#sair');
     await pagina.evaluate((valor) => localStorage.setItem('firebase-falso:proximo', valor), email);
     await pagina.click('#entrar-google');
+    await esperarTransicao();
     await pagina.waitForFunction(
       (valor) => document.getElementById('conta-email')?.textContent?.includes(valor),
       email,
@@ -1116,6 +1143,127 @@ describe('nada foge da tela, do celular pequeno ao monitor grande', () => {
         assert.ok(caixas.menu.bottom <= tamanho.height, 'o menu aberto cabe na altura da tela');
         assert.ok(caixas.botao.right <= caixas.titulo.left, 'o botão do menu não cobre o título');
       }
+    });
+  }
+});
+
+describe('animações', () => {
+  const opacidades = () =>
+    pagina.locator('[data-passo]:visible > *').evaluateAll((blocos) => blocos.map((b) => getComputedStyle(b).opacity));
+
+  /** Muda o preço (na aba Preços) e volta ao orçamento, onde o total conta até o valor novo. */
+  async function voltarComTotalNovo() {
+    await irParaAba('precos');
+    await pagina.fill('[data-preco-do-servico="0"]', '2');
+    await irParaAba('orcamento');
+  }
+
+  /** Grava tudo o que o leitor de tela poderia ouvir de um elemento (sem o que é aria-hidden). */
+  const vigiarTextoAcessivel = (seletor) =>
+    pagina.evaluate((alvo) => {
+      const elemento = /** @type {HTMLElement} */ (document.querySelector(alvo));
+      const ouvido = /** @type {any} */ (window);
+      ouvido.ouvidos = [];
+      ouvido.contou = false;
+      new window.MutationObserver(() => {
+        const copia = /** @type {HTMLElement} */ (elemento.cloneNode(true));
+        copia.querySelectorAll('[aria-hidden="true"]').forEach((escondido) => {
+          ouvido.contou = true;
+          escondido.remove();
+        });
+        ouvido.ouvidos.push(copia.textContent?.replace(/\u00a0/g, ' '));
+      }).observe(elemento, { childList: true, subtree: true, characterData: true });
+    }, seletor);
+
+  it('depois de trocar de passo os blocos terminam visíveis, e a marca da cascata sai', async () => {
+    await pagina.click('#proximo-passo');
+    assert.equal(await pagina.locator('[data-passo="1"].entrando').count(), 1);
+    await pagina.waitForFunction(() => !document.querySelector('.entrando, [data-entra]'));
+    assert.ok((await opacidades()).every((opacidade) => opacidade === '1'));
+    await pagina.check('[data-servico="poda"]');
+    assert.equal(await pagina.locator('.entrando').count(), 0, 'redesenhar não reanima');
+  });
+
+  it('Próximo duas vezes bem rápido termina no passo certo', async () => {
+    await pagina.locator('#proximo-passo').dblclick();
+    assert.equal(await passoVisivel(), '2');
+  });
+
+  it('um toque durante a troca de aba não se perde', async () => {
+    await pagina.setViewportSize(CELULAR);
+    const centro = async (aba) => {
+      const caixa = await pagina.locator(`.abas [data-aba="${aba}"]`).boundingBox();
+      assert.ok(caixa);
+      return /** @type {const} */ ([caixa.x + caixa.width / 2, caixa.y + caixa.height / 2]);
+    };
+    // Toques por coordenada: o click() do Playwright esperaria a animação acabar.
+    await pagina.mouse.click(...(await centro('salvos')));
+    await pagina.waitForTimeout(60);
+    await pagina.mouse.click(...(await centro('precos')));
+    await esperarTransicao();
+    assert.equal(await texto('#titulo-tela'), 'Meus preços');
+  });
+
+  it('o total termina exato, e o leitor de tela nunca ouve um valor intermediário', async () => {
+    await irParaAba('precos');
+    await pagina.fill('[data-preco-do-servico="0"]', '2');
+    await vigiarTextoAcessivel('#barra-valor');
+    await irParaAba('orcamento');
+    await esperarContagem();
+    assert.equal(await texto('#barra-valor'), 'R$ 269,60');
+    const { ouvidos, contou } = await pagina.evaluate(() => {
+      const { ouvidos: lista, contou: houve } = /** @type {any} */ (window);
+      return { ouvidos: lista, contou: houve };
+    });
+    assert.ok(contou, 'houve contagem');
+    assert.deepEqual([...new Set(ouvidos)], ['R$ 269,60']);
+  });
+
+  it('digitar uma medida troca o total direto, sem contar', async () => {
+    await pagina.fill('#medida-0-0', '20');
+    assert.equal(await pagina.locator('#barra-valor > span').count(), 0);
+    assert.equal(await texto('#barra-valor'), 'R$ 228,00');
+  });
+
+  it('os números de Rendimentos contam e terminam exatos', async () => {
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.click('#copiar');
+    await irParaAba('rendimentos');
+    await esperarContagem();
+    assert.equal(await texto('[data-numero="orcado"]'), 'R$ 144,80');
+    await pagina.click('[data-mudar-mes="-1"]');
+    await esperarContagem();
+    assert.equal(await texto('[data-numero="orcado"]'), 'R$ 0,00');
+  });
+
+  it('com reduzir movimento nada anima e o total aparece certo na hora', async () => {
+    await pagina.emulateMedia({ reducedMotion: 'reduce' });
+    await voltarComTotalNovo();
+    assert.equal(await texto('#barra-valor'), 'R$ 269,60');
+    await pagina.click('#proximo-passo');
+    const animados = await pagina.evaluate(
+      () => [...document.querySelectorAll('*')].filter((el) => getComputedStyle(el).animationName !== 'none').length,
+    );
+    assert.equal(animados, 0);
+    assert.equal(await pagina.locator('.entrando').count(), 0);
+  });
+
+  for (const suporte of [true, false]) {
+    it(`o login funciona ${suporte ? 'com' : 'sem'} View Transitions`, async () => {
+      await contexto.close();
+      pagina = await abrirApp(CELULAR, { entrar: false });
+      if (!suporte) {
+        await contexto.addInitScript(() => delete (/** @type {any} */ (window).Document.prototype.startViewTransition));
+        await recarregar();
+        assert.equal(await pagina.evaluate(() => 'startViewTransition' in document), false);
+      }
+      await pagina.click('#entrar-google');
+      await pagina.locator('#tela-login').waitFor({ state: 'hidden' });
+      await esperarTransicao();
+      await pagina.click('#proximo-passo');
+      assert.equal(await passoVisivel(), '1');
+      await irParaAba('salvos');
+      assert.equal(await texto('#titulo-tela'), 'Orçamentos salvos');
     });
   }
 });
