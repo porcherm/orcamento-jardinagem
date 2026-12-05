@@ -1,0 +1,12 @@
+{
+  "hosting": {
+    "public": "_site",
+    "predeploy": ["node scripts/gerar-site.js"],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  }
+}
