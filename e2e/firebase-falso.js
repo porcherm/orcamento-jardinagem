@@ -65,9 +65,12 @@ export function onSnapshot({ caminho, lista }, _opcoes, aoReceber) {
 
 const MODULOS = { 'firebase-app.js': APP_FALSO, 'firebase-auth.js': AUTH_FALSO, 'firebase-firestore.js': BANCO_FALSO };
 
+/** Endereços da biblioteca da Firebase, para os testes interceptarem. */
+export const BIBLIOTECA_DA_FIREBASE = 'https://www.gstatic.com/firebasejs/**';
+
 /** @param {import('playwright').BrowserContext} contexto */
 export async function usarFirebaseFalso(contexto) {
-  await contexto.route('https://www.gstatic.com/firebasejs/**', (rota) =>
+  await contexto.route(BIBLIOTECA_DA_FIREBASE, (rota) =>
     rota.fulfill({
       contentType: 'text/javascript',
       headers: { 'Access-Control-Allow-Origin': '*' },

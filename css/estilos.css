@@ -1218,10 +1218,36 @@ body.no-login {
   opacity: 0.6;
   cursor: wait;
 }
+/* Carregando: dois arcos opostos girando (dual ring) */
+.carregando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--mut);
+}
+.carregando::before {
+  content: '';
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 4px solid var(--grass);
+  border-inline-color: transparent;
+  border-radius: 50%;
+  animation: girar 1.1s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .login-erro {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.carregando:empty,
 .login-erro:empty {
   display: none;
 }
