@@ -6,7 +6,7 @@
 /**
  * @typedef {Object} Passo
  * @property {string} id
- * @property {string} nome      Rótulo curto da barra de passos.
+ * @property {string} nome      Título do topo no passo.
  * @property {string} proximo   Texto do botão que leva ao passo seguinte.
  */
 
@@ -29,9 +29,8 @@ export const ABAS = Object.freeze({
 
 export const ULTIMO_PASSO = PASSOS.length - 1;
 
-/** Título do topo da tela para cada aba. */
+/** Título do topo da tela para cada aba (no orçamento, vale o nome do passo). */
 const TITULOS = Object.freeze({
-  [ABAS.ORCAMENTO]: 'Novo orçamento',
   [ABAS.SALVOS]: 'Orçamentos salvos',
   [ABAS.RENDIMENTOS]: 'Rendimentos',
   [ABAS.PRECOS]: 'Meus preços',
@@ -87,8 +86,10 @@ export const trocarAba = (navegacao, aba) => (ehAba(aba) ? { ...navegacao, aba }
 export function descreverNavegacao(navegacao) {
   const noOrcamento = navegacao.aba === ABAS.ORCAMENTO;
   const ultimo = navegacao.passo === ULTIMO_PASSO;
+  const tituloDoPasso = ultimo ? 'Orçamento pronto' : PASSOS[navegacao.passo].nome;
   return {
-    titulo: noOrcamento && ultimo ? 'Orçamento pronto' : TITULOS[navegacao.aba],
+    titulo: noOrcamento ? tituloDoPasso : TITULOS[navegacao.aba],
+    contagem: noOrcamento ? `${navegacao.passo + 1} de ${PASSOS.length}` : '',
     mostrarPassos: noOrcamento,
     mostrarVoltar: noOrcamento && navegacao.passo > 0,
     mostrarBarraDoTotal: noOrcamento && !ultimo,

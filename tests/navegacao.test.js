@@ -59,7 +59,8 @@ describe('normalizarNavegacao', () => {
 describe('descreverNavegacao', () => {
   it('no primeiro passo não tem voltar, tem barra do total e o próximo é o serviço', () => {
     const tela = Navegacao.descreverNavegacao(Navegacao.criarNavegacao());
-    assert.equal(tela.titulo, 'Novo orçamento');
+    assert.equal(tela.titulo, 'Terreno');
+    assert.equal(tela.contagem, '1 de 5');
     assert.equal(tela.mostrarVoltar, false);
     assert.equal(tela.mostrarBarraDoTotal, true);
     assert.equal(tela.textoDoProximo, 'Próximo: Serviço');
@@ -75,6 +76,7 @@ describe('descreverNavegacao', () => {
   it('nas outras abas não mostra passos, voltar nem barra do total', () => {
     const tela = Navegacao.descreverNavegacao(Navegacao.trocarAba(Navegacao.criarNavegacao(), ABAS.SALVOS));
     assert.equal(tela.titulo, 'Orçamentos salvos');
+    assert.equal(tela.contagem, '');
     assert.deepEqual([tela.mostrarPassos, tela.mostrarVoltar, tela.mostrarBarraDoTotal], [false, false, false]);
   });
 

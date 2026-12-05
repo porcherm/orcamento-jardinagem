@@ -24,6 +24,7 @@ function marcarAtual(elemento, atual, tipo) {
 function desenharNavegacao(tela, estado) {
   const descricao = Navegacao.descreverNavegacao(estado);
   tela.tituloTela.textContent = descricao.titulo;
+  tela.contagemPasso.textContent = descricao.contagem;
   tela.passos.hidden = !descricao.mostrarPassos;
   tela.voltarPasso.hidden = !descricao.mostrarVoltar;
   tela.barraTotal.hidden = !descricao.mostrarBarraDoTotal;
