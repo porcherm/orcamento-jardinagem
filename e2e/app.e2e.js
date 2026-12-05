@@ -10,6 +10,7 @@ import { after, before, beforeEach, afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { criarServidor } from '../scripts/servidor.js';
+import { usarFirebaseFalso } from './firebase-falso.js';
 
 const CELULAR = { width: 390, height: 844 };
 const COMPUTADOR = { width: 1200, height: 900 };
@@ -61,17 +62,23 @@ async function abrirApp(tamanhoDaTela, { entrar = true } = {}) {
   });
   // As fontes do Google não importam pro teste e deixariam ele dependente da internet.
   await contexto.route(/fonts\.(googleapis|gstatic)\.com/, (rota) => rota.abort());
+  await usarFirebaseFalso(contexto);
   const novaPagina = await contexto.newPage();
   errosNaPagina = [];
   novaPagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
   await novaPagina.goto(enderecoDoApp);
   await esperarApp(novaPagina);
-  if (entrar) await novaPagina.click('#entrar');
+  if (entrar) await novaPagina.click('#entrar-google');
   return novaPagina;
 }
 
 /** Espera o main.js terminar de montar a tela (ele carrega depois do inicio.js). */
-const esperarApp = (umaPagina) => umaPagina.waitForFunction(() => document.documentElement.dataset.pronto === 'app');
+const esperarApp = (umaPagina) =>
+  umaPagina.waitForFunction(
+    () =>
+      document.documentElement.dataset.pronto === 'app' &&
+      document.getElementById('tela-login')?.dataset.estado !== 'carregando',
+  );
 
 /** Recarrega a página e espera o app ficar pronto. */
 async function recarregar() {
@@ -140,12 +147,31 @@ describe('tela de login', () => {
 
   it('Entrar abre o app, e recarregar não pede login de novo', async () => {
     await abrirSemEntrar(COMPUTADOR);
-    await pagina.fill('#login-usuario', 'cristiano');
-    await pagina.press('#login-senha', 'Enter');
+    await pagina.click('#entrar-google');
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
     assert.ok(await pagina.locator('#proximo-passo').isVisible());
     await recarregar();
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
+  });
+
+  it('mostra só o botão do Google, sem campos de e-mail e senha', async () => {
+    await abrirSemEntrar(CELULAR);
+    assert.deepEqual(await pagina.locator('#tela-login button').allInnerTexts(), ['Continuar com Google']);
+    assert.equal(await pagina.locator('#tela-login input').count(), 0);
+  });
+
+  it('a Conta mostra qual e-mail entrou', async () => {
+    await irParaAba('conta');
+    assert.match(await texto('#conta-email'), /teste@exemplo\.com/);
+  });
+
+  it('se a biblioteca do login não carregar, o app continua fechado e avisa', async () => {
+    await abrirSemEntrar(COMPUTADOR);
+    await contexto.route('https://www.gstatic.com/firebasejs/**', (rota) => rota.abort());
+    await recarregar();
+    assert.match(await texto('#login-erro'), /Não deu para carregar o login/);
+    assert.equal(await pagina.locator('#entrar-google').isDisabled(), true);
+    assert.equal(await pagina.locator('.conteudo').evaluate((el) => el.inert), true);
   });
 });
 
@@ -441,7 +467,7 @@ describe('foco do teclado e leitor de tela', () => {
   it('depois de entrar, o foco vai para o título da tela', async () => {
     await contexto.close();
     pagina = await abrirApp(COMPUTADOR, { entrar: false });
-    await pagina.press('#login-senha', 'Enter');
+    await pagina.press('#entrar-google', 'Enter');
     assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-tela');
   });
 
@@ -472,15 +498,20 @@ describe('sem internet', () => {
     await contexto.close();
     contexto = await navegador.newContext({ viewport: CELULAR });
     await contexto.route(/fonts\.(googleapis|gstatic)\.com/, (rota) => rota.abort());
+    await usarFirebaseFalso(contexto);
     pagina = await contexto.newPage();
     errosNaPagina = [];
     pagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
     await pagina.goto(enderecoDoApp);
+    await esperarApp(pagina);
+    await pagina.click('#entrar-google');
     await pagina.evaluate(() => navigator.serviceWorker.ready);
+    // Com o service worker no controle, recarregar guarda a biblioteca do login no aparelho.
+    await recarregar();
 
     await contexto.setOffline(true);
     await recarregar();
-    await pagina.click('#entrar');
+    assert.equal(await pagina.locator('#tela-login').isVisible(), false, 'continua conectado');
     await pagina.fill('#medida-0-0', '20');
     assert.equal(await texto('#barra-valor'), 'R$ 228,00');
   });
@@ -789,7 +820,7 @@ describe('aba Conta', () => {
     assert.ok(await pagina.locator('#tela-login').isVisible());
     await recarregar();
     assert.ok(await pagina.locator('#tela-login').isVisible(), 'continua fora depois de recarregar');
-    await pagina.click('#entrar');
+    await pagina.click('#entrar-google');
     await irParaAba('salvos');
     assert.equal(await pagina.locator('#lista-historico li').count(), 1);
   });

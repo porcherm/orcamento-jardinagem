@@ -1188,9 +1188,29 @@ body.no-login {
 .login h1 {
   font-size: 36px;
 }
-.login .principal {
-  margin-top: 4px;
+.login .entrar-com {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   min-height: 54px;
+  background: #fff;
+  border: 1.5px solid #c9cfc2;
+  color: #1f1f1f;
+}
+.login .entrar-com:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.login-erro {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.login-erro:empty {
+  display: none;
+}
+#conta-email {
+  overflow-wrap: anywhere;
 }
 @media (max-width: 640px) {
   .login {

@@ -84,6 +84,7 @@ const ARQUIVOS = [
   './src/domain/resumo.js',
   './src/domain/status.js',
   './src/infra/armazenamento.js',
+  './src/infra/firebase.js',
   './src/infra/service-worker.js',
   './src/shared/formatacao.js',
   './src/shared/numeros.js',
@@ -109,13 +110,23 @@ const ARQUIVOS = [
   './src/ui/visao-do-cliente.js',
 ];
 
+/** Biblioteca do login, para o app continuar abrindo sem internet (mesma versão de src/infra/firebase.js). */
+const ARQUIVOS_DA_FIREBASE = [
+  'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
+  'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
+];
+
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
     caches
       .open(VERSAO_DO_CACHE)
       // cache: 'reload' busca direto no servidor: sem isso o navegador pode
       // reaproveitar um estilos.css antigo do cache HTTP e misturar versões.
-      .then((cache) => cache.addAll(ARQUIVOS.map((arquivo) => new Request(arquivo, { cache: 'reload' }))))
+      .then(async (cache) => {
+        await cache.addAll(ARQUIVOS.map((arquivo) => new Request(arquivo, { cache: 'reload' })));
+        // Separado: se o servidor de fora falhar, o resto do app ainda é instalado.
+        await cache.addAll(ARQUIVOS_DA_FIREBASE).catch(() => {});
+      })
       .then(() => self.skipWaiting()),
   );
 });
@@ -135,14 +146,22 @@ self.addEventListener('activate', (evento) => {
  * Arquivos do app (página, scripts, estilos, ícones): rede primeiro, cache se estiver offline.
  * Assim a página e o CSS/JS vêm sempre da mesma versão quando há internet;
  * com cache primeiro, logo depois de uma publicação o HTML novo chegava com o CSS antigo.
- * Arquivos de fora (fontes do Google): cache primeiro, porque não mudam.
+ * Arquivos fixos de fora (fontes e biblioteca da Firebase): cache primeiro, porque não mudam.
+ * O resto passa direto, sem guardar: o login (/__/ e as chamadas à Google) precisa vir sempre da rede.
  */
 self.addEventListener('fetch', (evento) => {
   const { request } = evento;
   if (request.method !== 'GET') return;
-  const doProprioApp = new URL(request.url).origin === self.location.origin;
+  const url = new URL(request.url);
+  const doProprioApp = url.origin === self.location.origin;
+  if (doProprioApp ? url.pathname.startsWith('/__/') : !ehArquivoFixoDeFora(url)) return;
   evento.respondWith(doProprioApp ? redePrimeiro(request) : cachePrimeiro(request));
 });
+
+function ehArquivoFixoDeFora({ hostname, pathname }) {
+  if (hostname === 'fonts.googleapis.com' || hostname === 'fonts.gstatic.com') return true;
+  return hostname === 'www.gstatic.com' && pathname.startsWith('/firebasejs/');
+}
 
 function redePrimeiro(request) {
   const chave = request.mode === 'navigate' ? './index.html' : request;

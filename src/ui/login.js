@@ -1,42 +1,40 @@
 /**
- * Tela de login. Por enquanto só visual: "Entrar" abre o app sem conferir senha.
- * Quando houver servidor (etapa de backend do roadmap), a verificação entra em aoEntrar.
+ * Tela de login: o app só abre depois de entrar com uma conta Google (qualquer uma, por enquanto).
+ * A Firebase guarda a sessão no aparelho, então só pede de novo depois de "Sair".
  *
- * Fica "logado" até fechar o navegador (sessionStorage), então recarregar a página não pede login de novo.
+ * Isso identifica a pessoa, mas não protege dados: eles ficam no aparelho (localStorage).
+ * Quando forem para um banco, quem protege são as regras de segurança no servidor.
  */
-const CHAVE_DA_SESSAO = 'orcamento-jardinagem:entrou';
+import { carregarAutenticacao } from '../infra/firebase.js';
 
 /** Partes do app que ficam inacessíveis (nem por Tab, nem por leitor de tela) enquanto o login aparece. */
 const PARTES_DO_APP = ['.topo', '#passos', '.conteudo', '.rodape'];
 
-function lerSessao() {
-  try {
-    return sessionStorage.getItem(CHAVE_DA_SESSAO) === 'sim';
-  } catch {
-    return false;
-  }
-}
+/** Erros que são só a pessoa desistindo: não precisam de aviso. */
+const DESISTENCIAS = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
 
-function apagarSessao() {
-  try {
-    sessionStorage.removeItem(CHAVE_DA_SESSAO);
-  } catch {
-    // Sem sessionStorage não há sessão para apagar.
-  }
-}
+const MENSAGENS_DE_ERRO = {
+  'auth/popup-blocked': 'O navegador bloqueou a janela de login. Libere os pop-ups e tente de novo.',
+  'auth/operation-not-allowed': 'Este tipo de login ainda não está ativado.',
+  'auth/network-request-failed': 'Sem internet. Conecte e tente de novo.',
+  'auth/unauthorized-domain': 'Este endereço ainda não está liberado para login na Firebase.',
+};
 
-function gravarSessao() {
-  try {
-    sessionStorage.setItem(CHAVE_DA_SESSAO, 'sim');
-  } catch {
-    // Sem sessionStorage (modo privado antigo): só vai pedir login de novo ao recarregar.
-  }
+/** @type {Awaited<ReturnType<typeof carregarAutenticacao>>|null} */
+let autenticacao = null;
+/** Só leva o foco para o app quando a pessoa acabou de tocar em "Entrar". */
+let acabouDePedirParaEntrar = false;
+
+const elemento = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const botaoEntrar = () => /** @type {HTMLButtonElement} */ (elemento('entrar-google'));
+
+function mostrarErro(mensagem) {
+  elemento('login-erro').textContent = mensagem;
 }
 
 /** @param {boolean} visivel */
 function mostrarLogin(visivel) {
-  const telaDeLogin = /** @type {HTMLElement} */ (document.getElementById('tela-login'));
-  telaDeLogin.hidden = !visivel;
+  elemento('tela-login').hidden = !visivel;
   document.body.classList.toggle('no-login', visivel);
   PARTES_DO_APP.forEach((seletor) => {
     const parte = /** @type {HTMLElement|null} */ (document.querySelector(seletor));
@@ -44,23 +42,48 @@ function mostrarLogin(visivel) {
   });
 }
 
-/** Volta para a tela de login. Os dados salvos no aparelho continuam lá. */
-export function sair() {
-  apagarSessao();
-  mostrarLogin(true);
-  document.getElementById('login-usuario')?.focus();
+/** @param {import('../infra/firebase.js').Usuario|null} usuario */
+function aoMudarUsuario(usuario) {
+  elemento('tela-login').dataset.estado = usuario ? 'dentro' : 'fora';
+  elemento('conta-email').textContent = usuario?.email ? `Você entrou como ${usuario.email}.` : '';
+  botaoEntrar().disabled = false;
+  mostrarLogin(!usuario);
+  if (usuario && acabouDePedirParaEntrar) {
+    window.scrollTo({ top: 0 });
+    elemento('titulo-tela').focus({ preventScroll: true });
+  }
+  acabouDePedirParaEntrar = false;
 }
 
-export function iniciarLogin() {
-  const formulario = /** @type {HTMLFormElement} */ (document.getElementById('form-login'));
-  formulario.addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    gravarSessao();
-    mostrarLogin(false);
-    window.scrollTo({ top: 0 });
-    document.getElementById('titulo-tela')?.focus({ preventScroll: true });
-  });
+async function entrar() {
+  if (!autenticacao) return;
+  mostrarErro('');
+  acabouDePedirParaEntrar = true;
+  try {
+    await autenticacao.entrar();
+  } catch (erro) {
+    acabouDePedirParaEntrar = false;
+    const codigo = /** @type {{code?: string}} */ (erro).code ?? '';
+    if (DESISTENCIAS.includes(codigo)) return;
+    mostrarErro(MENSAGENS_DE_ERRO[codigo] ?? 'Não deu para entrar. Tente de novo.');
+  }
+}
 
-  // Sem foco automático: no celular abriria o teclado por cima da tela.
-  mostrarLogin(!lerSessao());
+/** Volta para a tela de login. Os dados salvos no aparelho continuam lá. */
+export async function sair() {
+  await autenticacao?.sair();
+  botaoEntrar().focus();
+}
+
+export async function iniciarLogin() {
+  // O app fica fechado até a Firebase dizer se já há alguém conectado.
+  mostrarLogin(true);
+  botaoEntrar().addEventListener('click', entrar);
+  try {
+    autenticacao = await carregarAutenticacao();
+    autenticacao.observarUsuario(aoMudarUsuario);
+  } catch {
+    elemento('tela-login').dataset.estado = 'fora';
+    mostrarErro('Não deu para carregar o login. Confira a internet e recarregue a página.');
+  }
 }

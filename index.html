@@ -24,25 +24,35 @@
     <!-- Página do cliente (link #ver=…): preenchida por src/ui/visao-do-cliente.js -->
     <section class="cliente" id="tela-cliente" hidden></section>
 
-    <!-- Tela de login: cobre o app até tocar em "Entrar" (por enquanto não confere senha) -->
-    <section class="login" id="tela-login" aria-labelledby="titulo-login">
-      <form class="login-cartao" id="form-login" novalidate>
+    <!-- Tela de login: cobre o app até entrar com a conta Google (src/ui/login.js) -->
+    <section class="login" id="tela-login" aria-labelledby="titulo-login" data-estado="carregando">
+      <div class="login-cartao">
         <div class="login-marca">
           <img src="icons/logo.svg" alt="" width="44" height="44" />
           Cristiano Jardinagens
         </div>
         <h1 id="titulo-login">Entrar</h1>
         <p class="nota">Orçamentos de jardinagem na palma da mão.</p>
-        <div>
-          <label for="login-usuario">E-mail ou usuário</label>
-          <input id="login-usuario" type="text" autocomplete="username" placeholder="cristiano@email.com" />
-        </div>
-        <div>
-          <label for="login-senha">Senha</label>
-          <input id="login-senha" type="password" autocomplete="current-password" placeholder="Sua senha" />
-        </div>
-        <button type="submit" class="btn principal" id="entrar">Entrar</button>
-      </form>
+        <button type="button" class="btn entrar-com" id="entrar-google" disabled>
+          <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+            <path
+              fill="#4285f4"
+              d="M45 24.5c0-1.6-.1-2.7-.4-3.9H24v7.2h12.1c-.2 1.8-1.6 4.6-4.500 6.400l6.600 5.100C42.200 35.600 45 30.600 45 24.500z"
+            />
+            <path
+              fill="#34a853"
+              d="M24 46c5.900 0 10.900-2 14.500-5.300l-6.900-5.400c-1.900 1.300-4.300 2.200-7.600 2.200-5.800 0-10.700-3.800-12.500-9.100l-7.100 5.500C8 41.100 15.400 46 24 46z"
+            />
+            <path fill="#fbbc05" d="M11.500 28.400a13.500 13.500 0 0 1 0-8.800l-7.100-5.500a22 22 0 0 0 0 19.800z" />
+            <path
+              fill="#ea4335"
+              d="M24 10.500c4.100 0 6.900 1.800 8.500 3.300l6.200-6C34.900 4.200 29.900 2 24 2 15.400 2 8 6.900 4.400 14.100l7.100 5.500c1.800-5.300 6.700-9.100 12.500-9.100z"
+            />
+          </svg>
+          Continuar com Google
+        </button>
+        <p class="login-erro" id="login-erro" role="alert"></p>
+      </div>
     </section>
 
     <!-- Topo: nome do negócio, título da tela e "voltar" entre os passos -->
@@ -293,6 +303,7 @@
         </div>
         <h2 class="secao">Acesso</h2>
         <div class="cartao campos">
+          <p class="nota" id="conta-email"></p>
           <p class="nota">Os orçamentos e os preços ficam salvos neste aparelho, mesmo depois de sair.</p>
           <button type="button" class="btn contorno" id="sair">Sair</button>
         </div>
