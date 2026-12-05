@@ -104,6 +104,11 @@ h2[tabindex]:focus:not(:focus-visible) {
     animation: none !important;
     transition: none !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* ---------- Topo ---------- */
@@ -1753,4 +1758,71 @@ body.modo-cliente {
 .categoria .precos {
   width: calc(100% - 28px);
   margin: 0 14px 8px;
+}
+
+/* ---------- Animações de tela (quem decide quando: src/ui/transicoes.js) ---------- */
+/* Cartões em cascata: sobem e aparecem, um a cada 40 ms */
+.entrando [data-entra] {
+  animation: entrar 280ms ease-out backwards;
+  animation-delay: calc(var(--i) * 40ms);
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+/* A camada da transição nunca segura o toque */
+::view-transition {
+  pointer-events: none;
+}
+/* Troca de aba: a antiga some desfocando, a nova aparece */
+:root[data-transicao='aba']::view-transition-old(root) {
+  animation: sumir-desfocando 220ms ease both;
+}
+:root[data-transicao='aba']::view-transition-new(root) {
+  animation: aparecer 220ms ease both;
+}
+@keyframes sumir-desfocando {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+/* Depois de Entrar: um círculo cresce a partir do botão e revela o app */
+:root[data-transicao='revelar']::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-transicao='revelar']::view-transition-new(root) {
+  animation: revelar 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  mix-blend-mode: normal;
+}
+@keyframes revelar {
+  from {
+    clip-path: circle(0 at var(--origem, 50% 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--origem, 50% 50%));
+  }
+}
+
+/* Computador: o cartão sobe um pouco sob o mouse (no toque, nada muda) */
+@media (hover: hover) and (pointer: fine) {
+  .historico li,
+  .resumo-mes,
+  #catalogo-orcamento .categoria {
+    transition: transform 150ms;
+  }
+  .historico li:hover,
+  .resumo-mes:hover,
+  #catalogo-orcamento .categoria:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+  }
 }

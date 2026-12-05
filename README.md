@@ -16,6 +16,8 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Aba Preços**: tabela de preços dos serviços, preços do catálogo (por m², muda ou saco), valor mínimo e fatores de dificuldade. "Voltar aos preços de exemplo" não apaga os preços do catálogo.
 - **Aba Conta**: telefone/WhatsApp (para onde vai o "Aprovo" do cliente), chave Pix e o botão **Sair** (volta para o login; os dados do aparelho continuam salvos).
 
+**Animações** (curtas, e desligadas com _reduzir movimento_): círculo que revela o app depois do login, cartões em cascata ao trocar de tela, esmaecer ao trocar de aba, totais que sobem contando e, no computador, cartões que sobem sob o mouse (`src/ui/transicoes.js` e `src/ui/animar-numero.js`).
+
 A aba e o passo atuais ficam salvos, então ao reabrir o app ele volta onde estava.
 
 ## Logo e cores

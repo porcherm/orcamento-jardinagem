@@ -116,7 +116,7 @@
       <div data-aba-conteudo="orcamento">
         <section class="passo" data-passo="0" aria-labelledby="titulo-terreno">
           <h2 id="titulo-terreno" tabindex="-1">Qual o tamanho do terreno?</h2>
-          <div id="partes"></div>
+          <div id="partes" data-cascata></div>
           <div class="fig"><svg id="desenho" role="img" aria-label="Desenho do terreno"></svg></div>
           <button type="button" class="btn somar" id="adicionar-parte">+ Somar outra parte do terreno</button>
           <p class="nota">
@@ -126,7 +126,7 @@
 
         <section class="passo" data-passo="1" aria-labelledby="titulo-servico" hidden>
           <h2 id="titulo-servico" tabindex="-1">O que vai ser feito?</h2>
-          <div id="servicos"></div>
+          <div id="servicos" data-cascata></div>
           <h3>Como está o terreno?</h3>
           <div class="seg" id="dificuldades"></div>
         </section>
@@ -145,7 +145,7 @@
             </svg>
             <input id="busca-catalogo" type="text" placeholder="Buscar planta ou material" autocomplete="off" />
           </div>
-          <div id="catalogo-orcamento"></div>
+          <div id="catalogo-orcamento" data-cascata></div>
           <div id="creditos-fotos"></div>
         </section>
 
@@ -258,7 +258,7 @@
 
         <h2 class="secao">Plantas e materiais</h2>
         <p class="nota">Preço por m², muda ou saco. Deixe vazio para sair "a combinar" no orçamento.</p>
-        <div id="precos-catalogo"></div>
+        <div id="precos-catalogo" data-cascata></div>
 
         <h2 class="secao">Regras</h2>
         <div class="cartao lista-campos">

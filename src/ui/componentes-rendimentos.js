@@ -19,6 +19,11 @@ export function nomeDoMes({ ano, mes }) {
 /** @param {number} quantidade */
 const orcamentos = (quantidade) => `${quantidade} orçamento${quantidade === 1 ? '' : 's'}`;
 
+// Espaço comum depois do "R$" (o Intl põe um que não quebra): num cartão estreito,
+// um valor alto desce para a linha de baixo em vez de vazar do cartão.
+/** @param {number} valor */
+export const formatarSoma = (valor) => formatarMoeda(valor).replace(/\u00a0/, ' ');
+
 /**
  * @param {import('../domain/resumo.js').ResumoDoMes} resumo
  * @param {{ano: number, mes: number}} periodo
@@ -26,21 +31,18 @@ const orcamentos = (quantidade) => `${quantidade} orçamento${quantidade === 1 ?
  */
 export function renderizarResumo(resumo, periodo) {
   const taxa = resumo.taxaDeAprovacao === null ? '' : ` · ${resumo.taxaDeAprovacao}% aprovados`;
-  // Espaço comum depois do "R$" (o Intl põe um que não quebra): num cartão estreito,
-  // um valor alto desce para a linha de baixo em vez de vazar do cartão.
-  const valor = (soma) => formatarMoeda(soma.valor).replace(/ /, ' ');
-  const numero = (rotulo, soma, detalhe, classe = '') => `<div class="numero ${classe}">
-      <dt>${rotulo}</dt><dd>${escaparHtml(valor(soma))}</dd><small>${escaparHtml(detalhe)}</small></div>`;
+  const numero = (chave, rotulo, soma, detalhe) => `<div class="numero${chave === 'recebido' ? ' destaque' : ''}">
+      <dt>${rotulo}</dt><dd data-numero="${chave}">${escaparHtml(formatarSoma(soma.valor))}</dd><small>${escaparHtml(detalhe)}</small></div>`;
   return `<div class="mes-nav">
       <button type="button" data-mudar-mes="-1" aria-label="Mês anterior">‹</button>
       <h2 id="titulo-resumo" tabindex="-1">${escaparHtml(nomeDoMes(periodo))}</h2>
       <button type="button" data-mudar-mes="1" aria-label="Próximo mês">›</button>
     </div>
     <dl class="numeros">
-      ${numero('Orçado', resumo.orcado, orcamentos(resumo.orcado.quantidade) + taxa)}
-      ${numero('Aprovado', resumo.aprovado, orcamentos(resumo.aprovado.quantidade))}
-      ${numero('Recebido', resumo.recebido, orcamentos(resumo.recebido.quantidade), 'destaque')}
-      ${numero('A receber', resumo.aReceber, `${orcamentos(resumo.aReceber.quantidade)}, de todos os meses`)}
+      ${numero('orcado', 'Orçado', resumo.orcado, orcamentos(resumo.orcado.quantidade) + taxa)}
+      ${numero('aprovado', 'Aprovado', resumo.aprovado, orcamentos(resumo.aprovado.quantidade))}
+      ${numero('recebido', 'Recebido', resumo.recebido, orcamentos(resumo.recebido.quantidade))}
+      ${numero('aReceber', 'A receber', resumo.aReceber, `${orcamentos(resumo.aReceber.quantidade)}, de todos os meses`)}
     </dl>`;
 }
 

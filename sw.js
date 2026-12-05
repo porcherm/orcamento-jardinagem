@@ -96,6 +96,7 @@ const ARQUIVOS = [
   './src/ui/aba-precos.js',
   './src/ui/aba-rendimentos.js',
   './src/ui/aba-salvos.js',
+  './src/ui/animar-numero.js',
   './src/ui/area-de-transferencia.js',
   './src/ui/aviso.js',
   './src/ui/componentes-catalogo.js',
@@ -113,6 +114,8 @@ const ARQUIVOS = [
   './src/ui/navegacao.js',
   './src/ui/passo-plantas.js',
   './src/ui/tela.js',
+  './src/ui/total-do-rodape.js',
+  './src/ui/transicoes.js',
   './src/ui/visao-do-cliente.js',
 ];
 

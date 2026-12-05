@@ -37,11 +37,13 @@ import { criarAbaPrecos } from './ui/aba-precos.js';
 import { criarAbaConta } from './ui/aba-conta.js';
 import { criarPassoPlantas } from './ui/passo-plantas.js';
 import { copiarTexto } from './ui/area-de-transferencia.js';
+import { criarTotalDoRodape } from './ui/total-do-rodape.js';
 
 const tela = obterElementosDaTela();
 
 const armazenamento = criarArmazenamento(undefined, prefixoDaConta());
 const aviso = criarAviso(tela.aviso);
+const totalDoRodape = criarTotalDoRodape(tela.barraValor, () => abaRendimentos.aoMostrar());
 
 let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
@@ -51,6 +53,7 @@ let resultado = calcularOrcamento(pedido, config);
 const navegacao = criarNavegacaoDaTela(tela, {
   inicial: normalizarNavegacao(armazenamento.ler(CHAVES.NAVEGACAO, null)),
   aoMudar: (estado) => armazenamento.gravar(CHAVES.NAVEGACAO, estado),
+  aoTrocarDeAba: totalDoRodape.aoTrocarDeAba,
 });
 
 const abaPrecos = criarAbaPrecos(tela, {
@@ -172,7 +175,7 @@ function atualizarResultado() {
   tela.areaTotal.textContent = `${formatarNumero(resultado.areaTotal)} m²`;
   tela.total.textContent = formatarMoeda(resultado.total);
   tela.barraArea.textContent = `${formatarNumero(resultado.areaTotal)} m² · total`;
-  tela.barraValor.textContent = formatarMoeda(resultado.total);
+  totalDoRodape.mostrar(resultado.total);
   tela.avisoMinimo.style.display = resultado.valorMinimoAplicado ? 'inline-block' : 'none';
   tela.detalhamento.innerHTML = Componentes.renderizarDetalhamento(resultado);
   elementosEm(tela.partes, '[data-area-da-parte]').forEach((elemento) => {

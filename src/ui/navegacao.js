@@ -5,6 +5,7 @@
  */
 import * as Navegacao from '../app/navegacao.js';
 import { elementosEm as todos } from './tela.js';
+import { comTransicao, entrarEmCascata } from './transicoes.js';
 
 /**
  * @param {HTMLElement} elemento
@@ -79,11 +80,19 @@ function ligarMenuFlutuante(tela) {
   });
 }
 
+/** @param {Navegacao.Navegacao} estado */
+function conteudoVisivel(estado) {
+  return document.querySelector(
+    estado.aba === Navegacao.ABAS.ORCAMENTO ? `[data-passo="${estado.passo}"]` : `[data-aba-conteudo="${estado.aba}"]`,
+  );
+}
+
 /**
  * @param {import('./tela.js').Tela} tela
- * @param {{inicial: Navegacao.Navegacao, aoMudar: (navegacao: Navegacao.Navegacao) => void}} opcoes
+ * @param {{inicial: Navegacao.Navegacao, aoMudar: (navegacao: Navegacao.Navegacao) => void,
+ *   aoTrocarDeAba: (anterior: string, nova: string) => void}} opcoes
  */
-export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
+export function criarNavegacaoDaTela(tela, { inicial, aoMudar, aoTrocarDeAba }) {
   let estado = inicial;
 
   const desenhar = () => desenharNavegacao(tela, estado);
@@ -97,20 +106,34 @@ export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
     /** @type {HTMLElement|null} */ (document.querySelector(seletor))?.focus({ preventScroll: true });
   }
 
+  /** Desenha a tela em que o estado está agora (que pode já ser outra, se tocaram de novo). */
+  function mostrarTelaNova() {
+    desenhar();
+    window.scrollTo({ top: 0 });
+    focarTituloDaTela();
+    entrarEmCascata(conteudoVisivel(estado));
+  }
+
   /**
    * @param {Navegacao.Navegacao} novoEstado
    * @param {{peloVoltarDoAparelho?: boolean}} [opcoes]
    */
   function ir(novoEstado, { peloVoltarDoAparelho = false } = {}) {
-    const mudou = novoEstado.aba !== estado.aba || novoEstado.passo !== estado.passo;
+    const anterior = estado;
+    const trocouDeAba = novoEstado.aba !== anterior.aba;
     estado = novoEstado;
-    desenhar();
-    if (mudou) {
+    if (!trocouDeAba && novoEstado.passo === anterior.passo) {
+      desenhar();
+    } else {
       // Cada tela vira uma entrada do histórico: o "voltar" do Android/navegador volta uma tela
       // em vez de fechar o app no meio do orçamento.
       if (!peloVoltarDoAparelho) history.pushState({ ...history.state, navegacao: estado }, '');
-      window.scrollTo({ top: 0 });
-      focarTituloDaTela();
+      if (trocouDeAba) {
+        aoTrocarDeAba(anterior.aba, estado.aba);
+        comTransicao('aba', mostrarTelaNova);
+      } else {
+        mostrarTelaNova();
+      }
     }
     aoMudar(estado);
   }

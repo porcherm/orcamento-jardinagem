@@ -5,6 +5,7 @@
  * O que protege os dados na nuvem são as regras do servidor (firestore.rules), não esta tela.
  */
 import { carregarAutenticacao } from '../infra/firebase.js';
+import { comTransicao } from './transicoes.js';
 
 /** Partes do app que ficam inacessíveis (nem por Tab, nem por leitor de tela) enquanto o login aparece. */
 const PARTES_DO_APP = ['.topo', '#passos', '.conteudo', '.rodape'];
@@ -60,18 +61,29 @@ function aoMudarUsuario(usuario) {
   elemento('tela-login').dataset.estado = usuario ? 'dentro' : 'fora';
   elemento('conta-email').textContent = usuario?.email ? `Você entrou como ${usuario.email}.` : '';
   botaoEntrar().disabled = false;
-  mostrarLogin(!usuario);
-  if (usuario && acabouDePedirParaEntrar) {
-    window.scrollTo({ top: 0 });
-    elemento('titulo-tela').focus({ preventScroll: true });
-  }
+  // Só revela com o círculo quem acabou de tocar em "Entrar"; sessão salva abre direto.
+  if (usuario && acabouDePedirParaEntrar) comTransicao('revelar', abrirOApp);
+  else mostrarLogin(!usuario);
   acabouDePedirParaEntrar = false;
+}
+
+function abrirOApp() {
+  mostrarLogin(false);
+  window.scrollTo({ top: 0 });
+  elemento('titulo-tela').focus({ preventScroll: true });
+}
+
+/** O círculo que revela o app nasce no centro do botão "Entrar". */
+function guardarOrigemDoCirculo() {
+  const { left, top, width, height } = botaoEntrar().getBoundingClientRect();
+  document.documentElement.style.setProperty('--origem', `${left + width / 2}px ${top + height / 2}px`);
 }
 
 async function entrar() {
   if (!autenticacao) return;
   mostrarErro('');
   acabouDePedirParaEntrar = true;
+  guardarOrigemDoCirculo();
   try {
     await autenticacao.entrar();
   } catch (erro) {
