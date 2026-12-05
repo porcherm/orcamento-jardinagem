@@ -75,3 +75,36 @@ jobs:
       - name: Publicar
         id: publicacao
         uses: actions/deploy-pages@v4
+
+  publicar-firebase:
+    name: Publicar na Firebase
+    needs: verificar
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Permite ao GitHub se identificar para a Google, sem chave secreta guardada.
+      id-token: write
+    concurrency:
+      group: firebase
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Entrar na Google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/322546301185/locations/global/workloadIdentityPools/github/providers/orcamento
+          service_account: publicador@cristiano-jardinagens.iam.gserviceaccount.com
+
+      # O predeploy do firebase.json gera o _site/ antes de publicar.
+      - name: Publicar o site e as regras
+        run: >-
+          npx --yes firebase-tools@15 deploy
+          --only hosting,firestore:rules
+          --project cristiano-jardinagens
+          --non-interactive

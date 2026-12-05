@@ -1079,6 +1079,8 @@ describe('nada foge da tela, do celular pequeno ao monitor grande', () => {
     it(`${tamanho.width}×${tamanho.height}: todas as telas, com nome comprido e valores altos`, async () => {
       await contexto.close();
       pagina = await abrirApp(tamanho);
+      // Fonte larga: reproduz em qualquer sistema as medidas do Linux do GitHub, sem a fonte do Google.
+      await pagina.addStyleTag({ content: "* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
       await irParaAba('conta');
       await pagina.fill('#pix', 'maria.aparecida.dos.santos.oliveira@provedor-de-email.com.br');
       await irParaPasso(PASSO.TERRENO);

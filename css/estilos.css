@@ -451,7 +451,7 @@ textarea {
   font-size: 14px;
 }
 /* Telas estreitas: as 4 formas em 2 × 2, para "Retângulo" e "Triângulo" caberem inteiros */
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .shapes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -615,6 +615,7 @@ textarea {
 }
 .linha-campo {
   display: flex;
+  flex-wrap: wrap; /* fonte larga em tela estreita: o campo desce em vez de espremer o nome */
   align-items: center;
   gap: 12px;
   min-height: 64px;
@@ -625,6 +626,7 @@ textarea {
 }
 .linha-campo label {
   flex: 1;
+  min-width: min-content;
   margin: 0;
   font-size: 17px;
   color: var(--ink);
@@ -635,6 +637,7 @@ textarea {
 }
 .dinheiro {
   width: 130px;
+  margin-left: auto;
   flex: none;
   display: flex;
   align-items: center;
@@ -677,6 +680,12 @@ textarea {
   justify-content: space-between;
   align-items: baseline;
   gap: 4px 12px;
+}
+dd,
+.resumo-area b,
+.resumo-total .total {
+  min-width: 0;
+  overflow-wrap: anywhere; /* com a fonte reserva, mais larga, o valor quebra em vez de vazar */
 }
 .resumo-area span {
   color: var(--mut);
@@ -1074,6 +1083,7 @@ textarea {
 }
 .barra {
   display: flex;
+  flex-wrap: wrap; /* sem espaço ao lado do total, o botão desce para a linha de baixo */
   align-items: center;
   gap: 12px;
   padding: 10px var(--lado);
@@ -1091,6 +1101,7 @@ textarea {
 /* Em tela estreita o texto do botão quebra em duas linhas em vez de esconder o total */
 #proximo-passo {
   flex: 0 1 auto;
+  margin-left: auto;
   line-height: 1.15;
 }
 @media (max-width: 380px) {
