@@ -67,7 +67,7 @@
       </div>
     </section>
 
-    <!-- Topo: nome do negócio, título da tela e "voltar" entre os passos -->
+    <!-- Topo: "voltar", nome do passo (ou da aba) e o progresso do orçamento -->
     <header class="topo">
       <!-- No computador as abas viram um menu flutuante que abre por este botão -->
       <button
@@ -86,42 +86,30 @@
       <button type="button" class="voltar" id="voltar-passo" aria-label="Voltar ao passo anterior" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
-      <div>
-        <div class="marca">Cristiano Jardinagens</div>
-        <h1 id="titulo-tela" tabindex="-1">Novo orçamento</h1>
-      </div>
-    </header>
+      <h1 id="titulo-tela" tabindex="-1">Terreno</h1>
+      <span class="contagem-passo" id="contagem-passo">1 de 5</span>
 
-    <!-- Barra de passos do orçamento (cada passo é clicável) -->
-    <nav class="passos" id="passos" aria-label="Passos do orçamento">
-      <ol>
-        <li>
-          <button type="button" data-ir-passo="0">
-            <span>1</span><span class="nome-passo"><span>&nbsp;Terreno</span></span>
-          </button>
-        </li>
-        <li>
-          <button type="button" data-ir-passo="1">
-            <span>2</span><span class="nome-passo"><span>&nbsp;Serviço</span></span>
-          </button>
-        </li>
-        <li>
-          <button type="button" data-ir-passo="2">
-            <span>3</span><span class="nome-passo"><span>&nbsp;Plantas</span></span>
-          </button>
-        </li>
-        <li>
-          <button type="button" data-ir-passo="3">
-            <span>4</span><span class="nome-passo"><span>&nbsp;Extras</span></span>
-          </button>
-        </li>
-        <li>
-          <button type="button" data-ir-passo="4">
-            <span>5</span><span class="nome-passo"><span>&nbsp;Enviar</span></span>
-          </button>
-        </li>
-      </ol>
-    </nav>
+      <!-- Barra de progresso do orçamento (cada passo é clicável) -->
+      <nav class="passos" id="passos" aria-label="Passos do orçamento">
+        <ol>
+          <li>
+            <button type="button" data-ir-passo="0"><span class="so-leitor">1 Terreno</span></button>
+          </li>
+          <li>
+            <button type="button" data-ir-passo="1"><span class="so-leitor">2 Serviço</span></button>
+          </li>
+          <li>
+            <button type="button" data-ir-passo="2"><span class="so-leitor">3 Plantas</span></button>
+          </li>
+          <li>
+            <button type="button" data-ir-passo="3"><span class="so-leitor">4 Extras</span></button>
+          </li>
+          <li>
+            <button type="button" data-ir-passo="4"><span class="so-leitor">5 Enviar</span></button>
+          </li>
+        </ol>
+      </nav>
+    </header>
 
     <main class="conteudo">
       <!-- ===== Aba Orçamento: 4 passos, um por vez ===== -->

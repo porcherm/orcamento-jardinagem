@@ -115,20 +115,24 @@ h2[tabindex]:focus:not(:focus-visible) {
 .topo {
   background: var(--deep);
   color: #fff;
-  padding: max(16px, env(safe-area-inset-top)) var(--lado) 16px;
+  padding: max(8px, env(safe-area-inset-top)) var(--lado) 8px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-}
-.marca {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #cfe3c8;
+  column-gap: 10px;
 }
 .topo h1 {
-  font-size: 28px;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  align-content: center;
+  font-size: 24px;
+}
+.contagem-passo {
+  font-size: 14px;
+  font-weight: 600;
+  color: #cfe3c8;
+  white-space: nowrap;
 }
 .voltar {
   width: 44px;
@@ -152,70 +156,40 @@ h2[tabindex]:focus:not(:focus-visible) {
   stroke-width: 2.4;
 }
 
-/* ---------- Barra de passos ("breadcrumb arrows") ----------
-   Os 5 passos são setas encaixadas umas nas outras. Feitos: verde-escuro; atual: verde-limão,
-   que "enche" a seta da esquerda para a direita quando o passo muda; os que faltam: claros.
-   A forma de seta fica num ::before, para o contorno de foco do botão não ser cortado. */
+/* ---------- Barra de progresso dos passos ----------
+   5 barrinhas na segunda linha do topo. Feitos: brancos; atual: verde-limão, que "enche" a
+   barrinha da esquerda para a direita; os que faltam: apagados. O botão é bem mais alto que
+   a barrinha (desenhada no ::before), para dar para tocar com o dedo. */
 .passos {
-  padding: 12px var(--lado) 0;
+  flex-basis: 100%;
 }
 .passos ol {
-  --ponta: 12px;
-  --mola: cubic-bezier(0.34, 1.3, 0.5, 1);
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 3px;
-  border-radius: 12px;
-  overflow: hidden;
+  gap: 4px;
 }
 .passos li {
-  flex: 1 1 0;
+  flex: 1;
   display: flex;
 }
 .passos button {
-  --forma: polygon(
-    0 0,
-    calc(100% - var(--ponta)) 0,
-    100% 50%,
-    calc(100% - var(--ponta)) 100%,
-    0 100%,
-    var(--ponta) 50%
-  );
   position: relative;
-  isolation: isolate;
   flex: 1;
-  min-height: 42px;
-  padding: 0 calc(var(--ponta) - 2px) 0 calc(var(--ponta) + 2px);
+  height: 32px;
+  padding: 0;
   border: 0;
   background: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--mut);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.3s ease;
-}
-.passos li:first-child button {
-  --forma: polygon(0 0, calc(100% - var(--ponta)) 0, 100% 50%, calc(100% - var(--ponta)) 100%, 0 100%);
-  padding-left: 8px;
-}
-.passos li:last-child button {
-  --forma: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--ponta) 50%);
-  padding-right: 8px;
 }
 .passos button::before {
   content: '';
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  clip-path: var(--forma);
-  background-color: var(--line);
+  inset: 13px 0;
+  border-radius: 99px;
+  background-color: rgba(255, 255, 255, 0.22);
   background-image: linear-gradient(var(--broto), var(--broto));
   background-repeat: no-repeat;
   background-size: 0% 100%;
@@ -223,60 +197,17 @@ h2[tabindex]:focus:not(:focus-visible) {
     background-color 0.35s ease,
     background-size 0.2s ease-in;
 }
-.passos button:focus-visible {
-  outline-offset: -3px;
-}
-.passos button:active::before {
-  filter: brightness(0.94);
-}
-.passos .feito {
-  color: var(--sobre-grass);
+.passos button:hover::before {
+  inset-block: 11px;
 }
 .passos .feito::before {
-  background-color: var(--grass);
+  background-color: #fff;
 }
-.passos [aria-current] {
-  color: var(--sobre-broto);
-}
-/* A seta do passo atual se enche de verde-limão e dá um empurrãozinho para a frente */
 .passos [aria-current]::before {
   background-size: 100% 100%;
   transition:
     background-color 0.35s ease,
     background-size 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  animation: seta-empurra 0.5s var(--mola);
-}
-@keyframes seta-empurra {
-  0% {
-    transform: translateX(-4px);
-  }
-  100% {
-    transform: none;
-  }
-}
-/* Celular: não cabem 5 nomes, então só o passo atual mostra o nome (que se abre a partir
-   do número); os outros ficam só com o número, que já basta para tocar e voltar. */
-@media (max-width: 560px) {
-  .passos li {
-    flex: 1 1 auto;
-  }
-  .nome-passo {
-    display: inline-grid;
-    grid-template-columns: 0fr;
-    transition: grid-template-columns 0.25s ease-in;
-  }
-  .nome-passo > span {
-    overflow: hidden;
-  }
-  .passos [aria-current] .nome-passo {
-    grid-template-columns: 1fr;
-    transition: grid-template-columns 0.45s var(--mola);
-  }
-}
-@media (max-width: 380px) {
-  .passos button {
-    font-size: 12px;
-  }
 }
 
 /* ---------- Conteúdo ---------- */
@@ -1389,6 +1320,7 @@ body.modo-cliente {
 }
 @media (min-width: 641px) {
   .topo {
+    padding-top: max(18px, env(safe-area-inset-top));
     padding-left: max(88px, var(--lado));
   }
   /* O botão também é um "rótulo que se expande": ao passar o mouse (ou focar pelo teclado)

@@ -69,6 +69,7 @@ export function obterElementosDaTela() {
     precosCatalogo: elemento('precos-catalogo'),
     detalhesMensagem: /** @type {HTMLDetailsElement} */ (buscarPorId('detalhes-mensagem')),
     tituloTela: elemento('titulo-tela'),
+    contagemPasso: elemento('contagem-passo'),
     passos: elemento('passos'),
     abas: elemento('menu-abas'),
     abrirMenu: elemento('abrir-menu'),

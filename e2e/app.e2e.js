@@ -233,20 +233,13 @@ describe('navegação em passos e abas', () => {
     assert.equal(await passoVisivel(), '3');
   });
 
-  it('no celular as setas dos passos cabem e só o passo atual mostra o nome', async () => {
+  it('o topo mostra o nome do passo, a contagem e uma barra de progresso que cabe na tela', async () => {
     await pagina.setViewportSize({ width: 320, height: 640 });
     await irParaPasso(PASSO.PLANTAS);
-    await pagina.waitForFunction(() => document.getAnimations().length === 0);
-    const passos = await pagina.locator('#passos button').evaluateAll((botoes) =>
-      botoes.map((botao) => {
-        const nome = /** @type {HTMLElement} */ (botao.querySelector('.nome-passo > span'));
-        const inteiro = nome.clientWidth > 0 && nome.scrollWidth <= nome.clientWidth;
-        return botao.hasAttribute('aria-current') ? inteiro : nome.clientWidth === 0;
-      }),
-    );
-    assert.deepEqual(passos, [true, true, true, true, true]);
+    assert.equal(await texto('#titulo-tela'), 'Plantas');
+    assert.equal(await texto('#contagem-passo'), '3 de 5');
     const barra = pagina.locator('#passos ol');
-    assert.ok(await barra.evaluate((ol) => ol.scrollWidth <= ol.clientWidth), 'nenhuma seta sai da barra');
+    assert.ok(await barra.evaluate((ol) => ol.scrollWidth <= ol.clientWidth), 'nenhum passo sai da barra');
   });
 
   it('"Corrigir medidas" no resumo volta ao terreno', async () => {
@@ -574,7 +567,7 @@ describe('voltar do celular (botão/gesto de voltar)', () => {
     await irParaAba('salvos');
     await pagina.goBack();
     await esperarTransicao();
-    assert.equal(await texto('#titulo-tela'), 'Novo orçamento');
+    assert.equal(await texto('#titulo-tela'), 'Extras');
     assert.equal(await passoVisivel(), String(PASSO.EXTRAS));
   });
 });
@@ -1082,7 +1075,7 @@ describe('nada foge da tela, do celular pequeno ao monitor grande', () => {
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
         getComputedStyle(el).display === 'inline' ||
         ['auto', 'scroll'].includes(getComputedStyle(el).overflowX) ||
-        (recortaDeLado(el) && el.matches('.rotulo > span, .nome-passo > span, .so-leitor, #menu-abas'));
+        (recortaDeLado(el) && el.matches('.rotulo > span, .so-leitor, #menu-abas'));
       const maisLargoQueACaixa = (el) =>
         !podeSerMaisLargo(el) && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
 
