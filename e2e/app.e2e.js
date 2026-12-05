@@ -96,6 +96,9 @@ async function irParaPasso(passo) {
 }
 
 async function irParaAba(aba) {
+  // No computador as abas ficam no menu flutuante: abre o menu antes, como a pessoa faria.
+  const menu = pagina.locator('#abrir-menu');
+  if ((await menu.isVisible()) && (await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
   await pagina.click(`.abas [data-aba="${aba}"]`);
 }
 
@@ -169,6 +172,22 @@ describe('navegação em passos e abas', () => {
 
     await pagina.click('#voltar-passo');
     assert.equal(await passoVisivel(), '3');
+  });
+
+  it('no celular as setas dos passos cabem e só o passo atual mostra o nome', async () => {
+    await pagina.setViewportSize({ width: 320, height: 640 });
+    await irParaPasso(PASSO.PLANTAS);
+    await pagina.waitForFunction(() => document.getAnimations().length === 0);
+    const passos = await pagina.locator('#passos button').evaluateAll((botoes) =>
+      botoes.map((botao) => {
+        const nome = /** @type {HTMLElement} */ (botao.querySelector('.nome-passo > span'));
+        const inteiro = nome.clientWidth > 0 && nome.scrollWidth <= nome.clientWidth;
+        return botao.hasAttribute('aria-current') ? inteiro : nome.clientWidth === 0;
+      }),
+    );
+    assert.deepEqual(passos, [true, true, true, true, true]);
+    const barra = pagina.locator('#passos ol');
+    assert.ok(await barra.evaluate((ol) => ol.scrollWidth <= ol.clientWidth), 'nenhuma seta sai da barra');
   });
 
   it('"Corrigir medidas" no resumo volta ao terreno', async () => {
@@ -649,6 +668,32 @@ describe('aba Rendimentos', () => {
       assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     }
   });
+
+  it('no computador as abas ficam num menu flutuante que abre pelo botão do canto', async () => {
+    const menu = pagina.locator('#abrir-menu');
+    const abas = pagina.locator('#menu-abas');
+    assert.equal(await abas.isVisible(), false, 'menu começa fechado');
+
+    await menu.click();
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+    assert.ok(await abas.isVisible());
+    await pagina.click('.abas [data-aba="salvos"]');
+    assert.equal(await texto('#titulo-tela'), 'Orçamentos salvos');
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false', 'escolher uma aba fecha o menu');
+
+    await menu.click();
+    await pagina.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false', 'Esc fecha o menu');
+    await pagina.waitForFunction(() => getComputedStyle(document.getElementById('menu-abas')).visibility === 'hidden');
+
+    await menu.click();
+    await pagina.mouse.click(900, 500);
+    assert.equal(await menu.getAttribute('aria-expanded'), 'false', 'clicar fora fecha o menu');
+
+    await pagina.setViewportSize(CELULAR);
+    assert.equal(await menu.isVisible(), false, 'no celular o botão some');
+    assert.ok(await abas.isVisible(), 'no celular as abas voltam para a barra de baixo');
+  });
 });
 
 describe('link para o cliente aprovar', () => {
@@ -878,4 +923,115 @@ describe('celular', () => {
     assert.ok(rodape && rodape.y + rodape.height <= CELULAR.height + 1, 'rodapé dentro da tela');
     assert.ok(await pagina.locator('#proximo-passo').isVisible());
   });
+});
+
+describe('nada foge da tela, do celular pequeno ao monitor grande', () => {
+  /**
+   * Procura o que está "fugindo": rolagem para o lado, elemento saindo da tela e texto mais
+   * largo que a própria caixa (botão com o nome cortado, valor vazando do cartão...).
+   * Recortes de propósito (nomes que se recolhem nas abas e nos passos) ficam de fora.
+   */
+  const procurarCoisasFugindo = () =>
+    pagina.evaluate(() => {
+      const largura = window.innerWidth;
+      const descrever = (el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 25)}"`;
+      const visivel = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+      const recortaDeLado = (el) => getComputedStyle(el).overflowX !== 'visible';
+      const dentroDeRecorte = (el) => {
+        for (let pai = el.parentElement; pai && pai !== document.body; pai = pai.parentElement) {
+          if (recortaDeLado(pai)) return true;
+        }
+        return false;
+      };
+      const saiDaTela = (el) => {
+        const caixa = el.getBoundingClientRect();
+        return !dentroDeRecorte(el) && (caixa.right > largura + 1 || caixa.left < -1);
+      };
+      // Campos rolam o próprio texto; .filtros rola de lado de propósito; os nomes das abas e
+      // dos passos se recolhem de propósito.
+      const podeSerMaisLargo = (el) =>
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
+        getComputedStyle(el).display === 'inline' ||
+        ['auto', 'scroll'].includes(getComputedStyle(el).overflowX) ||
+        (recortaDeLado(el) && el.matches('.rotulo > span, .nome-passo > span, .so-leitor, #menu-abas'));
+      const maisLargoQueACaixa = (el) =>
+        !podeSerMaisLargo(el) && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
+
+      const elementos = [...document.querySelectorAll('body *')].filter(
+        (el) => el instanceof HTMLElement && visivel(el) && el.getBoundingClientRect().width > 0,
+      );
+      return [
+        ...(document.documentElement.scrollWidth > largura ? ['a página rola para o lado'] : []),
+        ...elementos.filter(saiDaTela).map((el) => `${descrever(el)} sai da tela`),
+        ...elementos.filter(maisLargoQueACaixa).map((el) => `${descrever(el)} é mais largo que a caixa`),
+      ];
+    });
+
+  /** Rola até o fim e confere que o fim do conteúdo não fica escondido atrás do rodapé fixo. */
+  const fimEscondidoNoRodape = () =>
+    pagina.evaluate(async () => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise((pronto) => window.requestAnimationFrame(() => window.requestAnimationFrame(pronto)));
+      const topoDoRodape = /** @type {HTMLElement} */ (document.querySelector('.rodape')).getBoundingClientRect().top;
+      const fundo = Math.max(
+        ...[...document.querySelectorAll('.conteudo *')]
+          .filter((el) => el instanceof HTMLElement && el.checkVisibility())
+          .map((el) => el.getBoundingClientRect().bottom),
+      );
+      window.scrollTo(0, 0);
+      return fundo > topoDoRodape + 1;
+    });
+
+  const esperarAnimacoes = () =>
+    pagina.waitForFunction(() => document.getAnimations().every((animacao) => animacao.playState !== 'running'));
+
+  for (const tamanho of [
+    { width: 320, height: 568 },
+    { width: 360, height: 640 },
+    { width: 414, height: 896 },
+    { width: 640, height: 900 },
+    { width: 641, height: 900 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 600 },
+    { width: 1440, height: 900 },
+  ]) {
+    it(`${tamanho.width}×${tamanho.height}: todas as telas, com nome comprido e valores altos`, async () => {
+      await contexto.close();
+      pagina = await abrirApp(tamanho);
+      await irParaAba('conta');
+      await pagina.fill('#pix', 'maria.aparecida.dos.santos.oliveira@provedor-de-email.com.br');
+      await irParaPasso(PASSO.TERRENO);
+      await pagina.fill('#medida-0-0', '1500');
+      await pagina.fill('#medida-0-1', '900');
+      await irParaPasso(PASSO.ENVIAR);
+      await pagina.fill('#cliente', 'Maria Aparecida dos Santos Oliveira Junqueira Filha');
+      await pagina.click('#salvar');
+
+      for (const passo of Object.values(PASSO)) {
+        await irParaPasso(passo);
+        await esperarAnimacoes();
+        assert.deepEqual(await procurarCoisasFugindo(), [], `passo ${passo}`);
+        assert.equal(await fimEscondidoNoRodape(), false, `passo ${passo}: fim atrás do rodapé`);
+      }
+      for (const aba of ['salvos', 'rendimentos', 'precos', 'conta']) {
+        await irParaAba(aba);
+        await esperarAnimacoes();
+        assert.deepEqual(await procurarCoisasFugindo(), [], `aba ${aba}`);
+        assert.equal(await fimEscondidoNoRodape(), false, `aba ${aba}: fim atrás do rodapé`);
+      }
+
+      const menu = pagina.locator('#abrir-menu');
+      if (await menu.isVisible()) {
+        await menu.click();
+        await esperarAnimacoes();
+        const caixas = await pagina.evaluate(() => {
+          const caixa = (seletor) =>
+            /** @type {HTMLElement} */ (document.querySelector(seletor)).getBoundingClientRect();
+          return { menu: caixa('#menu-abas'), botao: caixa('#abrir-menu'), titulo: caixa('#titulo-tela') };
+        });
+        assert.ok(caixas.menu.bottom <= tamanho.height, 'o menu aberto cabe na altura da tela');
+        assert.ok(caixas.botao.right <= caixas.titulo.left, 'o botão do menu não cobre o título');
+      }
+    });
+  }
 });

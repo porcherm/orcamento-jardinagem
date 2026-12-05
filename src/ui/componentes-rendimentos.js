@@ -26,8 +26,11 @@ const orcamentos = (quantidade) => `${quantidade} orçamento${quantidade === 1 ?
  */
 export function renderizarResumo(resumo, periodo) {
   const taxa = resumo.taxaDeAprovacao === null ? '' : ` · ${resumo.taxaDeAprovacao}% aprovados`;
+  // Espaço comum depois do "R$" (o Intl põe um que não quebra): num cartão estreito,
+  // um valor alto desce para a linha de baixo em vez de vazar do cartão.
+  const valor = (soma) => formatarMoeda(soma.valor).replace(/ /, ' ');
   const numero = (rotulo, soma, detalhe, classe = '') => `<div class="numero ${classe}">
-      <dt>${rotulo}</dt><dd>${escaparHtml(formatarMoeda(soma.valor))}</dd><small>${escaparHtml(detalhe)}</small></div>`;
+      <dt>${rotulo}</dt><dd>${escaparHtml(valor(soma))}</dd><small>${escaparHtml(detalhe)}</small></div>`;
   return `<div class="mes-nav">
       <button type="button" data-mudar-mes="-1" aria-label="Mês anterior">‹</button>
       <h2 id="titulo-resumo" tabindex="-1">${escaparHtml(nomeDoMes(periodo))}</h2>

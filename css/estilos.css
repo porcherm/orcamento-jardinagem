@@ -147,53 +147,131 @@ h2[tabindex]:focus:not(:focus-visible) {
   stroke-width: 2.4;
 }
 
-/* ---------- Barra de passos ---------- */
+/* ---------- Barra de passos ("breadcrumb arrows") ----------
+   Os 5 passos são setas encaixadas umas nas outras. Feitos: verde-escuro; atual: verde-limão,
+   que "enche" a seta da esquerda para a direita quando o passo muda; os que faltam: claros.
+   A forma de seta fica num ::before, para o contorno de foco do botão não ser cortado. */
 .passos {
   padding: 12px var(--lado) 0;
 }
 .passos ol {
+  --ponta: 12px;
+  --mola: cubic-bezier(0.34, 1.3, 0.5, 1);
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  gap: 3px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.passos li {
+  flex: 1 1 0;
+  display: flex;
 }
 .passos button {
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
+  --forma: polygon(
+    0 0,
+    calc(100% - var(--ponta)) 0,
+    100% 50%,
+    calc(100% - var(--ponta)) 100%,
+    0 100%,
+    var(--ponta) 50%
+  );
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 42px;
+  padding: 0 calc(var(--ponta) - 2px) 0 calc(var(--ponta) + 2px);
   border: 0;
   background: none;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
   font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
   color: var(--mut);
   cursor: pointer;
-  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.3s ease;
 }
-.trilho {
-  display: block;
-  width: 100%;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--line);
+.passos li:first-child button {
+  --forma: polygon(0 0, calc(100% - var(--ponta)) 0, 100% 50%, calc(100% - var(--ponta)) 100%, 0 100%);
+  padding-left: 8px;
 }
-.passos .feito,
+.passos li:last-child button {
+  --forma: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--ponta) 50%);
+  padding-right: 8px;
+}
+.passos button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--forma);
+  background-color: var(--line);
+  background-image: linear-gradient(var(--broto), var(--broto));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  transition:
+    background-color 0.35s ease,
+    background-size 0.2s ease-in;
+}
+.passos button:focus-visible {
+  outline-offset: -3px;
+}
+.passos button:active::before {
+  filter: brightness(0.94);
+}
+.passos .feito {
+  color: var(--sobre-grass);
+}
+.passos .feito::before {
+  background-color: var(--grass);
+}
 .passos [aria-current] {
-  color: var(--grass);
+  color: var(--sobre-broto);
 }
-.passos [aria-current] {
-  font-weight: 600;
-  color: var(--ink);
+/* A seta do passo atual se enche de verde-limão e dá um empurrãozinho para a frente */
+.passos [aria-current]::before {
+  background-size: 100% 100%;
+  transition:
+    background-color 0.35s ease,
+    background-size 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: seta-empurra 0.5s var(--mola);
 }
-.passos .feito .trilho {
-  background: var(--grass);
+@keyframes seta-empurra {
+  0% {
+    transform: translateX(-4px);
+  }
+  100% {
+    transform: none;
+  }
 }
-.passos [aria-current] .trilho {
-  background: var(--broto);
+/* Celular: não cabem 5 nomes, então só o passo atual mostra o nome (que se abre a partir
+   do número); os outros ficam só com o número, que já basta para tocar e voltar. */
+@media (max-width: 560px) {
+  .passos li {
+    flex: 1 1 auto;
+  }
+  .nome-passo {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    transition: grid-template-columns 0.25s ease-in;
+  }
+  .nome-passo > span {
+    overflow: hidden;
+  }
+  .passos [aria-current] .nome-passo {
+    grid-template-columns: 1fr;
+    transition: grid-template-columns 0.45s var(--mola);
+  }
+}
+@media (max-width: 380px) {
+  .passos button {
+    font-size: 12px;
+  }
 }
 
 /* ---------- Conteúdo ---------- */
@@ -371,6 +449,12 @@ textarea {
   cursor: pointer;
   font-weight: 600;
   font-size: 14px;
+}
+/* Telas estreitas: as 4 formas em 2 × 2, para "Retângulo" e "Triângulo" caberem inteiros */
+@media (max-width: 400px) {
+  .shapes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .shapes button[aria-pressed='true'] {
   background: var(--grass);
@@ -561,6 +645,9 @@ textarea {
   background: var(--campo);
   color: var(--mut);
 }
+.dinheiro > span {
+  flex: none; /* o "R$" nunca é espremido pelo campo */
+}
 .dinheiro input {
   border: 0;
   background: transparent;
@@ -581,16 +668,21 @@ textarea {
   gap: 8px;
 }
 .resumo-area,
+/* O total diminui junto com o cartão; valores enormes descem para a linha de baixo
+   (e, no limite, quebram depois do "R$") em vez de empurrar a tela para o lado. */
 .resumo-total {
+  container-type: inline-size;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 12px;
+  gap: 4px 12px;
 }
 .resumo-area span {
   color: var(--mut);
 }
 .resumo-total span:first-child {
+  flex: none;
   font-weight: 600;
   font-size: 18px;
 }
@@ -600,7 +692,11 @@ textarea {
   font-size: 44px;
   line-height: 1;
   color: var(--grass);
-  white-space: nowrap;
+  margin-left: auto;
+  text-align: right;
+}
+.resumo-total .total {
+  font-size: clamp(28px, 12cqi, 44px);
 }
 .detalhes {
   width: 100%;
@@ -859,6 +955,7 @@ textarea {
   margin: 0;
 }
 .numero {
+  container-type: inline-size;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--bg);
@@ -871,10 +968,11 @@ textarea {
 .numero dd {
   margin: 0;
   font-family: 'Barlow Condensed', sans-serif;
-  font-size: 24px;
+  /* O valor diminui junto com o cartão; se ainda assim não couber, quebra depois do "R$" */
+  font-size: clamp(15px, 14cqi, 24px);
+  line-height: 1.1;
   font-weight: 700;
   color: var(--grass);
-  white-space: nowrap;
 }
 .numero small {
   font-size: 12px;
@@ -983,9 +1081,26 @@ textarea {
   border-top: 1px solid var(--line);
 }
 .barra-valores {
-  flex: 1;
+  flex: 1 0 auto; /* o total nunca é cortado: quem cede espaço é o botão */
   display: flex;
   flex-direction: column;
+}
+#barra-valor {
+  white-space: nowrap;
+}
+/* Em tela estreita o texto do botão quebra em duas linhas em vez de esconder o total */
+#proximo-passo {
+  flex: 0 1 auto;
+  line-height: 1.15;
+}
+@media (max-width: 380px) {
+  #proximo-passo {
+    padding-inline: 14px;
+    font-size: 16px;
+  }
+  #barra-valor {
+    font-size: 23px;
+  }
 }
 #barra-area {
   font-size: 13px;
@@ -1202,6 +1317,246 @@ body.modo-cliente {
     transition:
       opacity 0.25s ease 0.1s,
       transform 0.45s var(--mola) 0.05s;
+  }
+}
+/* Computador: as abas viram um menu que se expande a partir do botão de três linhas do
+   canto superior esquerdo: o próprio botão "cresce" até virar o menu, e o nome de cada aba
+   se abre em seguida, como no celular. O menu se sobrepõe ao conteúdo. */
+.menu-botao {
+  display: none;
+}
+@media (min-width: 641px) {
+  .topo {
+    padding-left: max(88px, var(--lado));
+  }
+  /* O botão também é um "rótulo que se expande": ao passar o mouse (ou focar pelo teclado)
+     a pílula cresce para a direita e mostra "Menu". Ao abrir, o nome se recolhe, o botão
+     volta a ser um quadrado verde com X e o menu se expande a partir dele. */
+  .menu-botao {
+    --mola: cubic-bezier(0.34, 1.4, 0.5, 1);
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 20px;
+    z-index: 21;
+    height: 52px;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .menu-bolha {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    border-radius: inherit;
+    background: var(--card);
+    font-size: 16px;
+    font-weight: 600;
+    box-shadow:
+      0 10px 24px rgba(0, 0, 0, 0.18),
+      0 2px 6px rgba(0, 0, 0, 0.1);
+    transition:
+      background-color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+  .menu-botao:hover .menu-bolha {
+    box-shadow:
+      0 16px 32px rgba(0, 0, 0, 0.22),
+      0 3px 8px rgba(0, 0, 0, 0.12);
+  }
+  .menu-botao:focus-visible {
+    outline-color: var(--broto);
+  }
+  .menu-linhas {
+    width: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .menu-linhas span {
+    width: 22px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.45s var(--mola),
+      opacity 0.2s ease,
+      width 0.3s ease;
+  }
+  .menu-linhas span:nth-child(2) {
+    width: 16px;
+  }
+  .menu-botao:hover .menu-linhas span:nth-child(2) {
+    width: 22px;
+  }
+  .menu-botao .rotulo {
+    display: grid;
+    grid-template-columns: 0fr;
+    margin-left: 0;
+    transition:
+      grid-template-columns 0.25s ease-in,
+      margin-left 0.25s ease-in;
+  }
+  .menu-botao .rotulo > span {
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition:
+      opacity 0.12s ease,
+      transform 0.2s ease-in;
+  }
+  .menu-botao:is(:hover, :focus-visible) .rotulo {
+    grid-template-columns: 1fr;
+    margin-left: 10px;
+    transition:
+      grid-template-columns 0.45s var(--mola),
+      margin-left 0.45s var(--mola);
+  }
+  .menu-botao:is(:hover, :focus-visible) .rotulo > span {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.25s ease 0.1s,
+      transform 0.45s var(--mola) 0.05s;
+  }
+  /* Aberto: o nome se recolhe, fica verde e as três linhas viram um X */
+  .menu-aberto .menu-botao .rotulo {
+    grid-template-columns: 0fr;
+    margin-left: 0;
+  }
+  .menu-aberto .menu-botao .rotulo > span {
+    opacity: 0;
+  }
+  .menu-aberto .menu-bolha {
+    box-shadow: none;
+    background: var(--broto);
+    color: var(--sobre-broto);
+  }
+  .menu-aberto .menu-linhas span:nth-child(1) {
+    transform: translateY(7.5px) rotate(45deg);
+  }
+  .menu-aberto .menu-linhas span:nth-child(2) {
+    width: 22px;
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  .menu-aberto .menu-linhas span:nth-child(3) {
+    transform: translateY(-7.5px) rotate(-45deg);
+  }
+
+  /* Fechado, o menu é um quadradinho do tamanho do botão, escondido atrás dele. Ao abrir,
+     cresce para a direita e para baixo (com um leve quique) e revela as abas, que têm
+     largura fixa e por isso não se espremem enquanto ele cresce. */
+  .abas {
+    --mola: cubic-bezier(0.34, 1.3, 0.5, 1);
+    --altura-aberto: calc(72px + 5 * 48px + 4 * 4px + 10px + 2px);
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 20px;
+    z-index: 20;
+    width: 52px;
+    height: 52px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 72px 10px 10px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.22),
+      0 6px 16px rgba(0, 0, 0, 0.1);
+    visibility: hidden;
+    transition:
+      width 0.3s ease-in 0.1s,
+      height 0.3s ease-in 0.1s,
+      border-radius 0.3s ease-in 0.1s,
+      visibility 0s linear 0.4s;
+  }
+  .menu-aberto .abas {
+    width: 240px;
+    height: var(--altura-aberto);
+    border-radius: 24px;
+    visibility: visible;
+    transition:
+      width 0.45s var(--mola),
+      height 0.55s var(--mola) 0.04s,
+      border-radius 0.45s ease,
+      visibility 0s;
+  }
+  .abas button {
+    flex: none;
+    width: 218px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+    opacity: 0;
+    transition:
+      opacity 0.12s ease,
+      background-color 0.2s ease;
+  }
+  .menu-aberto .abas button {
+    opacity: 1;
+    transition:
+      opacity 0.2s ease var(--atraso),
+      background-color 0.2s ease;
+  }
+  /* O nome de cada aba se abre a partir do ícone, uma aba depois da outra */
+  .abas .rotulo {
+    display: grid;
+    grid-template-columns: 0fr;
+    transition: grid-template-columns 0.15s ease-in;
+  }
+  .abas .rotulo > span {
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+  }
+  .menu-aberto .abas .rotulo {
+    grid-template-columns: 1fr;
+    transition: grid-template-columns 0.45s var(--mola) calc(var(--atraso) + 0.06s);
+  }
+  .menu-aberto .abas .rotulo > span {
+    opacity: 1;
+    transition: opacity 0.3s ease calc(var(--atraso) + 0.08s);
+  }
+  .abas button:nth-child(1) {
+    --atraso: 0.1s;
+  }
+  .abas button:nth-child(2) {
+    --atraso: 0.15s;
+  }
+  .abas button:nth-child(3) {
+    --atraso: 0.2s;
+  }
+  .abas button:nth-child(4) {
+    --atraso: 0.25s;
+  }
+  .abas button:nth-child(5) {
+    --atraso: 0.3s;
+  }
+  .abas button:hover {
+    background-color: var(--campo);
+  }
+  .abas [aria-current],
+  .abas [aria-current]:hover {
+    background-color: var(--grass-claro);
+    box-shadow: none;
+    font-weight: 600;
   }
 }
 @keyframes aba-pulo {

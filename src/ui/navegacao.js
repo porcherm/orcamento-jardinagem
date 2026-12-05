@@ -43,6 +43,42 @@ function desenharNavegacao(tela, estado) {
     marcarAtual(botao, botao.dataset.aba === estado.aba, 'page');
   });
 }
+
+/**
+ * No computador as abas ficam num menu flutuante, aberto pelo botão de três linhas do topo.
+ * Fecha ao escolher uma aba, ao clicar fora ou com Esc. No celular o botão nem aparece
+ * (as abas ficam na barra de baixo), então nada disto entra em jogo.
+ * @param {import('./tela.js').Tela} tela
+ */
+function ligarMenuFlutuante(tela) {
+  const botao = tela.abrirMenu;
+  const estaAberto = () => botao.getAttribute('aria-expanded') === 'true';
+
+  /** @param {boolean} aberto */
+  function mostrar(aberto) {
+    botao.setAttribute('aria-expanded', String(aberto));
+    document.body.classList.toggle('menu-aberto', aberto);
+  }
+
+  botao.addEventListener('click', () => {
+    const abrir = !estaAberto();
+    mostrar(abrir);
+    if (abrir) tela.abas.querySelector('button')?.focus({ preventScroll: true });
+  });
+  tela.abas.addEventListener('click', (evento) => {
+    if (/** @type {HTMLElement} */ (evento.target).closest('[data-aba]')) mostrar(false);
+  });
+  document.addEventListener('click', (evento) => {
+    const alvo = /** @type {Node} */ (evento.target);
+    if (estaAberto() && !botao.contains(alvo) && !tela.abas.contains(alvo)) mostrar(false);
+  });
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Escape' || !estaAberto()) return;
+    mostrar(false);
+    botao.focus();
+  });
+}
+
 /**
  * @param {import('./tela.js').Tela} tela
  * @param {{inicial: Navegacao.Navegacao, aoMudar: (navegacao: Navegacao.Navegacao) => void}} opcoes
@@ -92,6 +128,7 @@ export function criarNavegacaoDaTela(tela, { inicial, aoMudar }) {
     const botaoDeAba = /** @type {HTMLElement|null} */ (alvo.closest('[data-aba]'));
     if (botaoDeAba) ir(Navegacao.trocarAba(estado, botaoDeAba.dataset.aba ?? ''));
   });
+  ligarMenuFlutuante(tela);
   tela.voltarPasso.addEventListener('click', () => ir(Navegacao.voltar(estado)));
   tela.proximoPasso.addEventListener('click', () => ir(Navegacao.avancar(estado)));
 
