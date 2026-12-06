@@ -552,6 +552,99 @@ textarea {
   gap: 8px;
   margin-bottom: 12px;
 }
+.rota-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.rota-cabeca small {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+}
+.rota-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rota-campos[hidden] {
+  display: none;
+}
+/* Interruptor com ícone dentro da bolinha (✕ desligado, ✓ ligado) */
+.interruptor {
+  flex: none;
+  position: relative;
+  width: 56px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--borda-campo);
+  border-radius: 16px;
+  background: var(--campo);
+  cursor: pointer;
+  transition:
+    background-color 200ms,
+    border-color 200ms;
+}
+.interruptor .bolinha {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mut);
+  color: var(--campo);
+  transform: translateY(-50%);
+  transition:
+    left 200ms,
+    width 200ms,
+    height 200ms,
+    background-color 200ms;
+}
+.interruptor svg {
+  grid-area: 1 / 1;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.interruptor .icone-ligado,
+.interruptor[aria-checked='true'] .icone-desligado {
+  display: none;
+}
+.interruptor[aria-checked='true'] .icone-ligado {
+  display: block;
+}
+.interruptor[aria-checked='true'] {
+  background: var(--deep);
+  border-color: var(--deep);
+}
+.interruptor[aria-checked='true'] .bolinha {
+  left: 26px;
+  width: 24px;
+  height: 24px;
+  background: #fff;
+  color: var(--deep);
+}
+.interruptor:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .interruptor,
+  .interruptor .bolinha {
+    transition: none;
+  }
+}
 .mapa-rota {
   height: 260px;
   border-radius: 12px;

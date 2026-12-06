@@ -107,6 +107,7 @@ const ARQUIVOS = [
   './src/ui/eventos-do-terreno.js',
   './src/ui/fotos-do-catalogo.js',
   './src/ui/html.js',
+  './src/ui/interruptor.js',
   './src/ui/ligar-nuvem.js',
   './src/ui/login.js',
   './src/ui/mapa-de-rota.js',
