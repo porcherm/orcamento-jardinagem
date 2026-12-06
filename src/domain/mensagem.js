@@ -41,7 +41,8 @@ export function montarMensagem({ cliente, endereco, resultado, contato, data = 0
 
   return [
     saudacao(cliente.trim()),
-    secaoDeItens(endereco.trim(), resultado),
+    secaoDoLocal(endereco.trim(), resultado),
+    secaoDeServicos(resultado),
     secaoDeMateriais(materiais),
     secaoDoTotal(resultado),
     temPreco && data > 0 && `Válido até ${formatadorDeDia.format(calcularValidade(data))}.`,
@@ -58,24 +59,34 @@ export function montarMensagem({ cliente, endereco, resultado, contato, data = 0
 const saudacao = (nome) => `${nome ? `Olá, ${nome}!` : 'Olá!'} 🌿\nSegue seu orçamento da *${NOME_DO_NEGOCIO}*.`;
 
 /**
- * Local, serviços e extras, cada um com o seu valor.
+ * Local e, quando nenhum serviço mostra a área, a área do terreno.
  * @param {string} endereco
  * @param {import('./orcamento.js').ResultadoDoOrcamento} resultado
  */
-function secaoDeItens(endereco, { areaTotal, itens }) {
-  const servicos = itens.filter((item) => item.tipo === 'servico');
-  const extras = itens.filter((item) => !['servico', 'material'].includes(item.tipo));
+function secaoDoLocal(endereco, { areaTotal, itens }) {
   // Só os serviços por m² têm fator; sem nenhum deles, a área vai numa linha própria.
-  const areaNosServicos = servicos.some((item) => item.fator !== undefined);
-  const area = `${formatarNumero(areaTotal)} m²`;
-
+  const areaNosServicos = itens.some((item) => item.tipo === 'servico' && item.fator !== undefined);
   return linhasPreenchidas([
     endereco && `Local: ${endereco}`,
-    !areaNosServicos && areaTotal > 0 && `Área: ${area}`,
+    !areaNosServicos && areaTotal > 0 && `Área: ${formatarNumero(areaTotal)} m²`,
+  ]);
+}
+
+/**
+ * Serviços e extras (deslocamento, descarte), cada um com o seu valor.
+ * @param {import('./orcamento.js').ResultadoDoOrcamento} resultado
+ */
+function secaoDeServicos({ areaTotal, itens }) {
+  const servicos = itens.filter((item) => item.tipo === 'servico');
+  const extras = itens.filter((item) => !['servico', 'material'].includes(item.tipo));
+  const area = `${formatarNumero(areaTotal)} m²`;
+  if (!servicos.length && !extras.length) return itens.length ? '' : 'Serviço: —';
+
+  return linhasPreenchidas([
+    '*Serviços:*',
     ...servicos.map(
       (item) => `*${item.descricao}*${item.fator === undefined ? '' : ` (${area})`}: ${formatarMoeda(item.valor)}`,
     ),
-    !itens.length && 'Serviço: —',
     ...extras.map(descreverItemComValor),
   ]);
 }
@@ -101,7 +112,7 @@ const despedida = (temPreco) =>
 
 /** @param {import('./orcamento.js').ItemDoOrcamento[]} materiais @returns {string} vazio se não houver */
 const secaoDeMateriais = (materiais) =>
-  materiais.length ? linhasPreenchidas(['*Plantas e materiais:*', ...materiais.map(descreverItemComValor)]) : '';
+  materiais.length ? linhasPreenchidas(['*Produtos:*', ...materiais.map(descreverItemComValor)]) : '';
 
 /** @param {import('./orcamento.js').ItemDoOrcamento} item */
 const descreverItemComValor = (item) =>

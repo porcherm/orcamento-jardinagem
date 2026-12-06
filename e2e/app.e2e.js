@@ -444,12 +444,10 @@ describe('preços', () => {
     assert.match(conteudo, /Contato: \(51\) 99999-0000/);
   });
 
-  it('mudar o preço muda o total, e dá pra voltar ao padrão', async () => {
+  it('mudar o preço muda o total', async () => {
     await irParaAba('precos');
     await pagina.fill('[data-preco-do-servico="0"]', '2');
     assert.equal(await texto('#total'), 'R$ 269,60'); // 96 × 2 × 1,3 + 20
-    await pagina.click('#restaurar-precos');
-    assert.equal(await texto('#total'), 'R$ 144,80');
   });
 
   it('preços ficam salvos depois de recarregar', async () => {
@@ -842,15 +840,6 @@ describe('aba Conta', () => {
     assert.equal(await pagina.inputValue('#pix'), 'cris@pix.com', 'fica salvo');
   });
 
-  it('voltar aos preços de exemplo não apaga os dados da conta', async () => {
-    await irParaAba('conta');
-    await pagina.fill('#pix', 'cris@pix.com');
-    await irParaAba('precos');
-    await pagina.click('#restaurar-precos');
-    await irParaAba('conta');
-    assert.equal(await pagina.inputValue('#pix'), 'cris@pix.com');
-  });
-
   it('Sair volta para o login sem perder os orçamentos', async () => {
     await irParaPasso(PASSO.ENVIAR);
     await pagina.click('#salvar');
@@ -941,11 +930,11 @@ describe('catálogo de plantas e materiais', () => {
     await botao.click();
   }
 
-  it('tem o passo Plantas entre Serviço e Extras, com as 6 categorias', async () => {
+  it('tem o passo Plantas entre Serviço e Extras, com as 5 categorias', async () => {
     await pagina.click('#proximo-passo');
     await pagina.click('#proximo-passo');
     assert.equal(await texto('#titulo-plantas'), 'Vai plantar ou levar material?');
-    assert.equal(await pagina.locator('#catalogo-orcamento details').count(), 6);
+    assert.equal(await pagina.locator('#catalogo-orcamento details').count(), 5);
     assert.match(await texto('#escolhidos'), /Nada escolhido/);
   });
 
@@ -964,7 +953,7 @@ describe('catálogo de plantas e materiais', () => {
     await tocar('casca-de-pinus');
     await irParaPasso(PASSO.ENVIAR);
     assert.match(await texto('#detalhamento'), /Casca de pinus \(2 sacos\)\s*a combinar/);
-    assert.match(await mensagem(), /\*Plantas e materiais:\*\nCasca de pinus \(2 sacos\): a combinar/);
+    assert.match(await mensagem(), /\*Produtos:\*\nCasca de pinus \(2 sacos\): a combinar/);
     assert.equal(await texto('#total'), 'R$ 144,80', 'sem preço não muda o total');
   });
 
@@ -1006,15 +995,7 @@ describe('catálogo de plantas e materiais', () => {
 
   it('a categoria mostra quantos itens já têm preço enquanto digita', async () => {
     await definirPreco('agapanto', '15');
-    assert.match(await texto('details:has([data-preco-do-item="agapanto"]) summary'), /1 de 14 com preço/);
-  });
-
-  it('"Voltar aos preços de exemplo" não apaga os preços do catálogo', async () => {
-    await definirPreco('agapanto', '15');
-    await pagina.click('#restaurar-precos');
-    const campo = pagina.locator('[data-preco-do-item="agapanto"]');
-    if (!(await campo.isVisible())) await campo.locator('xpath=ancestor::details').locator('summary').click();
-    assert.equal(await campo.inputValue(), '15');
+    assert.match(await texto('details:has([data-preco-do-item="agapanto"]) summary'), /3 de 12 com preço/);
   });
 });
 

@@ -31,8 +31,8 @@ describe('calcularOrcamento', () => {
   });
 
   it('soma vários serviços', () => {
-    const resultado = calcularOrcamento(criarPedido({ servicosSelecionados: ['corte', 'limpeza'] }), config);
-    assert.equal(resultado.total, 350); // 100 + 250
+    const resultado = calcularOrcamento(criarPedido({ servicosSelecionados: ['corte', 'rocada'] }), config);
+    assert.equal(resultado.total, 250); // 100 + 150
   });
 
   it('serviço por planta: quantidade × preço, sem fator de dificuldade', () => {
@@ -87,10 +87,10 @@ describe('calcularOrcamento', () => {
   });
 
   it('respeita a ordem da tabela de preços, não a ordem em que foram marcados', () => {
-    const resultado = calcularOrcamento(criarPedido({ servicosSelecionados: ['limpeza', 'corte'] }), config);
+    const resultado = calcularOrcamento(criarPedido({ servicosSelecionados: ['rocada', 'corte'] }), config);
     assert.deepEqual(
       resultado.itens.map((item) => item.descricao),
-      ['Corte de grama', 'Limpeza de terreno'],
+      ['Corte de grama', 'Roçada alta (terreno)'],
     );
   });
 });

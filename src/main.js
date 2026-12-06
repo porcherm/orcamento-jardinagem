@@ -58,7 +58,6 @@ const navegacao = criarNavegacaoDaTela(tela, {
 
 const abaPrecos = criarAbaPrecos(tela, {
   obterConfig: () => config,
-  trocarConfig: (novaConfig) => (config = novaConfig),
   aoMudarPrecos: aoMudarConfig,
 });
 const abaConta = criarAbaConta(tela, {

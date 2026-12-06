@@ -1109,7 +1109,11 @@ body.no-login .menu-botao {
   align-items: center;
   justify-content: flex-start;
   padding: 24px clamp(16px, 8vw, 120px);
-  background: var(--deep);
+  /* Foto de jardim esmaecida por uma camada verde por cima; o verde sólido fica de reserva
+     até a foto carregar. */
+  background:
+    linear-gradient(rgba(20, 52, 30, 0.62), rgba(20, 52, 30, 0.62)),
+    url('../img/login.jpg') center / cover no-repeat var(--deep);
   overflow-y: auto;
 }
 .login-cartao {
@@ -1192,6 +1196,15 @@ body.no-login .menu-botao {
 @media (max-width: 640px) {
   .login {
     justify-content: center;
+  }
+}
+/* A foto é em pé: em telas largas só cabe uma faixa dela. Sobe o enquadramento para pegar as
+   folhas da palmeira e o capim, em vez de uma faixa do meio com muro e vidro. */
+@media (min-width: 641px) {
+  .login {
+    background-position:
+      center,
+      center 36%;
   }
 }
 
