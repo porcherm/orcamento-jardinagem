@@ -45,7 +45,7 @@ function renderizarItem(item, digitado) {
   const caminho = caminhoDaFoto(item.id);
   // alt vazio: o nome já está escrito ao lado, o leitor de tela não precisa ouvir duas vezes.
   const foto = caminho
-    ? `<img class="foto" src="${escaparHtml(caminho)}" alt="" width="56" height="56" loading="lazy" decoding="async">`
+    ? `<img class="foto" src="${escaparHtml(caminho)}" alt="" width="96" height="96" loading="lazy" decoding="async">`
     : '';
   return `<div class="item-catalogo${quantidade > 0 ? ' on' : ''}" data-item="${id}">
       ${foto}<span class="nome">${nome} ${precoDoItem(item)}</span>

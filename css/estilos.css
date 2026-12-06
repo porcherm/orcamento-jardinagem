@@ -1097,6 +1097,10 @@ dd,
 body.no-login {
   overflow: hidden;
 }
+/* O botão do menu (z-index maior que o login) não aparece na tela de login. */
+body.no-login .menu-botao {
+  display: none;
+}
 .login {
   position: fixed;
   inset: 0;
@@ -1664,17 +1668,17 @@ body.modo-cliente {
 }
 .item-catalogo .foto {
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 10px;
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
   object-fit: cover;
   background: var(--line); /* enquanto a foto carrega */
 }
 @media (max-width: 380px) {
   /* celular estreito: sobra espaço para o nome ao lado do contador */
   .item-catalogo .foto {
-    width: 44px;
-    height: 44px;
+    width: 72px;
+    height: 72px;
   }
 }
 .creditos {
