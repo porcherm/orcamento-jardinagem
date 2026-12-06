@@ -1060,8 +1060,13 @@ describe('nada foge da tela, do celular pequeno ao monitor grande', () => {
       const maisLargoQueACaixa = (el) =>
         !podeSerMaisLargo(el) && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1;
 
+      // O que o Leaflet desenha dentro do mapa (controles, créditos) não é nosso e se recorta sozinho.
       const elementos = [...document.querySelectorAll('body *')].filter(
-        (el) => el instanceof HTMLElement && visivel(el) && el.getBoundingClientRect().width > 0,
+        (el) =>
+          el instanceof HTMLElement &&
+          !el.closest('.leaflet-container') &&
+          visivel(el) &&
+          el.getBoundingClientRect().width > 0,
       );
       return [
         ...(document.documentElement.scrollWidth > largura ? ['a página rola para o lado'] : []),
@@ -1078,7 +1083,7 @@ describe('nada foge da tela, do celular pequeno ao monitor grande', () => {
       const topoDoRodape = /** @type {HTMLElement} */ (document.querySelector('.rodape')).getBoundingClientRect().top;
       const fundo = Math.max(
         ...[...document.querySelectorAll('.conteudo *')]
-          .filter((el) => el instanceof HTMLElement && el.checkVisibility())
+          .filter((el) => el instanceof HTMLElement && !el.closest('.leaflet-container') && el.checkVisibility())
           .map((el) => el.getBoundingClientRect().bottom),
       );
       window.scrollTo(0, 0);

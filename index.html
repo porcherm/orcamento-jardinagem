@@ -152,9 +152,19 @@
         <section class="passo" data-passo="3" aria-labelledby="titulo-extras" hidden>
           <h2 id="titulo-extras" tabindex="-1">Tem algo a mais pra cobrar?</h2>
           <p class="nota">Se não tiver, é só pular.</p>
+          <div class="cartao rota">
+            <h3>Rota do deslocamento</h3>
+            <label for="partida">Local de partida</label>
+            <input id="partida" type="text" placeholder="Ex.: Rua das Flores, 100, Curitiba" autocomplete="off" />
+            <label for="chegada">Local de chegada</label>
+            <input id="chegada" type="text" placeholder="Ex.: casa do cliente" autocomplete="off" />
+            <div id="mapa-rota" class="mapa-rota" role="region" aria-label="Mapa da rota"></div>
+            <button type="button" class="btn contorno" id="calcular-rota">Calcular km</button>
+            <p class="resultado-rota" id="resultado-rota" role="status"></p>
+          </div>
           <div class="cartao lista-campos">
             <div class="linha-campo">
-              <label for="deslocamento">Deslocamento <small>ida até o cliente</small></label>
+              <label for="deslocamento">Deslocamento <small>calculado pelo mapa, pode ajustar</small></label>
               <span class="dinheiro"
                 ><span>R$</span
                 ><input id="deslocamento" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
@@ -275,7 +285,6 @@
             <input id="fator-dificil" data-fator="dificil" type="text" inputmode="decimal" autocomplete="off" />
           </div>
         </div>
-
       </div>
 
       <!-- ===== Aba Conta ===== -->
