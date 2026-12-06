@@ -60,7 +60,6 @@ export function obterElementosDaTela() {
     tabelaPrecos: elemento('tabela-precos'),
     valorMinimo: campo('valor-minimo'),
     fatores: /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-fator]')),
-    restaurarPrecos: elemento('restaurar-precos'),
     sair: elemento('sair'),
     catalogoOrcamento: elemento('catalogo-orcamento'),
     creditosFotos: elemento('creditos-fotos'),

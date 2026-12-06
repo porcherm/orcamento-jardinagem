@@ -1,13 +1,19 @@
 /**
  * Catálogo de espécies e materiais que o Cristiano escolhe no orçamento.
  *
- * Os preços começam vazios ("a combinar") de propósito: quem sabe o preço de cada muda,
+ * Quase todos os preços começam vazios ("a combinar") de propósito: quem sabe o preço de cada muda,
  * placa de grama ou saco é ele. Assim que ele preenche em Preços, o item entra na conta.
  */
 import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '../shared/numeros.js';
 
-export const UNIDADES_DO_CATALOGO = Object.freeze({ METRO_QUADRADO: 'm²', MUDA: 'muda', SACO: 'saco' });
-const { METRO_QUADRADO, MUDA, SACO } = UNIDADES_DO_CATALOGO;
+export const UNIDADES_DO_CATALOGO = Object.freeze({
+  METRO_QUADRADO: 'm²',
+  MUDA: 'muda',
+  SACO: 'saco',
+  BALDE: 'balde',
+  UNIDADE: 'unidade',
+});
+const { METRO_QUADRADO, MUDA, SACO, BALDE, UNIDADE } = UNIDADES_DO_CATALOGO;
 
 /**
  * @typedef {Object} ItemDoCatalogo
@@ -24,13 +30,13 @@ export const CATEGORIAS = Object.freeze([
   { id: 'ornamentais', nome: 'Plantas ornamentais', unidade: MUDA },
   { id: 'flores', nome: 'Flores', unidade: MUDA },
   { id: 'forracoes', nome: 'Forrações e bordaduras', unidade: MUDA },
-  { id: 'nativas', nome: 'Plantas nativas e regionais', unidade: MUDA },
   { id: 'materiais', nome: 'Materiais de acabamento', unidade: SACO },
 ]);
 
 /**
- * Nomes por categoria. Espécie repetida em duas categorias aparece só na primeira
- * (ex.: Margarida-do-campo fica em Flores e não se repete em Nativas).
+ * Itens por categoria. Cada um é um nome ou, quando foge do padrão da categoria,
+ * `{ nome, unidade?, preco? }` (ex.: Moréia é vendida por balde). Espécie repetida
+ * em duas categorias aparece só na primeira.
  */
 const NOMES = {
   gramas: [
@@ -42,20 +48,18 @@ const NOMES = {
     'Grama-coreana',
   ],
   ornamentais: [
-    'Moréia',
+    { nome: 'Moréia', unidade: BALDE, preco: 28 },
     'Agapanto',
     'Primavera',
     'Hibisco',
     'Clúsia',
-    'Buxinho',
+    { nome: 'Buxinho', preco: 45 },
     'Azaleia',
     'Camélia',
     'Clívia',
     'Aspidistra',
     'Asplênio',
-    'Samambaia',
     'Lanterninha',
-    'Topete-de-cardeal',
   ],
   flores: [
     'Petúnia',
@@ -72,14 +76,6 @@ const NOMES = {
     'Lírio-dos-ventos',
   ],
   forracoes: ['Grama-preta', 'Grama-amendoim', 'Liríope', 'Trapoeraba-roxa', 'Bacopa-amarela', 'Verbena-vermelha'],
-  nativas: [
-    'Capim-barba-de-bode',
-    'Falso-íris-azul',
-    'Margarida-do-campo',
-    'Topete-de-cardeal',
-    'Lanterninha',
-    'Grama-batatais',
-  ],
   materiais: [
     'Casca de pinus',
     'Pedras decorativas',
@@ -89,6 +85,9 @@ const NOMES = {
     'Substrato',
     'Húmus de minhoca',
     'Adubo orgânico',
+    { nome: 'Limitador de grama', unidade: METRO_QUADRADO, preco: 6 },
+    { nome: 'Manta bidim', unidade: METRO_QUADRADO, preco: 10 },
+    { nome: 'Pisante', unidade: UNIDADE, preco: 50 },
   ],
 };
 
@@ -106,12 +105,13 @@ export function criarCatalogoPadrao() {
   const vistos = new Set();
   return CATEGORIAS.flatMap((categoria) =>
     NOMES[categoria.id]
-      .map((nome) => ({
+      .map((entrada) => (typeof entrada === 'string' ? { nome: entrada } : entrada))
+      .map(({ nome, unidade = categoria.unidade, preco = null }) => ({
         id: criarIdDoItem(nome),
         nome,
         categoria: categoria.id,
-        unidade: categoria.unidade,
-        preco: null,
+        unidade,
+        preco,
       }))
       .filter((item) => !vistos.has(item.id) && vistos.add(item.id)),
   );
@@ -129,15 +129,16 @@ export function mesclarCatalogo(salvo) {
   const lista = Array.isArray(salvo) ? salvo : [];
   return criarCatalogoPadrao().map((item) => {
     const anterior = lista.find((outro) => outro && outro.id === item.id);
-    return { ...item, preco: precoValido(anterior?.preco) };
+    // Sem preço salvo, vale o preço de fábrica do item (se tiver um).
+    return { ...item, preco: precoValido(anterior?.preco) ?? item.preco };
   });
 }
 
-/** m² aceita decimais (12,5 m² de grama); mudas e sacos são inteiros. */
+/** m² aceita decimais (12,5 m² de grama); mudas, sacos, baldes e unidades são inteiros. */
 export const lerQuantidade = (item, valor) =>
   item.unidade === METRO_QUADRADO ? paraNumeroPositivo(valor) : paraInteiroNaoNegativo(valor);
 
-const PLURAIS = { [MUDA]: 'mudas', [SACO]: 'sacos', [METRO_QUADRADO]: 'm²' };
+const PLURAIS = { [MUDA]: 'mudas', [SACO]: 'sacos', [BALDE]: 'baldes', [UNIDADE]: 'unidades', [METRO_QUADRADO]: 'm²' };
 
 /** @param {number} quantidade @param {string} unidade @returns {string} ex.: "5 mudas", "1 saco", "12,5 m²" */
 export function descreverQuantidadeDoItem(quantidade, unidade) {

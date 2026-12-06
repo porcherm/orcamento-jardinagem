@@ -97,20 +97,10 @@ export const FOTOS_DO_CATALOGO = Object.freeze({
     licenca: 'CC0',
     fonte: 'https://commons.wikimedia.org/wiki/File:Asplenium_nidus_(Bukidnon,_Philippines)_02.jpg',
   },
-  samambaia: {
-    autor: 'Homer Edward Price',
-    licenca: 'CC BY 2.0',
-    fonte: 'https://commons.wikimedia.org/wiki/File:Boston_Fern_(2873392811).png',
-  },
   lanterninha: {
     autor: 'f99aq',
     licenca: 'CC BY-SA 2.0',
     fonte: 'https://commons.wikimedia.org/wiki/File:Abutilon_megapotamicum2500604731.jpg',
-  },
-  'topete-de-cardeal': {
-    autor: 'Forestowlet',
-    licenca: 'CC0',
-    fonte: 'https://commons.wikimedia.org/wiki/File:Calliandra_brevipes_01.JPG',
   },
   petunia: {
     autor: 'Rocksmoker 007',
@@ -205,16 +195,6 @@ export const FOTOS_DO_CATALOGO = Object.freeze({
     licenca: 'CC BY-SA 3.0',
     fonte:
       'https://commons.wikimedia.org/wiki/File:Margarita_punz%C3%B3_(Glandularia_peruviana),_jard%C3%ADn_del_molino,_Sierra_de_San_Felipe,_Set%C3%BAbal,_Portugal,_2012-05-11,_DD_0201.JPG',
-  },
-  'capim-barba-de-bode': {
-    autor: 'Denibranco',
-    licenca: 'CC BY-SA 4.0',
-    fonte: 'https://commons.wikimedia.org/wiki/File:Capim-barba-de-bode.jpg',
-  },
-  'falso-iris-azul': {
-    autor: 'Vitorperrut555',
-    licenca: 'CC BY-SA 4.0',
-    fonte: 'https://commons.wikimedia.org/wiki/File:Neomarica_caerulea_in_Nova_Friburgo.jpg',
   },
   'casca-de-pinus': {
     autor: 'Luksongm MWLLOPPEE',

@@ -2,7 +2,6 @@
  * Aba Preços: tabela de preços, valor mínimo e fatores de dificuldade.
  * A configuração mora no main.js; aqui só se mostra nos campos e se avisa quando algo muda.
  */
-import { criarConfigPadrao } from '../domain/precos.js';
 import { numeroParaCampo, paraNumeroPositivo } from '../shared/numeros.js';
 import { renderizarTabelaDePrecos } from './componentes.js';
 import { renderizarPrecosDoCatalogo } from './componentes-catalogo.js';
@@ -10,10 +9,9 @@ import { renderizarPrecosDoCatalogo } from './componentes-catalogo.js';
 /**
  * @typedef {import('../domain/precos.js').Configuracao} Configuracao
  * @param {import('./tela.js').Tela} tela
- * @param {{obterConfig: () => Configuracao, trocarConfig: (config: Configuracao) => void,
- *   aoMudarPrecos: () => void}} dependencias
+ * @param {{obterConfig: () => Configuracao, aoMudarPrecos: () => void}} dependencias
  */
-export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarPrecos }) {
+export function criarAbaPrecos(tela, { obterConfig, aoMudarPrecos }) {
   function desenhar() {
     const config = obterConfig();
     tela.valorMinimo.value = numeroParaCampo(config.valorMinimo);
@@ -57,13 +55,5 @@ export function criarAbaPrecos(tela, { obterConfig, trocarConfig, aoMudarPrecos 
       aoMudarPrecos();
     });
   });
-  tela.restaurarPrecos.addEventListener('click', () => {
-    // Os preços do catálogo não têm "exemplo": são do Cristiano e ficam.
-    const { contato, catalogo } = obterConfig();
-    trocarConfig({ ...criarConfigPadrao(), contato, catalogo });
-    desenhar();
-    aoMudarPrecos();
-  });
-
   return { desenhar };
 }

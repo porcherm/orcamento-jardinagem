@@ -19,8 +19,8 @@ const catalogo = criarCatalogoPadrao();
 const item = (id) => catalogo.find((i) => i.id === id);
 
 describe('catálogo padrão', () => {
-  it('tem as 6 categorias, sem item repetido, e todos começam sem preço', () => {
-    assert.equal(CATEGORIAS.length, 6);
+  it('tem as 5 categorias, sem item repetido, e quase todos começam sem preço', () => {
+    assert.equal(CATEGORIAS.length, 5);
     const ids = catalogo.map((i) => i.id);
     assert.equal(new Set(ids).size, ids.length, 'ids únicos');
     for (const categoria of CATEGORIAS)
@@ -28,19 +28,29 @@ describe('catálogo padrão', () => {
         catalogo.some((i) => i.categoria === categoria.id),
         categoria.id,
       );
-    assert.ok(catalogo.every((i) => i.preco === null));
+    assert.equal(item('clusia').preco, null);
+    assert.ok(!catalogo.some((i) => ['samambaia', 'topete-de-cardeal', 'capim-barba-de-bode'].includes(i.id)));
   });
 
   it('espécie repetida no catálogo original fica só na primeira categoria', () => {
     assert.equal(item('margarida-do-campo').categoria, 'flores');
     assert.equal(item('grama-batatais').categoria, 'gramas');
-    assert.equal(item('capim-barba-de-bode').categoria, 'nativas');
+    assert.equal(item('lanterninha').categoria, 'ornamentais');
   });
 
   it('unidades: gramas por m², plantas por muda, materiais por saco', () => {
     assert.equal(item('grama-esmeralda').unidade, 'm²');
     assert.equal(item('agapanto').unidade, 'muda');
     assert.equal(item('casca-de-pinus').unidade, 'saco');
+  });
+
+  it('itens com preço e unidade de fábrica: moréia por balde, buxinho e acabamentos', () => {
+    assert.deepEqual([item('moreia').unidade, item('moreia').preco], ['balde', 28]);
+    assert.equal(item('buxinho').preco, 45);
+    assert.deepEqual([item('limitador-de-grama').unidade, item('limitador-de-grama').preco], ['m²', 6]);
+    assert.deepEqual([item('manta-bidim').unidade, item('manta-bidim').preco], ['m²', 10]);
+    assert.deepEqual([item('pisante').unidade, item('pisante').preco], ['unidade', 50]);
+    assert.equal(item('pisante').categoria, 'materiais');
   });
 
   it('id sem acento e sem espaço', () => {
@@ -58,7 +68,7 @@ describe('mesclarCatalogo', () => {
       { id: 'planta-que-sumiu', preco: 99 },
     ]);
     assert.equal(mesclado.find((i) => i.id === 'agapanto').preco, 15);
-    assert.equal(mesclado.find((i) => i.id === 'moreia').preco, null);
+    assert.equal(mesclado.find((i) => i.id === 'moreia').preco, 28, 'preço inválido volta ao de fábrica');
     assert.equal(mesclado.find((i) => i.id === 'clusia').preco, null);
     assert.equal(mesclado.length, catalogo.length, 'item desconhecido não entra');
   });
@@ -73,6 +83,7 @@ describe('quantidades', () => {
     assert.equal(descreverQuantidadeDoItem(1, 'muda'), '1 muda');
     assert.equal(descreverQuantidadeDoItem(5, 'muda'), '5 mudas');
     assert.equal(descreverQuantidadeDoItem(2, 'saco'), '2 sacos');
+    assert.equal(descreverQuantidadeDoItem(3, 'balde'), '3 baldes');
     assert.equal(descreverQuantidadeDoItem(12.5, 'm²'), '12,5 m²');
   });
 
@@ -93,7 +104,7 @@ describe('itens do catálogo no orçamento', () => {
 
   it('quantidade × preço; sem preço vira "a combinar" com valor 0', () => {
     const itens = calcularItensDoCatalogo(
-      { agapanto: '5', 'grama-esmeralda': '10,5', 'casca-de-pinus': 2, moreia: 0 },
+      { agapanto: '5', 'grama-esmeralda': '10,5', 'casca-de-pinus': 2, clusia: 0 },
       comPrecos,
     );
     assert.deepEqual(itens, [
@@ -122,7 +133,7 @@ describe('itens do catálogo no orçamento', () => {
   });
 
   it('só itens sem preço não geram cobrança', () => {
-    const pedido = { ...Pedido.criarPedidoVazio(), servicosSelecionados: [], materiais: { moreia: 3 } };
+    const pedido = { ...Pedido.criarPedidoVazio(), servicosSelecionados: [], materiais: { clusia: 3 } };
     assert.equal(calcularOrcamento(pedido, criarConfigPadrao()).total, 0);
   });
 
@@ -133,7 +144,7 @@ describe('itens do catálogo no orçamento', () => {
     const mensagem = montarMensagem({ ...pedido, resultado, contato: { telefone: '', pix: '' } }).replace(/ /g, ' ');
     assert.match(
       mensagem,
-      /\*Plantas e materiais:\*\nAgapanto \(5 mudas\): R\$ 75,00\nCasca de pinus \(1 saco\): a combinar\n\n\*Total/,
+      /\*Produtos:\*\nAgapanto \(5 mudas\): R\$ 75,00\nCasca de pinus \(1 saco\): a combinar\n\n\*Total/,
     );
   });
 });

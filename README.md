@@ -13,8 +13,8 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
 - **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
 - **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
-- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações, nativas e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco. Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
-- **Aba Preços**: tabela de preços dos serviços, preços do catálogo (por m², muda ou saco), valor mínimo e fatores de dificuldade. "Voltar aos preços de exemplo" não apaga os preços do catálogo.
+- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco, unidade ou m² (Moréia por balde). Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
+- **Aba Preços**: tabela de preços dos serviços, preços do catálogo (por m², muda, balde, saco ou unidade), valor mínimo e fatores de dificuldade.
 - **Aba Conta**: telefone/WhatsApp (para onde vai o "Aprovo" do cliente), chave Pix e o botão **Sair** (volta para o login; os dados do aparelho continuam salvos).
 
 **Animações** (curtas, e desligadas com _reduzir movimento_): círculo que revela o app depois do login, cartões em cascata ao trocar de tela, esmaecer ao trocar de aba, totais que sobem contando e, no computador, cartões que sobem sob o mouse (`src/ui/transicoes.js` e `src/ui/animar-numero.js`).
@@ -118,7 +118,7 @@ npm start                          # abre em http://localhost:5173
 
 | Situação                                                  | Como calcula                              |
 | --------------------------------------------------------- | ----------------------------------------- |
-| Serviço por m² (corte, roçada, limpeza, plantio de grama) | área total × preço × fator de dificuldade |
+| Serviço por m² (corte, roçada, plantio de grama, aplicação de limitador e manta bidim) | área total × preço × fator de dificuldade |
 | Serviço por planta (podas, plantio de plantas)            | quantidade × preço (sem fator)            |
 | Deslocamento e descarte                                   | somados no final                          |
 | Total abaixo do mínimo                                    | cobra o valor mínimo (e avisa na tela)    |

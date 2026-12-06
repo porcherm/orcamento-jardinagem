@@ -35,6 +35,8 @@ describe('montarMensagem', () => {
         'Segue seu orçamento da *Cristiano Jardinagens*.',
         '',
         'Local: Morada do Vale',
+        '',
+        '*Serviços:*',
         '*Corte de grama* (96 m²): R$ 124,80',
         '*Podas (2 plantas)*: R$ 60,00',
         'Deslocamento: R$ 20,00',
@@ -70,7 +72,7 @@ describe('montarMensagem', () => {
 
   it('sem serviço por m², a área vai numa linha própria', () => {
     const soPodas = { ...resultado, itens: [resultado.itens[1]] };
-    assert.match(montar({ resultado: soPodas }), /Área: 96 m²\n\*Podas/);
+    assert.match(montar({ resultado: soPodas }), /Área: 96 m²\n\n\*Serviços:\*\n\*Podas/);
   });
 
   it('sem nada a cobrar mostra um traço, sem validade nem pedido de aprovação', () => {

@@ -9,6 +9,7 @@ import { criarCatalogoPadrao, mesclarCatalogo } from './catalogo.js';
 export const UNIDADES = Object.freeze({
   METRO_QUADRADO: 'm2',
   PLANTA: 'planta',
+  SERVICO: 'serviço',
 });
 
 /**
@@ -48,11 +49,16 @@ function congelarProfundo(objeto) {
 export const CONFIG_PADRAO = congelarProfundo({
   servicos: [
     { id: 'corte', nome: 'Corte de grama', preco: 1, unidade: UNIDADES.METRO_QUADRADO },
-    { id: 'rocada', nome: 'Roçada (mato alto)', preco: 1.5, unidade: UNIDADES.METRO_QUADRADO },
-    { id: 'limpeza', nome: 'Limpeza de terreno', preco: 2.5, unidade: UNIDADES.METRO_QUADRADO },
+    { id: 'rocada', nome: 'Roçada alta (terreno)', preco: 1.5, unidade: UNIDADES.METRO_QUADRADO },
     { id: 'plantio', nome: 'Plantio de grama', preco: 12, unidade: UNIDADES.METRO_QUADRADO },
     { id: 'poda', nome: 'Podas', preco: 30, unidade: UNIDADES.PLANTA },
+    { id: 'poda-buxinho', nome: 'Poda de buxinho', preco: 7, unidade: UNIDADES.PLANTA },
     { id: 'plantas', nome: 'Plantio de plantas', preco: 15, unidade: UNIDADES.PLANTA },
+    { id: 'plantas-vaso', nome: 'Plantio de plantas em vaso', preco: 0, unidade: UNIDADES.PLANTA },
+    { id: 'remocao', nome: 'Remoção', preco: 0, unidade: UNIDADES.SERVICO },
+    { id: 'seixo', nome: 'Aplicação de seixo', preco: 50, unidade: UNIDADES.SERVICO },
+    { id: 'limitador', nome: 'Aplicação do limitador', preco: 5, unidade: UNIDADES.METRO_QUADRADO },
+    { id: 'manta-bidim', nome: 'Aplicação de manta bidim', preco: 5, unidade: UNIDADES.METRO_QUADRADO },
   ],
   valorMinimo: 80,
   fatores: { normal: 1, matoAlto: 1.3, dificil: 1.6 },
