@@ -4,12 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { criarCatalogoPadrao } from '../src/domain/catalogo.js';
 import { FOTOS_DO_CATALOGO, caminhoDaFoto } from '../src/ui/fotos-do-catalogo.js';
-import { renderizarCatalogoNoOrcamento, renderizarCreditosDasFotos } from '../src/ui/componentes-catalogo.js';
+import { renderizarCatalogoNoOrcamento } from '../src/ui/componentes-catalogo.js';
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const catalogo = criarCatalogoPadrao();
 // Acabamentos sem foto livre: o item aparece só com o nome.
-const SEM_FOTO = new Set(['limitador-de-grama', 'manta-bidim', 'pisante']);
+const SEM_FOTO = new Set(['limitador-de-grama', 'pisante']);
 const comFoto = catalogo.filter((item) => !SEM_FOTO.has(item.id));
 
 describe('fotos do catálogo', () => {
@@ -54,12 +54,5 @@ describe('fotos na tela', () => {
     const html = renderizarCatalogoNoOrcamento(catalogo, {}, { busca: '', abertas: new Set() });
     assert.equal(html.match(/<img class="foto"/g)?.length, comFoto.length);
     assert.match(html, /src="img\/catalogo\/moreia\.jpg"/);
-  });
-
-  it('créditos listam cada foto com autor e licença', () => {
-    const html = renderizarCreditosDasFotos(catalogo);
-    assert.equal(html.match(/<li>/g)?.length, comFoto.length);
-    assert.match(html, /Moréia: Sanjay Acharya, CC BY-SA 4\.0/);
-    assert.match(html, /rel="noopener"/);
   });
 });

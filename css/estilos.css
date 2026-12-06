@@ -1717,25 +1717,6 @@ body.modo-cliente {
     height: 72px;
   }
 }
-.creditos {
-  margin-top: 16px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.creditos summary {
-  cursor: pointer;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-}
-.creditos ul {
-  margin: 0;
-  padding-left: 18px;
-  overflow-wrap: anywhere;
-}
-.creditos a {
-  color: inherit;
-}
 .item-catalogo .contador {
   max-width: none;
   gap: 4px;

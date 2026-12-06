@@ -1,8 +1,8 @@
 /**
  * Fotos do catálogo (passo Plantas). Cada item tem uma foto real em img/catalogo/<id>.jpg,
  * recortada em 240×240, tirada do Wikimedia Commons com licença livre.
- * As licenças CC BY / CC BY-SA pedem crédito ao autor: por isso a lista abaixo
- * aparece em "Créditos das fotos", no fim do passo Plantas.
+ * As licenças CC BY / CC BY-SA pedem crédito ao autor: a lista abaixo é a fonte
+ * dos créditos publicados no README (seção "Créditos das fotos").
  *
  * Para trocar ou incluir uma foto: salve img/catalogo/<id>.jpg, atualize a entrada aqui
  * e a lista ARQUIVOS do sw.js (o teste tests/service-worker.test.js avisa se esquecer).
@@ -238,6 +238,11 @@ export const FOTOS_DO_CATALOGO = Object.freeze({
     autor: 'Ksd5',
     licenca: 'CC0',
     fonte: 'https://commons.wikimedia.org/wiki/File:Compost_pile.JPG',
+  },
+  'manta-bidim': {
+    autor: 'Mrfrossard',
+    licenca: 'CC BY-SA 4.0',
+    fonte: 'https://commons.wikimedia.org/wiki/File:Geot%C3%AAxtil_Bidim.png',
   },
 });
 

@@ -6,7 +6,7 @@ import { CATEGORIAS, UNIDADES_DO_CATALOGO, buscarNoCatalogo, lerQuantidade } fro
 import { formatarMoeda } from '../shared/formatacao.js';
 import { numeroParaCampo } from '../shared/numeros.js';
 import { escaparHtml } from './html.js';
-import { FOTOS_DO_CATALOGO, caminhoDaFoto } from './fotos-do-catalogo.js';
+import { caminhoDaFoto } from './fotos-do-catalogo.js';
 
 /** @typedef {import('../domain/catalogo.js').ItemDoCatalogo} ItemDoCatalogo */
 
@@ -79,26 +79,6 @@ export function renderizarCatalogoNoOrcamento(catalogo, materiais, { busca, aber
       ${itens.map((item) => renderizarItem(item, materiais[item.id])).join('')}
     </details>`;
   }).join('');
-}
-
-/**
- * Crédito de cada foto do catálogo (as licenças CC BY / CC BY-SA exigem).
- * @param {ItemDoCatalogo[]} catalogo
- */
-export function renderizarCreditosDasFotos(catalogo) {
-  const linhas = catalogo
-    .filter((item) => Object.hasOwn(FOTOS_DO_CATALOGO, item.id))
-    .map((item) => {
-      const { autor, licenca, fonte } = FOTOS_DO_CATALOGO[item.id];
-      const quem = autor ? `${escaparHtml(autor)}, ` : '';
-      return `<li>${escaparHtml(item.nome)}: ${quem}${escaparHtml(licenca)} ·
-        <a href="${escaparHtml(fonte)}" target="_blank" rel="noopener">Wikimedia Commons</a></li>`;
-    })
-    .join('');
-  return `<details class="creditos">
-      <summary>Créditos das fotos</summary>
-      <ul>${linhas}</ul>
-    </details>`;
 }
 
 /**

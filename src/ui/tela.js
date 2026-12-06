@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Elementos da tela usados pelo app, buscados uma vez só.
  * Se um id mudar no index.html e esquecerem de mudar aqui, o app avisa logo
  * no início, em vez de quebrar mais tarde num clique.
@@ -62,7 +62,6 @@ export function obterElementosDaTela() {
     fatores: /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-fator]')),
     sair: elemento('sair'),
     catalogoOrcamento: elemento('catalogo-orcamento'),
-    creditosFotos: elemento('creditos-fotos'),
     buscaCatalogo: campo('busca-catalogo'),
     escolhidos: elemento('escolhidos'),
     precosCatalogo: elemento('precos-catalogo'),

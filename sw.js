@@ -50,6 +50,7 @@ const ARQUIVOS = [
   './img/catalogo/humus-de-minhoca.jpg',
   './img/catalogo/lanterninha.jpg',
   './img/catalogo/lirio-dos-ventos.jpg',
+  './img/catalogo/manta-bidim.jpg',
   './img/catalogo/liriope.jpg',
   './img/catalogo/margarida-do-campo.jpg',
   './img/catalogo/moreia.jpg',
