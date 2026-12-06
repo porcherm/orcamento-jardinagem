@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Elementos da tela usados pelo app, buscados uma vez só.
  * Se um id mudar no index.html e esquecerem de mudar aqui, o app avisa logo
  * no início, em vez de quebrar mais tarde num clique.

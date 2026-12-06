@@ -20,6 +20,7 @@ import { ULTIMO_PASSO, normalizarNavegacao } from './app/navegacao.js';
 import { CHAVES, criarArmazenamento } from './infra/armazenamento.js';
 import { calcularAreaDaParte } from './domain/formas.js';
 import { formatarMoeda, formatarNumero } from './shared/formatacao.js';
+import { criarMapaDeRota } from './ui/mapa-de-rota.js';
 import * as Componentes from './ui/componentes.js';
 import { gerarSvgDoTerreno } from './ui/desenho-terreno.js';
 import { criarAviso } from './ui/aviso.js';
@@ -88,6 +89,10 @@ const passoPlantas = criarPassoPlantas(tela, {
   obterAreaTotal: () => resultado.areaTotal,
   aoMudarPedido: alterarPedido,
 });
+const mapaDeRota = criarMapaDeRota(tela, {
+  obterPedido: () => pedido,
+  aoMudarPedido: (mudancas) => alterarPedido(Pedido.alterarCampos(pedido, mudancas)),
+});
 const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
 const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
@@ -149,6 +154,7 @@ function desenharFormulario() {
   tela.endereco.value = pedido.endereco;
   tela.deslocamento.value = String(pedido.deslocamento);
   tela.descarte.value = String(pedido.descarte);
+  mapaDeRota.desenhar();
   desenharPartes();
   desenharServicos();
   passoPlantas.desenhar();
@@ -304,18 +310,11 @@ function registrarEventos() {
 }
 
 function registrarEventosDoCliente() {
-  tela.cliente.addEventListener('input', () =>
-    alterarPedido(Pedido.alterarCampos(pedido, { cliente: tela.cliente.value })),
-  );
-  tela.endereco.addEventListener('input', () =>
-    alterarPedido(Pedido.alterarCampos(pedido, { endereco: tela.endereco.value })),
-  );
-  tela.deslocamento.addEventListener('input', () =>
-    alterarPedido(Pedido.alterarCampos(pedido, { deslocamento: tela.deslocamento.value })),
-  );
-  tela.descarte.addEventListener('input', () =>
-    alterarPedido(Pedido.alterarCampos(pedido, { descarte: tela.descarte.value })),
-  );
+  for (const nome of /** @type {const} */ (['cliente', 'endereco', 'deslocamento', 'descarte'])) {
+    tela[nome].addEventListener('input', () =>
+      alterarPedido(Pedido.alterarCampos(pedido, { [nome]: tela[nome].value })),
+    );
+  }
 }
 
 function registrarEventosDosServicos() {

@@ -6,6 +6,7 @@
 import { FORMAS, FORMA_PADRAO } from '../domain/formas.js';
 import { DIFICULDADES, DIFICULDADE_PADRAO } from '../domain/precos.js';
 import { quantidadeDoServico } from '../domain/orcamento.js';
+import { paraNumeroPositivo } from '../shared/numeros.js';
 
 /**
  * @typedef {import('../domain/orcamento.js').Pedido & {
@@ -13,6 +14,9 @@ import { quantidadeDoServico } from '../domain/orcamento.js';
  *   cliente: string,
  *   endereco: string,
  *   parteAtiva: number,
+ *   partida: string,
+ *   chegada: string,
+ *   km: number,
  * }} PedidoNaTela
  */
 
@@ -35,6 +39,9 @@ export function criarPedidoVazio() {
     deslocamento: '',
     descarte: '',
     materiais: {},
+    partida: '',
+    chegada: '',
+    km: 0,
   };
 }
 
@@ -75,6 +82,9 @@ export function normalizarPedido(entrada) {
     deslocamento: valorDigitadoOu(dados.deslocamento, ''),
     descarte: valorDigitadoOu(dados.descarte, ''),
     materiais: ehObjeto(dados.materiais) ? normalizarMateriais(dados.materiais) : {},
+    partida: textoOu(dados.partida, ''),
+    chegada: textoOu(dados.chegada, ''),
+    km: paraNumeroPositivo(dados.km),
   };
 }
 

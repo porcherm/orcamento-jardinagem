@@ -116,13 +116,13 @@ npm start                          # abre em http://localhost:5173
 
 ## Regras de cálculo
 
-| Situação                                                  | Como calcula                              |
-| --------------------------------------------------------- | ----------------------------------------- |
+| Situação                                                                               | Como calcula                              |
+| -------------------------------------------------------------------------------------- | ----------------------------------------- |
 | Serviço por m² (corte, roçada, plantio de grama, aplicação de limitador e manta bidim) | área total × preço × fator de dificuldade |
-| Serviço por planta (podas, plantio de plantas)            | quantidade × preço (sem fator)            |
-| Deslocamento e descarte                                   | somados no final                          |
-| Total abaixo do mínimo                                    | cobra o valor mínimo (e avisa na tela)    |
-| Nenhum serviço ou nenhuma medida                          | total R$ 0 (não cobra o mínimo)           |
+| Serviço por planta (podas, plantio de plantas)                                         | quantidade × preço (sem fator)            |
+| Deslocamento e descarte                                                                | somados no final                          |
+| Total abaixo do mínimo                                                                 | cobra o valor mínimo (e avisa na tela)    |
+| Nenhum serviço ou nenhuma medida                                                       | total R$ 0 (não cobra o mínimo)           |
 
 Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços padrão são **de exemplo**: o usuário ajusta pela tela e fica salvo no aparelho.
 

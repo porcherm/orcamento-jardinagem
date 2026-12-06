@@ -545,6 +545,27 @@ textarea {
   outline: 3px solid var(--foco);
 }
 
+/* ---------- Passo Extras: rota e mapa ---------- */
+.rota {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.mapa-rota {
+  height: 260px;
+  border-radius: 12px;
+  border: 1.5px solid var(--borda-campo);
+  background: var(--campo);
+  z-index: 0; /* o Leaflet usa z-index alto; não deixa passar por cima do cabeçalho */
+  isolation: isolate;
+}
+.resultado-rota {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* ---------- Passo 3 e Preços: linhas "rótulo | campo" ---------- */
 .lista-campos {
   padding-block: 4px;
