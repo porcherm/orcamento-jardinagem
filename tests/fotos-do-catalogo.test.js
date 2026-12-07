@@ -8,12 +8,10 @@ import { renderizarCatalogoNoOrcamento } from '../src/ui/componentes-catalogo.js
 
 const RAIZ = resolve(import.meta.dirname, '..');
 const catalogo = criarCatalogoPadrao();
-// Acabamentos sem foto livre: o item aparece só com o nome.
-const SEM_FOTO = new Set(['limitador-de-grama', 'pisante']);
-const comFoto = catalogo.filter((item) => !SEM_FOTO.has(item.id));
+const comFoto = catalogo;
 
 describe('fotos do catálogo', () => {
-  it('todo item do catálogo (fora os acabamentos) tem foto, e o arquivo existe e é um JPEG', async () => {
+  it('todo item do catálogo tem foto, e o arquivo existe e é um JPEG', async () => {
     for (const item of comFoto) {
       const caminho = caminhoDaFoto(item.id);
       assert.ok(caminho, `sem foto: ${item.id}`);

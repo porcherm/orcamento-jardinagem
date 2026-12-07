@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Mapa do passo Extras: a pessoa digita o local de partida e o de chegada,
  * o app traça a rota, mede os km e preenche o deslocamento (km × preço por km).
  * O mapa (Leaflet + OpenStreetMap) só é baixado quando o passo aparece na tela.
@@ -7,6 +7,7 @@ import { PRECO_POR_KM, metrosParaKm, valorDoDeslocamento } from '../domain/deslo
 import { acharEndereco, calcularRota } from '../infra/rota.js';
 import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 import { buscarPorId } from './tela.js';
+import { ligarInterruptor } from './interruptor.js';
 import { numeroParaCampo, paraNumeroPositivo } from '../shared/numeros.js';
 
 const LEAFLET = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet';
@@ -101,6 +102,14 @@ function descreverResultado(kmSalvo) {
   return `${formatarNumero(km)} km × ${formatarMoeda(PRECO_POR_KM)} = ${formatarMoeda(valorDoDeslocamento(km))}`;
 }
 
+/** Baixa o mapa só quando a pessoa chega ao passo (o elemento só ganha tamanho então). */
+function aoFicarVisivel(elemento, aoVisivel) {
+  new IntersectionObserver((entradas, observador) => {
+    if (!entradas.some((entrada) => entrada.isIntersecting)) return;
+    observador.disconnect();
+    aoVisivel();
+  }).observe(elemento);
+}
 /**
  * @param {import('./tela.js').Tela} tela
  * @param {{
@@ -109,14 +118,14 @@ function descreverResultado(kmSalvo) {
  * }} opcoes
  */
 export function criarMapaDeRota(tela, { obterPedido, aoMudarPedido }) {
-  /** @type {HTMLInputElement} */
-  const partida = buscarPorId('partida');
-  /** @type {HTMLInputElement} */
-  const chegada = buscarPorId('chegada');
+  const [partida, chegada] = /** @type {HTMLInputElement[]} */ ([buscarPorId('partida'), buscarPorId('chegada')]);
   const botao = /** @type {HTMLButtonElement} */ (buscarPorId('calcular-rota'));
   const resultado = buscarPorId('resultado-rota');
   const elementoDoMapa = buscarPorId('mapa-rota');
   const mapa = criarCamadaDoMapa(elementoDoMapa);
+  const interruptor = ligarInterruptor(buscarPorId('usar-rota'), buscarPorId('rota-campos'), (usarRota) =>
+    aoMudarPedido({ usarRota }),
+  );
   let calculando = false;
 
   const escrever = (texto) => {
@@ -147,12 +156,9 @@ export function criarMapaDeRota(tela, { obterPedido, aoMudarPedido }) {
     }
   }
 
-  // Baixa o mapa só quando a pessoa chega ao passo (o elemento passa a ter tamanho).
-  new IntersectionObserver((entradas, observador) => {
-    if (!entradas.some((entrada) => entrada.isIntersecting)) return;
-    observador.disconnect();
-    mapa.iniciar().catch(() => escrever('Não consegui carregar o mapa. Digite o valor do deslocamento abaixo.'));
-  }).observe(elementoDoMapa);
+  aoFicarVisivel(elementoDoMapa, () =>
+    mapa.iniciar().catch(() => escrever('Não consegui carregar o mapa. Digite o valor do deslocamento abaixo.')),
+  );
 
   botao.addEventListener('click', calcular);
   for (const entrada of [partida, chegada]) {
@@ -169,6 +175,7 @@ export function criarMapaDeRota(tela, { obterPedido, aoMudarPedido }) {
     desenhar() {
       const pedido = obterPedido();
       mapa.limpar();
+      interruptor.definir(pedido.usarRota);
       partida.value = pedido.partida;
       chegada.value = pedido.chegada;
       escrever(descreverResultado(pedido.km));
