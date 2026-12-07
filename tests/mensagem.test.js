@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarLinkDoWhatsApp, montarMensagem } from '../src/domain/mensagem.js';
+import { montarMensagem } from '../src/domain/mensagem.js';
 
 const resultado = {
   areaTotal: 96,
@@ -73,12 +73,6 @@ describe('montarMensagem', () => {
     const mensagem = montar({ resultado: vazio });
     assert.match(mensagem, /Serviço: —/);
     assert.doesNotMatch(mensagem, /APROVADO/);
-  });
-});
-
-describe('criarLinkDoWhatsApp', () => {
-  it('codifica o texto na URL', () => {
-    assert.equal(criarLinkDoWhatsApp('Olá & tchau'), 'https://wa.me/?text=Ol%C3%A1%20%26%20tchau');
   });
 });
 

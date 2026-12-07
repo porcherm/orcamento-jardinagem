@@ -103,13 +103,3 @@ const descreverItemComValor = (item) =>
 
 /** @param {Array<string|false>} linhas */
 const linhasPreenchidas = (linhas) => linhas.filter(Boolean).join('\n');
-
-/**
- * Link que abre o WhatsApp com a mensagem já escrita (o usuário escolhe o contato).
- *
- * @param {string} mensagem
- * @returns {string}
- */
-export function criarLinkDoWhatsApp(mensagem) {
-  return `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
-}

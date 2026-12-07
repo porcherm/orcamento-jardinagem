@@ -77,6 +77,7 @@ const ARQUIVOS = [
   './src/app/sincronizador.js',
   './src/domain/catalogo.js',
   './src/domain/deslocamento.js',
+  './src/domain/documento.js',
   './src/domain/formas.js',
   './src/domain/historico.js',
   './src/domain/link-do-cliente.js',
@@ -107,6 +108,7 @@ const ARQUIVOS = [
   './src/ui/componentes-salvos.js',
   './src/ui/componentes.js',
   './src/ui/desenho-terreno.js',
+  './src/ui/enviar-pdf.js',
   './src/ui/eventos-do-terreno.js',
   './src/ui/fotos-do-catalogo.js',
   './src/ui/html.js',
@@ -117,17 +119,22 @@ const ARQUIVOS = [
   './src/ui/mudar-status.js',
   './src/ui/navegacao.js',
   './src/ui/passo-plantas.js',
+  './src/ui/pdf.js',
   './src/ui/tela.js',
   './src/ui/total-do-rodape.js',
   './src/ui/transicoes.js',
   './src/ui/visao-do-cliente.js',
 ];
 
-/** Biblioteca do login e do banco, para o app continuar abrindo sem internet (mesma versão de src/infra/firebase.js). */
-const ARQUIVOS_DA_FIREBASE = [
+/**
+ * Bibliotecas de fora, para o app continuar funcionando sem internet: login e banco
+ * (mesma versão de src/infra/firebase.js) e o gerador de PDF (mesma versão de src/ui/pdf.js).
+ */
+const ARQUIVOS_DE_FORA = [
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',
   'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js',
+  'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
 ];
 
 self.addEventListener('install', (evento) => {
@@ -139,7 +146,7 @@ self.addEventListener('install', (evento) => {
       .then(async (cache) => {
         await cache.addAll(ARQUIVOS.map((arquivo) => new Request(arquivo, { cache: 'reload' })));
         // Separado: se o servidor de fora falhar, o resto do app ainda é instalado.
-        await cache.addAll(ARQUIVOS_DA_FIREBASE).catch(() => {});
+        await cache.addAll(ARQUIVOS_DE_FORA).catch(() => {});
       })
       .then(() => self.skipWaiting()),
   );
@@ -160,7 +167,7 @@ self.addEventListener('activate', (evento) => {
  * Arquivos do app (página, scripts, estilos, ícones): rede primeiro, cache se estiver offline.
  * Assim a página e o CSS/JS vêm sempre da mesma versão quando há internet;
  * com cache primeiro, logo depois de uma publicação o HTML novo chegava com o CSS antigo.
- * Arquivos fixos de fora (fontes e biblioteca da Firebase): cache primeiro, porque não mudam.
+ * Arquivos fixos de fora (fontes, biblioteca da Firebase e gerador de PDF): cache primeiro, porque não mudam.
  * O resto passa direto, sem guardar: o login (/__/ e as chamadas à Google) precisa vir sempre da rede.
  */
 self.addEventListener('fetch', (evento) => {
@@ -174,6 +181,7 @@ self.addEventListener('fetch', (evento) => {
 
 function ehArquivoFixoDeFora({ hostname, pathname }) {
   if (hostname === 'fonts.googleapis.com' || hostname === 'fonts.gstatic.com') return true;
+  if (hostname === 'cdn.jsdelivr.net') return pathname.startsWith('/npm/jspdf@');
   return hostname === 'www.gstatic.com' && pathname.startsWith('/firebasejs/');
 }
 

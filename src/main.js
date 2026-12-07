@@ -37,8 +37,9 @@ import { criarMudancaDeStatus } from './ui/mudar-status.js';
 import { criarAbaPrecos } from './ui/aba-precos.js';
 import { criarAbaConta } from './ui/aba-conta.js';
 import { criarPassoPlantas } from './ui/passo-plantas.js';
-import { copiarTexto } from './ui/area-de-transferencia.js';
+import { copiarChavePix, copiarTexto } from './ui/area-de-transferencia.js';
 import { criarTotalDoRodape } from './ui/total-do-rodape.js';
+import { ligarEnvioDePdf } from './ui/enviar-pdf.js';
 
 const tela = obterElementosDaTela();
 
@@ -50,6 +51,8 @@ let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
 let pedido = carregarRascunho();
 let resultado = calcularOrcamento(pedido, config);
+/** @type {import('./domain/documento.js').DocumentoDoOrcamento} */
+let documentoAtual;
 
 const navegacao = criarNavegacaoDaTela(tela, {
   inicial: normalizarNavegacao(armazenamento.ler(CHAVES.NAVEGACAO, null)),
@@ -199,7 +202,7 @@ function atualizarResultado() {
     criadoEm: historico.find((item) => item.id === pedido.id)?.criadoEm ?? Date.now(),
   });
   tela.mensagem.value = envio.mensagem;
-  tela.whatsapp.href = envio.linkDoWhatsApp;
+  documentoAtual = envio.documento;
   tela.copiarPix.hidden = !config.contato.pix;
   passoPlantas.desenharEscolhidos(resultado);
 
@@ -244,11 +247,6 @@ async function copiarOrcamento() {
   tela.detalhesMensagem.open = true;
   tela.mensagem.select();
   aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
-}
-
-async function copiarPix() {
-  const copiou = await copiarTexto(config.contato.pix);
-  aviso.mostrar(copiou ? 'Chave Pix copiada! É só colar na conversa.' : `Copie a chave: ${config.contato.pix}`);
 }
 
 function comecarNovoOrcamento() {
@@ -345,8 +343,12 @@ function registrarEventosDosServicos() {
 
 function registrarEventosDasAcoes() {
   tela.copiar.addEventListener('click', copiarOrcamento);
-  tela.whatsapp.addEventListener('click', () => salvarOrcamento({ silencioso: true, enviado: true }));
-  tela.copiarPix.addEventListener('click', copiarPix);
+  ligarEnvioDePdf(tela.enviarPdf, {
+    obterDocumento: () => (resultado.total > 0 ? documentoAtual : null),
+    aoEnviar: () => salvarOrcamento({ silencioso: true, enviado: true }),
+    aviso,
+  });
+  tela.copiarPix.addEventListener('click', () => copiarChavePix(config.contato.pix, aviso));
   tela.salvar.addEventListener('click', () => salvarOrcamento());
   tela.novo.addEventListener('click', comecarNovoOrcamento);
 }
