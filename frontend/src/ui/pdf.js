@@ -88,22 +88,32 @@ function dadosDoCliente(pdf, documento, y) {
   return atual + 6;
 }
 
-function tabelaDeItens(pdf, documento, y) {
+/**
+ * Tabela com faixa de título. Sem `valor` nas linhas, sai só a lista.
+ *
+ * @param {any} pdf
+ * @param {{titulo: string, coluna?: string, linhas: {descricao: string, valor?: string}[]}} tabela
+ * @param {number} y
+ */
+function desenharTabela(pdf, { titulo, coluna = '', linhas }, y) {
+  if (!linhas.length) return y;
+  const inicio = garantirEspaco(pdf, y, 22);
   pdf.setFillColor(...VERDE);
-  pdf.rect(PAGINA.margem, y - 5.5, LARGURA_UTIL, 8, 'F');
+  pdf.rect(PAGINA.margem, inicio - 5.5, LARGURA_UTIL, 8, 'F');
   const branco = { negrito: true, cor: [255, 255, 255] };
-  escrever(pdf, 'Descrição', [PAGINA.margem + 3, y], branco);
-  escrever(pdf, 'Valor', [DIREITA - 3, y], { ...branco, alinhar: 'right' });
+  escrever(pdf, titulo, [PAGINA.margem + 3, inicio], branco);
+  if (coluna) escrever(pdf, coluna, [DIREITA - 3, inicio], { ...branco, alinhar: 'right' });
 
-  let atual = y + 9;
-  for (const item of documento.itens) {
+  let atual = inicio + 9;
+  for (const { descricao, valor } of linhas) {
     atual = garantirEspaco(pdf, atual, 14);
-    const altura = escrever(pdf, item.descricao, [PAGINA.margem + 3, atual], { largura: LARGURA_UTIL - 45 });
-    escrever(pdf, item.valor, [DIREITA - 3, atual], { alinhar: 'right' });
+    const largura = LARGURA_UTIL - (valor ? 45 : 6);
+    const altura = escrever(pdf, descricao, [PAGINA.margem + 3, atual], { largura });
+    if (valor) escrever(pdf, valor, [DIREITA - 3, atual], { alinhar: 'right' });
     linhaHorizontal(pdf, atual + altura - 2);
     atual += altura + 3;
   }
-  return atual;
+  return atual + 6;
 }
 
 function totalEPagamento(pdf, documento, y) {
@@ -125,16 +135,8 @@ function totalEPagamento(pdf, documento, y) {
   return atual;
 }
 
-function aprovacaoEAssinaturas(pdf, documento, y) {
-  let atual = y;
-  if (documento.link) {
-    atual = garantirEspaco(pdf, atual + 10, 6);
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(11);
-    pdf.setTextColor(...VERDE);
-    pdf.textWithLink('Clique aqui para ver e aprovar o orçamento', PAGINA.margem, atual, { url: documento.link });
-  }
-  atual = garantirEspaco(pdf, atual + 28, 8);
+function assinaturas(pdf, documento, y) {
+  const atual = garantirEspaco(pdf, y + 28, 8);
   pdf.setDrawColor(...CINZA);
   pdf.setLineWidth(0.3);
   const meio = { tamanho: 9, cor: CINZA, alinhar: 'center' };
@@ -155,8 +157,10 @@ export function gerarPdf(JsPdf, documento, logo) {
   pdf.setProperties({ title: `${documento.titulo} ${documento.codigo}`, author: documento.negocio });
   let y = cabecalho(pdf, documento, logo);
   y = dadosDoCliente(pdf, documento, y);
-  y = tabelaDeItens(pdf, documento, y);
+  const servicos = documento.servicos.map((descricao) => ({ descricao }));
+  y = desenharTabela(pdf, { titulo: 'Serviços', linhas: servicos }, y);
+  y = desenharTabela(pdf, { titulo: 'Produtos', coluna: 'Valor', linhas: documento.produtos }, y);
   y = totalEPagamento(pdf, documento, y);
-  aprovacaoEAssinaturas(pdf, documento, y);
+  assinaturas(pdf, documento, y);
   return pdf.output('blob');
 }

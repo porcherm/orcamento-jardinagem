@@ -19,24 +19,30 @@ const montar = (extra = {}) =>
     contato: { telefone: '', pix: 'cris@pix.com' },
     codigo: 'ABC123',
     data: new Date(2026, 11, 7, 12).getTime(),
-    link: '',
     ...extra,
   });
 const semEspacoEspecial = (texto) => texto.replace(/ /g, ' ');
 
 describe('documento do PDF', () => {
-  it('leva cliente, itens, total, código e data', () => {
+  it('leva cliente, serviços, produtos, total, código e data', () => {
     const documento = montar();
     assert.deepEqual(documento.dados, [
       { rotulo: 'Cliente', valor: 'Dona Lúcia' },
       { rotulo: 'Área', valor: '96 m²' },
     ]);
-    assert.equal(semEspacoEspecial(documento.itens[0].valor), 'R$ 124,80');
-    assert.equal(documento.itens[1].valor, 'a combinar');
+    assert.deepEqual(documento.servicos, ['Corte de grama'], 'serviço sai sem valor');
+    assert.deepEqual(documento.produtos, [{ descricao: 'Pisante', valor: 'a combinar' }]);
     assert.equal(semEspacoEspecial(documento.total), 'R$ 124,80');
     assert.equal(documento.data, '7 de dezembro de 2026');
     assert.equal(documento.nomeDoArquivo, 'orcamento-ABC123.pdf');
     assert.deepEqual(documento.pagamento, ['Pix: cris@pix.com']);
+  });
+
+  it('o frete vai na tabela de produtos, com valor', () => {
+    const frete = { tipo: 'frete', descricao: 'Frete dos produtos', valor: 30 };
+    const documento = montar({ resultado: { ...resultado, itens: [frete] } });
+    assert.deepEqual(documento.servicos, []);
+    assert.equal(semEspacoEspecial(documento.produtos[0].valor), 'R$ 30,00');
   });
 
   it('avisa quando foi cobrado o valor mínimo', () => {

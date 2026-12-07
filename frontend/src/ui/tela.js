@@ -41,6 +41,7 @@ export function obterElementosDaTela() {
     dificuldades: elemento('dificuldades'),
     deslocamento: campo('deslocamento'),
     descarte: campo('descarte'),
+    frete: campo('frete'),
     desenho: elemento('desenho'),
     areaTotal: elemento('area-total'),
     total: elemento('total'),

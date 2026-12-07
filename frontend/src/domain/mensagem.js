@@ -20,7 +20,7 @@ export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
  * @returns {string}
  */
 export function montarMensagem({ cliente, endereco, resultado, contato, codigo = '', linkDoCliente = '' }) {
-  const materiais = resultado.itens.filter((item) => item.tipo === 'material');
+  const materiais = resultado.itens.filter((item) => ['material', 'frete'].includes(item.tipo));
   const temPreco = resultado.total > 0;
 
   return [
@@ -56,21 +56,19 @@ function secaoDoLocal(endereco, { areaTotal, itens }) {
 }
 
 /**
- * Serviços e extras (deslocamento, descarte), cada um com o seu valor.
+ * Serviços e extras (deslocamento, descarte), só listados: o valor deles entra apenas no total.
  * @param {import('./orcamento.js').ResultadoDoOrcamento} resultado
  */
 function secaoDeServicos({ areaTotal, itens }) {
   const servicos = itens.filter((item) => item.tipo === 'servico');
-  const extras = itens.filter((item) => !['servico', 'material'].includes(item.tipo));
+  const extras = itens.filter((item) => !['servico', 'material', 'frete'].includes(item.tipo));
   const area = `${formatarNumero(areaTotal)} m²`;
   if (!servicos.length && !extras.length) return itens.length ? '' : 'Serviço: —';
 
   return linhasPreenchidas([
     '*Serviços:*',
-    ...servicos.map(
-      (item) => `*${item.descricao}*${item.fator === undefined ? '' : ` (${area})`}: ${formatarMoeda(item.valor)}`,
-    ),
-    ...extras.map(descreverItemComValor),
+    ...servicos.map((item) => `*${item.descricao}*${item.fator === undefined ? '' : ` (${area})`}`),
+    ...extras.map((item) => item.descricao),
   ]);
 }
 

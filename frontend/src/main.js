@@ -43,6 +43,9 @@ import { ligarEnvioDePdf } from './ui/enviar-pdf.js';
 
 const tela = obterElementosDaTela();
 
+/** Campos de texto que vão direto para o pedido, com o mesmo nome. */
+const CAMPOS_DIGITADOS = /** @type {const} */ (['cliente', 'endereco', 'deslocamento', 'descarte', 'frete']);
+
 const armazenamento = criarArmazenamento(undefined, prefixoDaConta());
 const aviso = criarAviso(tela.aviso);
 const totalDoRodape = criarTotalDoRodape(tela.barraValor, () => abaRendimentos.aoMostrar());
@@ -153,10 +156,7 @@ function trocarHistorico(novoHistorico) {
 // ---------- Desenho da tela ----------
 
 function desenharFormulario() {
-  tela.cliente.value = pedido.cliente;
-  tela.endereco.value = pedido.endereco;
-  tela.deslocamento.value = String(pedido.deslocamento);
-  tela.descarte.value = String(pedido.descarte);
+  for (const nome of CAMPOS_DIGITADOS) tela[nome].value = String(pedido[nome]);
   mapaDeRota.desenhar();
   desenharPartes();
   desenharServicos();
@@ -308,7 +308,7 @@ function registrarEventos() {
 }
 
 function registrarEventosDoCliente() {
-  for (const nome of /** @type {const} */ (['cliente', 'endereco', 'deslocamento', 'descarte'])) {
+  for (const nome of CAMPOS_DIGITADOS) {
     tela[nome].addEventListener('input', () =>
       alterarPedido(Pedido.alterarCampos(pedido, { [nome]: tela[nome].value })),
     );
