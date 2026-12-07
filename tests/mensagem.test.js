@@ -18,9 +18,8 @@ const semContato = { telefone: '', pix: '' };
 const normalizarEspacos = (texto) => texto.replace(/ /g, ' ');
 
 describe('montarMensagem', () => {
-  const data = new Date(2026, 11, 5, 12).getTime();
   const montar = (extra = {}) =>
-    normalizarEspacos(montarMensagem({ cliente: '', endereco: '', resultado, contato: semContato, data, ...extra }));
+    normalizarEspacos(montarMensagem({ cliente: '', endereco: '', resultado, contato: semContato, ...extra }));
 
   it('monta o orçamento completo, com o valor de cada item', () => {
     const mensagem = montar({
@@ -43,8 +42,6 @@ describe('montarMensagem', () => {
         '',
         '*Total: R$ 204,80*',
         '',
-        'Válido até 12/12.',
-        '',
         'Pix: cris@pix.com',
         'Contato: (51) 99999-0000',
         '',
@@ -61,10 +58,6 @@ describe('montarMensagem', () => {
     assert.doesNotMatch(mensagem, /\n{3,}/, 'não deve sobrar linha em branco dupla');
   });
 
-  it('a validade passa para o mês e o ano seguintes', () => {
-    assert.match(montar({ data: new Date(2026, 11, 28, 12).getTime() }), /Válido até 04\/01\./);
-  });
-
   it('avisa quando o total é o valor mínimo', () => {
     const minimo = { ...resultado, valorMinimoAplicado: true, total: 250 };
     assert.match(montar({ resultado: minimo }), /Inclui o valor mínimo de serviço\n\*Total: R\$ 250,00\*/);
@@ -75,11 +68,11 @@ describe('montarMensagem', () => {
     assert.match(montar({ resultado: soPodas }), /Área: 96 m²\n\n\*Serviços:\*\n\*Podas/);
   });
 
-  it('sem nada a cobrar mostra um traço, sem validade nem pedido de aprovação', () => {
+  it('sem nada a cobrar mostra um traço, sem pedido de aprovação', () => {
     const vazio = { ...resultado, itens: [], total: 0, areaTotal: 0 };
     const mensagem = montar({ resultado: vazio });
     assert.match(mensagem, /Serviço: —/);
-    assert.doesNotMatch(mensagem, /Válido até|APROVADO/);
+    assert.doesNotMatch(mensagem, /APROVADO/);
   });
 });
 

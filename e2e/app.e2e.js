@@ -797,7 +797,7 @@ describe('link para o cliente aprovar', () => {
     const pagina2 = await paginaDoCliente.locator('#tela-cliente').innerText();
     assert.match(pagina2, /Para Dona Lúcia/);
     assert.match(pagina2, /Corte de grama/);
-    assert.match(pagina2, /Válido até \d/);
+    assert.doesNotMatch(pagina2, /Válido até/);
     assert.equal((await paginaDoCliente.locator('#total-cliente').innerText()).replace(/\u00a0/g, ' '), 'R$ 144,80');
 
     const aprovar = await paginaDoCliente.getAttribute('#aprovar', 'href');

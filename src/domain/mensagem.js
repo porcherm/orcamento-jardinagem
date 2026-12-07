@@ -2,28 +2,12 @@ import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 
 export const NOME_DO_NEGOCIO = 'Cristiano Jardinagens';
 
-/** Por quantos dias o preço vale, contados da data do orçamento. */
-export const DIAS_DE_VALIDADE = 7;
-
-/**
- * @param {number} data  timestamp do orçamento
- * @returns {Date} último dia em que o preço vale
- */
-export function calcularValidade(data) {
-  const validade = new Date(data);
-  validade.setDate(validade.getDate() + DIAS_DE_VALIDADE);
-  return validade;
-}
-
-const formatadorDeDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' });
-
 /**
  * @typedef {Object} DadosDaMensagem
  * @property {string} cliente
  * @property {string} endereco
  * @property {import('./orcamento.js').ResultadoDoOrcamento} resultado
  * @property {{telefone: string, pix: string}} contato
- * @property {number} [data]          timestamp do orçamento, de onde conta a validade
  * @property {string} [codigo]        código curto do orçamento
  * @property {string} [linkDoCliente] link para o cliente ver e aprovar
  */
@@ -35,7 +19,7 @@ const formatadorDeDia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month
  * @param {DadosDaMensagem} dados
  * @returns {string}
  */
-export function montarMensagem({ cliente, endereco, resultado, contato, data = 0, codigo = '', linkDoCliente = '' }) {
+export function montarMensagem({ cliente, endereco, resultado, contato, codigo = '', linkDoCliente = '' }) {
   const materiais = resultado.itens.filter((item) => item.tipo === 'material');
   const temPreco = resultado.total > 0;
 
@@ -45,7 +29,6 @@ export function montarMensagem({ cliente, endereco, resultado, contato, data = 0
     secaoDeServicos(resultado),
     secaoDeMateriais(materiais),
     secaoDoTotal(resultado),
-    temPreco && data > 0 && `Válido até ${formatadorDeDia.format(calcularValidade(data))}.`,
     secaoDePagamento(contato),
     linkDoCliente && `👉 Toque para ver e aprovar:\n${linkDoCliente}`,
     despedida(temPreco),
