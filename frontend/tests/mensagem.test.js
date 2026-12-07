@@ -21,7 +21,7 @@ describe('montarMensagem', () => {
   const montar = (extra = {}) =>
     normalizarEspacos(montarMensagem({ cliente: '', endereco: '', resultado, contato: semContato, ...extra }));
 
-  it('monta o orçamento completo, com o valor de cada item', () => {
+  it('monta o orçamento completo, com os serviços sem valor', () => {
     const mensagem = montar({
       cliente: ' Dona Lúcia ',
       endereco: 'Morada do Vale',
@@ -36,9 +36,9 @@ describe('montarMensagem', () => {
         'Local: Morada do Vale',
         '',
         '*Serviços:*',
-        '*Corte de grama* (96 m²): R$ 124,80',
-        '*Podas (2 plantas)*: R$ 60,00',
-        'Deslocamento: R$ 20,00',
+        '*Corte de grama* (96 m²)',
+        '*Podas (2 plantas)*',
+        'Deslocamento',
         '',
         '*Total: R$ 204,80*',
         '',
@@ -56,6 +56,11 @@ describe('montarMensagem', () => {
     assert.match(mensagem, /^Olá! 🌿\n/);
     assert.doesNotMatch(mensagem, /Local:|Pix:|Contato:/);
     assert.doesNotMatch(mensagem, /\n{3,}/, 'não deve sobrar linha em branco dupla');
+  });
+
+  it('o frete aparece junto dos produtos, com valor', () => {
+    const itens = [...resultado.itens, { tipo: 'frete', descricao: 'Frete dos produtos', valor: 30 }];
+    assert.match(montar({ resultado: { ...resultado, itens } }), /\*Produtos:\*\nFrete dos produtos: R\$ 30,00/);
   });
 
   it('avisa quando o total é o valor mínimo', () => {

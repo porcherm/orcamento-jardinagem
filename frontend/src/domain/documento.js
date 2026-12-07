@@ -5,6 +5,9 @@
 import { NOME_DO_NEGOCIO } from './mensagem.js';
 import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 
+/** O frete acompanha os produtos: aparece na tabela deles, com valor. */
+const ehDeProduto = (item) => item.tipo === 'material' || item.tipo === 'frete';
+
 const formatadorDeData = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' });
 
 /**
@@ -26,11 +29,11 @@ export const limparParaPdf = (texto) =>
  * @property {string} codigo
  * @property {string} data
  * @property {{rotulo: string, valor: string}[]} dados      cliente, local e área
- * @property {{descricao: string, valor: string}[]} itens
+ * @property {string[]} servicos   serviços e extras, só listados (sem valor)
+ * @property {{descricao: string, valor: string}[]} produtos
  * @property {string} observacao   vazio quando não há
  * @property {string} total
  * @property {string[]} pagamento  linhas de Pix e contato
- * @property {string} link         página para o cliente aprovar ('' quando não há)
  * @property {string} nomeDoArquivo
  */
 
@@ -41,10 +44,9 @@ export const limparParaPdf = (texto) =>
  * @param {{telefone: string, pix: string}} entrada.contato
  * @param {string} entrada.codigo
  * @param {number} entrada.data
- * @param {string} entrada.link
  * @returns {DocumentoDoOrcamento}
  */
-export function montarDocumento({ pedido, resultado, contato, codigo, data, link }) {
+export function montarDocumento({ pedido, resultado, contato, codigo, data }) {
   const dados = [
     { rotulo: 'Cliente', valor: limparParaPdf(pedido.cliente) },
     { rotulo: 'Local', valor: limparParaPdf(pedido.endereco) },
@@ -60,14 +62,14 @@ export function montarDocumento({ pedido, resultado, contato, codigo, data, link
     codigo,
     data: formatadorDeData.format(new Date(data)),
     dados: dados.filter((linha) => linha.valor),
-    itens: resultado.itens.map((item) => ({
+    servicos: resultado.itens.filter((item) => !ehDeProduto(item)).map((item) => limparParaPdf(item.descricao)),
+    produtos: resultado.itens.filter(ehDeProduto).map((item) => ({
       descricao: limparParaPdf(item.descricao),
       valor: item.aCombinar ? 'a combinar' : formatarMoeda(item.valor),
     })),
     observacao: resultado.valorMinimoAplicado ? 'Inclui o valor mínimo de serviço.' : '',
     total: formatarMoeda(resultado.total),
     pagamento: pagamento.filter(Boolean),
-    link,
     nomeDoArquivo: `orcamento-${codigo}.pdf`,
   };
 }

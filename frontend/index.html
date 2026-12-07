@@ -130,9 +130,6 @@
 
         <section class="passo" data-passo="2" aria-labelledby="titulo-plantas" hidden>
           <h2 id="titulo-plantas" tabindex="-1">Vai plantar ou levar material?</h2>
-          <p class="nota">
-            Opcional. Toque em + para incluir. Os preços ficam na aba Preços; sem preço sai "a combinar".
-          </p>
           <div class="cartao escolhidos" id="escolhidos" aria-live="polite"></div>
           <label for="busca-catalogo" class="so-leitor">Buscar planta ou material</label>
           <div class="busca">
@@ -191,6 +188,12 @@
               <label for="descarte">Descarte de resíduos <small>levar galhos e mato</small></label>
               <span class="dinheiro"
                 ><span>R$</span><input id="descarte" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
+              /></span>
+            </div>
+            <div class="linha-campo">
+              <label for="frete">Frete dos produtos <small>entrega de plantas e materiais</small></label>
+              <span class="dinheiro"
+                ><span>R$</span><input id="frete" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
               /></span>
             </div>
           </div>
@@ -252,7 +255,6 @@
           <input id="busca" type="text" placeholder="Buscar cliente, bairro ou código" autocomplete="off" />
         </div>
         <ul class="historico" id="lista-historico"></ul>
-        <p class="nota">Ficam salvos neste celular. Enviar ou copiar já salva sozinho.</p>
       </div>
 
       <!-- ===== Aba Rendimentos ===== -->

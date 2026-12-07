@@ -22,12 +22,13 @@ export const QUANTIDADE_PADRAO = 1;
  * @property {string} dificuldade
  * @property {string|number} deslocamento
  * @property {string|number} descarte
+ * @property {string|number} [frete]   frete dos produtos
  * @property {Record<string, string|number>} [materiais]  quantidade por id do catálogo
  */
 
 /**
  * @typedef {Object} ItemDoOrcamento
- * @property {'servico'|'material'|'deslocamento'|'descarte'} tipo
+ * @property {'servico'|'material'|'deslocamento'|'descarte'|'frete'} tipo
  * @property {string} descricao
  * @property {number} valor
  * @property {number} [fator]   Multiplicador de dificuldade aplicado (só serviços por m²).
@@ -58,7 +59,7 @@ export function quantidadeDoServico(pedido, idDoServico) {
  * - Serviços por m²: área total × preço × fator de dificuldade.
  * - Serviços por unidade (ex.: poda): quantidade × preço (sem fator).
  * - Plantas e materiais do catálogo: quantidade × preço (sem fator); sem preço = "a combinar".
- * - Deslocamento e descarte são somados no fim.
+ * - Deslocamento, descarte e frete dos produtos são somados no fim.
  * - Se houver algo a cobrar e o total ficar abaixo do mínimo, cobra o mínimo.
  *
  * @param {Pedido} pedido
@@ -111,6 +112,7 @@ function calcularItensExtras(pedido) {
   const extras = [
     { tipo: 'deslocamento', descricao: 'Deslocamento', valor: paraNumeroPositivo(pedido.deslocamento) },
     { tipo: 'descarte', descricao: 'Descarte de resíduos', valor: paraNumeroPositivo(pedido.descarte) },
+    { tipo: 'frete', descricao: 'Frete dos produtos', valor: paraNumeroPositivo(pedido.frete) },
   ];
   return extras.filter((item) => item.valor > 0);
 }
