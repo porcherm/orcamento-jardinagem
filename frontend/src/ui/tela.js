@@ -47,7 +47,7 @@ export function obterElementosDaTela() {
     avisoMinimo: elemento('aviso-minimo'),
     detalhamento: elemento('detalhamento'),
     copiar: elemento('copiar'),
-    whatsapp: /** @type {HTMLAnchorElement} */ (buscarPorId('whatsapp')),
+    enviarPdf: elemento('enviar-pdf'),
     salvar: elemento('salvar'),
     novo: elemento('novo'),
     aviso: elemento('aviso'),

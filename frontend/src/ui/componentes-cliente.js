@@ -1,7 +1,7 @@
 /**
  * Página que o cliente vê ao abrir o link do orçamento. Função pura; tudo que veio do link é escapado.
  */
-import { NOME_DO_NEGOCIO, calcularValidade } from '../domain/mensagem.js';
+import { NOME_DO_NEGOCIO } from '../domain/mensagem.js';
 import { criarLinkDeResposta } from '../domain/link-do-cliente.js';
 import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 import { escaparHtml } from './html.js';
@@ -32,10 +32,6 @@ export function renderizarVisaoDoCliente(orcamento) {
   const para = orcamento.cliente ? `Para <b>${escaparHtml(orcamento.cliente)}</b>` : 'Seu orçamento';
   const local = orcamento.endereco ? ` · ${escaparHtml(orcamento.endereco)}` : '';
   const data = orcamento.data ? ` · ${escaparHtml(formatadorDeData.format(new Date(orcamento.data)))}` : '';
-  const validade =
-    orcamento.data && orcamento.total > 0
-      ? `<p class="nota">Válido até ${escaparHtml(formatadorDeData.format(calcularValidade(orcamento.data)))}</p>`
-      : '';
   const linhas = orcamento.itens
     .map(
       (item) =>
@@ -54,7 +50,6 @@ export function renderizarVisaoDoCliente(orcamento) {
     <div class="cartao resumo">
       <p class="cliente-para">${para}${local}</p>
       <p class="nota">Código ${escaparHtml(orcamento.codigo || '—')}${data}</p>
-      ${validade}
       <div class="resumo-area"><span>Área total</span><b>${escaparHtml(formatarNumero(orcamento.area))} m²</b></div>
       <table class="detalhes"><tbody>${linhas}</tbody></table>
       ${orcamento.minimo ? '<div class="minimo" style="display:block">Inclui o valor mínimo de serviço</div>' : ''}

@@ -12,3 +12,12 @@ export async function copiarTexto(texto) {
     return false;
   }
 }
+
+/**
+ * @param {string} pix
+ * @param {{mostrar: (texto: string) => void}} aviso
+ */
+export async function copiarChavePix(pix, aviso) {
+  const copiou = await copiarTexto(pix);
+  aviso.mostrar(copiou ? 'Chave Pix copiada! É só colar na conversa.' : `Copie a chave: ${pix}`);
+}

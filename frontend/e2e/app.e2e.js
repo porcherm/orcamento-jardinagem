@@ -8,8 +8,9 @@
  */
 import { after, before, beforeEach, afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { criarServidor } from '../scripts/servidor.js';
+import { criarServidor } from '../../scripts/servidor.js';
 import { BIBLIOTECA_DA_FIREBASE, usarFirebaseFalso } from './firebase-falso.js';
 
 const CELULAR = { width: 390, height: 844 };
@@ -356,11 +357,15 @@ describe('ações do orçamento', () => {
     assert.equal(await pagina.locator('#lista-historico li').count(), 1);
   });
 
-  it('o link do WhatsApp leva a mensagem, e dá pra ver a mensagem antes', async () => {
+  it('Enviar PDF gera o arquivo, salva no histórico, e dá pra ver a mensagem antes', async () => {
     await irParaPasso(PASSO.ENVIAR);
-    const link = await pagina.getAttribute('#whatsapp', 'href');
-    assert.ok(link?.startsWith('https://wa.me/?text='));
-    assert.equal(decodeURIComponent(link.split('text=')[1]), await pagina.locator('#mensagem').inputValue());
+    // Sem compartilhar arquivo (como num computador), o PDF é baixado.
+    await pagina.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false }));
+    const [download] = await Promise.all([pagina.waitForEvent('download'), pagina.click('#enviar-pdf')]);
+    assert.match(download.suggestedFilename(), /^orcamento-[A-Z0-9]{6}\.pdf$/);
+    const bytes = await readFile(await download.path());
+    assert.equal(bytes.subarray(0, 4).toString(), '%PDF');
+    assert.equal(await pagina.locator('#lista-historico li').count(), 1);
 
     assert.equal(await pagina.locator('#mensagem').isVisible(), false, 'começa escondida');
     await pagina.click('#detalhes-mensagem summary');
@@ -797,7 +802,7 @@ describe('link para o cliente aprovar', () => {
     const pagina2 = await paginaDoCliente.locator('#tela-cliente').innerText();
     assert.match(pagina2, /Para Dona Lúcia/);
     assert.match(pagina2, /Corte de grama/);
-    assert.match(pagina2, /Válido até \d/);
+    assert.doesNotMatch(pagina2, /Válido até/);
     assert.equal((await paginaDoCliente.locator('#total-cliente').innerText()).replace(/\u00a0/g, ' '), 'R$ 144,80');
 
     const aprovar = await paginaDoCliente.getAttribute('#aprovar', 'href');

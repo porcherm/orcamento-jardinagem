@@ -4,12 +4,14 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 ## Como a tela é organizada
 
-- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Continuar com Google** usa o Firebase Authentication (`src/infra/firebase.js`) e, **por enquanto, aceita qualquer conta**. A sessão fica no aparelho até tocar em **Sair**. Orçamentos, preços, telefone e Pix são sincronizados com o Cloud Firestore; cada conta só acessa os próprios dados (`firestore.rules`). A primeira conta que entra no aparelho herda o que já estava salvo nele. Para publicar as regras junto com o site: `firebase deploy --only hosting,firestore:rules`.
+> O código do app fica em `frontend/`; os caminhos `src/` e `icons/` citados neste arquivo são relativos a ela.
 
-- **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de WhatsApp, copiar e salvar.
+- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Continuar com Google** usa o Firebase Authentication (`src/infra/firebase.js`) e, **por enquanto, aceita qualquer conta**. A sessão fica no aparelho até tocar em **Sair**. Orçamentos, preços, telefone e Pix são sincronizados com o Cloud Firestore; cada conta só acessa os próprios dados (`backend/firestore.rules`). A primeira conta que entra no aparelho herda o que já estava salvo nele. Para publicar as regras junto com o site: `firebase deploy --only hosting,firestore:rules`.
+
+- **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de enviar o PDF, copiar o texto e salvar. O PDF (conteúdo em `src/domain/documento.js`, desenho em `src/ui/pdf.js`) abre o compartilhar do celular; no computador é baixado para anexar.
 - **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
 - **Aba Rendimentos**: resumo do mês (orçado com % aprovado, aprovado, recebido e a receber, com setas para trocar de mês), a lista de quem falta pagar (o mais atrasado primeiro, com o botão do próximo passo) e os pagamentos que entraram no mês.
-- **Mensagem do WhatsApp**: saúda o cliente pelo nome, mostra o valor de cada item, a validade (7 dias a partir da data do orçamento, em `DIAS_DE_VALIDADE`) e o código no fim. O link ganha um cartão de prévia com o logo (marcações `og:` no `index.html`, com o endereço publicado).
+- **Texto para copiar**: saúda o cliente pelo nome, mostra o valor de cada item e o código no fim. O link ganha um cartão de prévia com o logo (marcações `og:` no `index.html`, com o endereço publicado).
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
 - **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
 - **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
@@ -69,42 +71,39 @@ npm start                          # abre em http://localhost:5173
 
 ## Estrutura
 
+O app roda inteiro no navegador (`frontend/`). Não há servidor próprio: login e banco são da Firebase, e a única
+parte que vale do lado do servidor são as regras de segurança do banco (`backend/`).
+
 ```
-├── index.html              Só a estrutura da tela (sem regras, sem estilos inline grandes)
-├── css/estilos.css         Visual
-├── src/
-│   ├── inicio.js           Entrada: link do cliente (#ver=) abre só a página do cliente; senão carrega o main.js
-│   ├── main.js             Liga a tela às regras: eventos → atualiza estado → redesenha
-│   ├── domain/             Regras de negócio puras (não conhecem tela nem navegador)
-│   │   ├── formas.js       Formatos de terreno e cálculo de área
-│   │   ├── precos.js       Tabela de preços, dificuldades, configuração padrão
-│   │   ├── orcamento.js    Cálculo do orçamento (área × preço × fator, mínimo, extras)
-│   │   ├── mensagem.js     Texto do WhatsApp
-│   │   ├── historico.js    Salvar / apagar / buscar orçamentos
-│   │   ├── status.js       Situação do orçamento (Não enviado → … → Pago) e datas
-│   │   ├── resumo.js       Resumo do mês
-│   │   └── link-do-cliente.js  Link do orçamento para o cliente (codifica, valida o que vem de fora)
-│   ├── app/
-│   │   ├── pedido.js       Estado do formulário e alterações imutáveis
-│   │   └── navegacao.js    Aba e passo atuais (regras de avançar/voltar, o que aparece em cada tela)
-│   ├── infra/
-│   │   ├── armazenamento.js    localStorage à prova de erro
-│   │   └── service-worker.js   Registro do sw.js
-│   ├── shared/             Números e formatação (moeda, data, plural)
-│   └── ui/                 Geração de HTML/SVG (funções puras), aviso com "Desfazer" e navegação na tela
-├── sw.js                   Service worker (offline)
-├── manifest.webmanifest    Dados para instalar como app
-├── icons/                  Ícones do app
-├── img/catalogo/           Fotos do catálogo (passo Plantas); créditos em src/ui/fotos-do-catalogo.js
+├── frontend/                   O app (é o que vai para o ar)
+│   ├── index.html              Só a estrutura da tela (sem regras, sem estilos inline grandes)
+│   ├── css/estilos.css         Visual
+│   ├── src/
+│   │   ├── inicio.js           Entrada: link do cliente (#ver=) abre só a página do cliente; senão carrega o main.js
+│   │   ├── main.js             Liga a tela às regras: eventos → atualiza estado → redesenha
+│   │   ├── domain/             Regras de negócio puras (não conhecem tela nem navegador)
+│   │   ├── app/                Estado do formulário, navegação, envio e sincronização
+│   │   ├── infra/              localStorage, Firebase, rota do mapa e service worker
+│   │   ├── shared/             Números e formatação (moeda, data, plural)
+│   │   └── ui/                 Telas: HTML/SVG, mapa, PDF, avisos e navegação
+│   ├── sw.js                   Service worker (offline)
+│   ├── manifest.webmanifest    Dados para instalar como app
+│   ├── icons/                  Ícones do app
+│   ├── img/                    Fotos do catálogo (créditos em src/ui/fotos-do-catalogo.js) e do login
+│   ├── tests/                  Testes unitários (node:test)
+│   └── e2e/                    Testes de ponta a ponta (node:test + Playwright)
+├── backend/
+│   └── firestore.rules         Regras de segurança do banco
 ├── scripts/
-│   ├── servidor.js         Servidor local (npm start e testes e2e)
-│   └── gerar-site.js       Monta o _site/ para publicar, com versão nova do cache
-├── tests/                  Testes unitários (node:test)
-├── e2e/                    Testes de ponta a ponta (node:test + Playwright)
-├── eslint.config.js        Regras de lint (bugs prováveis + código limpo)
-├── jsconfig.json           Checagem de tipos do TypeScript sobre o JavaScript
-└── .github/workflows/ci.yml   Verificação e publicação automáticas
+│   ├── servidor.js             Servidor local (npm start e testes e2e)
+│   └── gerar-site.js           Monta o _site/ para publicar, com versão nova do cache
+├── firebase.json               Publicação do site e das regras
+├── eslint.config.js            Regras de lint (bugs prováveis + código limpo)
+├── jsconfig.json               Checagem de tipos do TypeScript sobre o JavaScript
+└── .github/workflows/ci.yml    Verificação e publicação automáticas
 ```
+
+> Daqui para baixo, caminhos como `src/`, `sw.js`, `tests/` e `icons/` são relativos a `frontend/`.
 
 ### Regras da arquitetura
 
