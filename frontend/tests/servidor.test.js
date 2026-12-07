@@ -8,7 +8,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { criarServidor } from '../scripts/servidor.js';
+import { criarServidor } from '../../scripts/servidor.js';
 
 let base = '';
 let servidor;

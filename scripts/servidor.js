@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const RAIZ_DO_PROJETO = resolve(import.meta.dirname, '..');
+const PASTA_DO_APP = resolve(import.meta.dirname, '..', 'frontend');
 const TIPOS = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -21,10 +21,10 @@ const TIPOS = {
 };
 
 /**
- * @param {string} [pasta] pasta servida (padrão: a raiz do projeto)
+ * @param {string} [pasta] pasta servida (padrão: frontend/)
  * @returns {import('node:http').Server}
  */
-export function criarServidor(pasta = RAIZ_DO_PROJETO) {
+export function criarServidor(pasta = PASTA_DO_APP) {
   const raiz = resolve(pasta);
   return createServer(async (requisicao, resposta) => {
     const caminho = decodificar(new URL(requisicao.url ?? '/', 'http://localhost').pathname);

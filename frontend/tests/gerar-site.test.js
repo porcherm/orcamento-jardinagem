@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { carimbarVersao, listarArquivosDoApp } from '../scripts/gerar-site.js';
+import { carimbarVersao, listarArquivosDoApp } from '../../scripts/gerar-site.js';
 
 const SW_DE_EXEMPLO = `const VERSAO_DO_CACHE = 'orcamento-v2';
 const ARQUIVOS = [

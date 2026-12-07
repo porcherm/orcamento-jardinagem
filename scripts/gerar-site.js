@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = resolve(import.meta.dirname, '..');
+const APP = join(RAIZ, 'frontend');
 const SAIDA = join(RAIZ, '_site');
 const PADRAO_DA_VERSAO = /const VERSAO_DO_CACHE = '[^']*';/;
 
@@ -38,12 +39,12 @@ export function carimbarVersao(conteudoDoSw, versao) {
 }
 
 async function gerarSite(versao) {
-  const sw = await readFile(join(RAIZ, 'sw.js'), 'utf8');
+  const sw = await readFile(join(APP, 'sw.js'), 'utf8');
   await rm(SAIDA, { recursive: true, force: true });
 
   for (const caminho of listarArquivosDoApp(sw)) {
     await mkdir(dirname(join(SAIDA, caminho)), { recursive: true });
-    await cp(join(RAIZ, caminho), join(SAIDA, caminho));
+    await cp(join(APP, caminho), join(SAIDA, caminho));
   }
   await writeFile(join(SAIDA, 'sw.js'), carimbarVersao(sw, versao));
 

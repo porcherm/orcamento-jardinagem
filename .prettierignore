@@ -3,4 +3,4 @@ coverage/
 _site/
 test-results/
 package-lock.json
-icons/
+frontend/icons/

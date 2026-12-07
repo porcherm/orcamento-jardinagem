@@ -10,7 +10,7 @@ import { after, before, beforeEach, afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { criarServidor } from '../scripts/servidor.js';
+import { criarServidor } from '../../scripts/servidor.js';
 import { BIBLIOTECA_DA_FIREBASE, usarFirebaseFalso } from './firebase-falso.js';
 
 const CELULAR = { width: 390, height: 844 };

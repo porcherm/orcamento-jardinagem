@@ -120,20 +120,20 @@ export default [
     rules: { ...regrasDeErro, ...regrasDeCodigoLimpo },
   },
   {
-    files: ['src/**/*.js'],
+    files: ['frontend/src/**/*.js'],
     languageOptions: { globals: GLOBAIS_DO_NAVEGADOR },
   },
   {
-    files: ['sw.js'],
+    files: ['frontend/sw.js'],
     languageOptions: { sourceType: 'script', globals: GLOBAIS_DO_SERVICE_WORKER },
   },
   {
-    files: ['scripts/**/*.js', 'tests/**/*.js', 'eslint.config.js'],
+    files: ['scripts/**/*.js', 'frontend/tests/**/*.js', 'eslint.config.js'],
     languageOptions: { globals: GLOBAIS_DO_NODE },
   },
   {
     // Os testes e2e rodam funções dentro do navegador com pagina.evaluate().
-    files: ['e2e/**/*.js'],
+    files: ['frontend/e2e/**/*.js'],
     languageOptions: { globals: { ...GLOBAIS_DO_NODE, ...GLOBAIS_DO_NAVEGADOR } },
   },
   {
@@ -142,7 +142,7 @@ export default [
   },
   {
     // Arquivos de teste são longos por natureza (um describe com vários its).
-    files: ['tests/**/*.js', 'e2e/**/*.js'],
+    files: ['frontend/tests/**/*.js', 'frontend/e2e/**/*.js'],
     rules: { 'max-lines-per-function': 'off', 'max-lines': 'off' },
   },
 ];
