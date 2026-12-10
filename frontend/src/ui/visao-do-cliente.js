@@ -26,6 +26,6 @@ export function mostrarVisaoDoCliente(hash) {
   document.getElementById('copiar-pix-cliente')?.addEventListener('click', async () => {
     const aviso = /** @type {HTMLElement} */ (document.getElementById('aviso-cliente'));
     const copiou = await copiarTexto(orcamento?.pix ?? '');
-    aviso.textContent = copiou ? 'Chave Pix copiada!' : `Copie a chave: ${orcamento?.pix ?? ''}`;
+    aviso.textContent = copiou ? 'Chave Pix copiada' : `Copie a chave: ${orcamento?.pix ?? ''}`;
   });
 }

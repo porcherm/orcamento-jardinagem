@@ -34,9 +34,9 @@ export function renderizarResumo(resumo, periodo) {
   const numero = (chave, rotulo, soma, detalhe) => `<div class="numero${chave === 'recebido' ? ' destaque' : ''}">
       <dt>${rotulo}</dt><dd data-numero="${chave}">${escaparHtml(formatarSoma(soma.valor))}</dd><small>${escaparHtml(detalhe)}</small></div>`;
   return `<div class="mes-nav">
-      <button type="button" data-mudar-mes="-1" aria-label="Mês anterior">‹</button>
+      <button type="button" data-mudar-mes="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
       <h2 id="titulo-resumo" tabindex="-1">${escaparHtml(nomeDoMes(periodo))}</h2>
-      <button type="button" data-mudar-mes="1" aria-label="Próximo mês">›</button>
+      <button type="button" data-mudar-mes="1" aria-label="Próximo mês"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
     </div>
     <dl class="numeros">
       ${numero('orcado', 'Orçado', resumo.orcado, orcamentos(resumo.orcado.quantidade) + taxa)}
@@ -53,7 +53,7 @@ export function renderizarResumo(resumo, periodo) {
  */
 export function renderizarListaDeRendimentos(registros, tipo) {
   if (!registros.length) {
-    const texto = tipo === 'a-receber' ? 'Nada a receber. Tudo em dia!' : 'Nenhum pagamento neste mês.';
+    const texto = tipo === 'a-receber' ? 'Nada a receber, tudo em dia.' : 'Nenhum pagamento neste mês.';
     return `<li class="vazio-li"><p class="vazio">${texto}</p></li>`;
   }
   return registros.map((registro) => renderizarLinha(registro, tipo)).join('');
