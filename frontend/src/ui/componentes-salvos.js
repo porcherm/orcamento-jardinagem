@@ -36,7 +36,7 @@ function seletorDeStatus(id, atual) {
  */
 export function renderizarHistorico(registros, { idAtual, existeAlgumSalvo }) {
   if (!registros.length) {
-    const texto = existeAlgumSalvo ? 'Nenhum orçamento encontrado.' : 'Nenhum orçamento salvo ainda.';
+    const texto = existeAlgumSalvo ? 'Nenhum orçamento encontrado' : 'Nenhum orçamento salvo ainda';
     return `<p class="vazio">${texto}</p>`;
   }
   return registros.map((registro) => renderizarCartao(registro, registro.id === idAtual)).join('');

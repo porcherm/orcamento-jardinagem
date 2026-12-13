@@ -22,7 +22,7 @@ const precoDoItem = (item) =>
  */
 export function renderizarEscolhidos(itens) {
   const materiais = itens.filter((item) => item.tipo === 'material');
-  if (!materiais.length) return '<p class="nota">Nada escolhido ainda.</p>';
+  if (!materiais.length) return '<p class="nota">Nada escolhido ainda</p>';
   const linhas = materiais
     .map(
       (item) =>

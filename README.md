@@ -215,7 +215,6 @@ Fotos do catálogo do Wikimedia Commons, com licença livre (exigem crédito ao 
 - Pedras decorativas: Z3lvs, CC0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gravel_court_with_moss-covered_stones,_Sand_and_Stone_Garden,_Portland_Japanese_Garden.jpg)
 - Seixos naturais: Sovxx, CC BY-SA 4.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gravel_in_river_in_Alaska.jpg)
 - Brita branca: Shixart1985, CC BY 2.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:A_vibrant_garden_corner_showcases_neatly_trimmed_bushes_surrounded_by_white_stones_and_mulch.jpg)
-- Brita rosa (recorte): Des Blenkinsopp, CC BY-SA 2.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Power_Station_%5E_Pink_Gravel_-_geograph.org.uk_-_3272298.jpg)
 - Terra vegetal: Shixart1985, CC BY 2.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Child_hand_are_holding_black_garden_soil_in_closeup.jpg)
 - Substrato: Neslihan Gunaydin, CC0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Trowel.jpg)
 - Húmus de minhoca: Red58bill, CC BY 3.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Worm.casts.jpg)

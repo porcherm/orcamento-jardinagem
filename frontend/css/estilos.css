@@ -151,8 +151,8 @@ h2[tabindex]:focus:not(:focus-visible) {
   outline-color: var(--broto);
 }
 .voltar svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   stroke-width: 2.4;
 }
 
@@ -283,7 +283,7 @@ textarea {
 
 /* ---------- Botões ---------- */
 .btn {
-  min-height: 50px;
+  min-height: 52px;
   padding: 12px 20px;
   border-radius: 12px;
   border: 0;
@@ -308,14 +308,14 @@ textarea {
   color: var(--ink);
 }
 .whatsapp {
-  min-height: 58px;
+  min-height: 60px;
   background: var(--broto);
   color: var(--sobre-broto);
   font-size: 19px;
 }
 .whatsapp svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 .somar {
   border: 2px dashed light-dark(#a9c79a, #4f7a49);
@@ -435,7 +435,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 54px;
+  min-height: 56px;
   padding: 8px 16px;
   background: var(--card);
   border: 2px solid var(--line);
@@ -702,6 +702,14 @@ textarea {
   padding-left: 0;
   font-weight: 600;
   font-size: 20px;
+}
+/* O foco contorna a caixa inteira (o "R$" incluído), não só o campo de texto. */
+.dinheiro input:focus-visible {
+  outline: none;
+}
+.dinheiro:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
 }
 .campos {
   display: flex;
@@ -1066,7 +1074,7 @@ dd,
 }
 .historico .b button,
 .historico .b2 button {
-  min-height: 46px;
+  min-height: 48px;
   border-radius: 12px;
   cursor: pointer;
   font-weight: 600;
@@ -1201,7 +1209,7 @@ dd,
 }
 .abas button {
   padding: 0 2px;
-  min-height: 62px;
+  min-height: 64px;
   border: 0;
   background: none;
   display: flex;
@@ -1214,8 +1222,8 @@ dd,
   cursor: pointer;
 }
 .abas svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 .abas [aria-current] {
   color: var(--ink);
@@ -1277,14 +1285,14 @@ body.no-login .menu-botao {
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .login .btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 54px;
+  min-height: 56px;
 }
 .login .btn:disabled {
   opacity: 0.6;

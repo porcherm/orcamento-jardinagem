@@ -4,7 +4,8 @@
  * As licenças CC BY / CC BY-SA pedem crédito ao autor: a lista abaixo é a fonte
  * dos créditos publicados no README (seção "Créditos das fotos").
  *
- * Limitador de grama e pisante não têm foto livre: usam ilustrações do app (ILUSTRACOES, sem crédito).
+ * Limitador de grama e pisante não têm foto livre: usam ilustrações do app. A brita rosa usa uma foto
+ * própria do app. Todos ficam em ILUSTRACOES, sem crédito.
  *
  * Para trocar ou incluir uma foto: salve img/catalogo/<id>.jpg, atualize a entrada aqui
  * e a lista ARQUIVOS do sw.js (o teste tests/service-worker.test.js avisa se esquecer).
@@ -221,11 +222,6 @@ export const FOTOS_DO_CATALOGO = Object.freeze({
     fonte:
       'https://commons.wikimedia.org/wiki/File:A_vibrant_garden_corner_showcases_neatly_trimmed_bushes_surrounded_by_white_stones_and_mulch.jpg',
   },
-  'brita-rosa': {
-    autor: 'Des Blenkinsopp',
-    licenca: 'CC BY-SA 2.0',
-    fonte: 'https://commons.wikimedia.org/wiki/File:Power_Station_%5E_Pink_Gravel_-_geograph.org.uk_-_3272298.jpg',
-  },
   'terra-vegetal': {
     autor: 'Shixart1985',
     licenca: 'CC BY 2.0',
@@ -254,7 +250,7 @@ export const FOTOS_DO_CATALOGO = Object.freeze({
 });
 
 /** Itens sem foto livre que usam uma ilustração própria do app (sem crédito a dar). */
-const ILUSTRACOES = Object.freeze(['limitador-de-grama', 'pisante']);
+const ILUSTRACOES = Object.freeze(['limitador-de-grama', 'pisante', 'brita-rosa']);
 
 /** @param {string} id @returns {string|null} caminho da foto, ou null se o item não tem foto */
 export const caminhoDaFoto = (id) =>
