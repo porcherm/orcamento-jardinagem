@@ -139,7 +139,8 @@ export function mesclarCatalogo(salvo) {
 /** Medidas (m², m) aceitam decimais (12,5 m² de grama); mudas, sacos, baldes e unidades são inteiros. */
 export const aceitaDecimais = (item) => item.unidade === METRO_QUADRADO || item.unidade === METRO_LINEAR;
 
-export const lerQuantidade = (item, valor) => (aceitaDecimais(item) ? paraNumeroPositivo(valor) : paraInteiroNaoNegativo(valor));
+export const lerQuantidade = (item, valor) =>
+  aceitaDecimais(item) ? paraNumeroPositivo(valor) : paraInteiroNaoNegativo(valor);
 
 const PLURAIS = {
   [MUDA]: 'mudas',
