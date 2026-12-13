@@ -1,6 +1,6 @@
 /**
  * Firebase de mentira para os testes de ponta a ponta: não abre a janela de login nem usa a internet.
- * "Entrar" conecta na hora uma conta de teste, guardada no localStorage como a sessão de verdade.
+ * "Entrar" conecta na hora a conta digitada (só a senha "errada" é recusada), guardada no localStorage como a sessão de verdade.
  * O banco de mentira também fica no localStorage, e não confere regras de segurança.
  */
 const APP_FALSO = 'export const initializeApp = () => ({});';
@@ -11,15 +11,12 @@ const ouvintes = [];
 const atual = () => JSON.parse(localStorage.getItem(CHAVE));
 const avisar = () => ouvintes.forEach((ouvinte) => ouvinte(atual()));
 export const getAuth = () => ({});
-export class GoogleAuthProvider {
-  setCustomParameters() {}
-}
 export function onAuthStateChanged(auth, ouvinte) {
   ouvintes.push(ouvinte);
   queueMicrotask(() => ouvinte(atual()));
 }
-export async function signInWithPopup() {
-  const email = localStorage.getItem('firebase-falso:proximo') ?? 'teste@exemplo.com';
+export async function signInWithEmailAndPassword(auth, email, senha) {
+  if (senha === 'errada') throw Object.assign(new Error('senha errada'), { code: 'auth/invalid-credential' });
   localStorage.setItem(CHAVE, JSON.stringify({ uid: email.split('@')[0], email }));
   avisar();
 }

@@ -70,10 +70,17 @@ async function abrirApp(tamanhoDaTela, { entrar = true } = {}) {
   await novaPagina.goto(enderecoDoApp);
   await esperarApp(novaPagina);
   if (entrar) {
-    await novaPagina.click('#entrar-google');
+    await fazerLogin(novaPagina);
     await esperarTransicao(novaPagina);
   }
   return novaPagina;
+}
+
+/** Digita e-mail e senha na tela de login e toca em Entrar. */
+async function fazerLogin(umaPagina = pagina, email = 'teste@exemplo.com', senha = 'segredo') {
+  await umaPagina.fill('#login-email', email);
+  await umaPagina.fill('#login-senha', senha);
+  await umaPagina.click('#entrar');
 }
 
 /** A troca de aba e a entrada no app mudam a tela um quadro depois, dentro de uma View Transition. */
@@ -161,7 +168,7 @@ describe('tela de login', () => {
 
   it('Entrar abre o app, e recarregar não pede login de novo', async () => {
     await abrirSemEntrar(COMPUTADOR);
-    await pagina.click('#entrar-google');
+    await fazerLogin();
     await esperarTransicao();
     assert.equal(await pagina.locator('#tela-login').isVisible(), false);
     assert.ok(await pagina.locator('#proximo-passo').isVisible());
@@ -188,10 +195,30 @@ describe('tela de login', () => {
     assert.equal(await spinner.isVisible(), false);
   });
 
-  it('mostra só o botão do Google, sem campos de e-mail e senha', async () => {
+  it('mostra e-mail, senha e um único botão Entrar, sem Google', async () => {
     await abrirSemEntrar(CELULAR);
-    assert.deepEqual(await pagina.locator('#tela-login button').allInnerTexts(), ['Continuar com Google']);
-    assert.equal(await pagina.locator('#tela-login input').count(), 0);
+    assert.deepEqual(await pagina.locator('#tela-login button').allInnerTexts(), ['Entrar']);
+    assert.equal(await pagina.locator('#tela-login input').count(), 2);
+    assert.equal(await pagina.getByText('Google').count(), 0);
+  });
+
+  it('Enter no campo da senha entra', async () => {
+    await abrirSemEntrar(CELULAR);
+    await pagina.fill('#login-email', 'teste@exemplo.com');
+    await pagina.fill('#login-senha', 'segredo');
+    await pagina.press('#login-senha', 'Enter');
+    await esperarTransicao();
+    assert.equal(await pagina.locator('#tela-login').isVisible(), false);
+  });
+
+  it('senha errada avisa e continua no login, e campo vazio avisa sem tentar', async () => {
+    await abrirSemEntrar(CELULAR);
+    await pagina.click('#entrar');
+    assert.match(await texto('#login-erro'), /Digite o e-mail e a senha/);
+    await fazerLogin(pagina, 'teste@exemplo.com', 'errada');
+    await pagina.waitForFunction(() => /incorretos/.test(document.getElementById('login-erro')?.textContent ?? ''));
+    assert.ok(await pagina.locator('#tela-login').isVisible());
+    assert.equal(await pagina.locator('#entrar').isDisabled(), false, 'dá para tentar de novo');
   });
 
   it('a Conta mostra qual e-mail entrou', async () => {
@@ -204,7 +231,7 @@ describe('tela de login', () => {
     await contexto.route(BIBLIOTECA_DA_FIREBASE, (rota) => rota.abort());
     await recarregar();
     assert.match(await texto('#login-erro'), /Não deu para carregar o login/);
-    assert.equal(await pagina.locator('#entrar-google').isDisabled(), true);
+    assert.equal(await pagina.locator('#entrar').isDisabled(), true);
     assert.equal(await pagina.locator('.conteudo').evaluate((el) => el.inert), true);
   });
 });
@@ -497,7 +524,9 @@ describe('foco do teclado e leitor de tela', () => {
   it('depois de entrar, o foco vai para o título da tela', async () => {
     await contexto.close();
     pagina = await abrirApp(COMPUTADOR, { entrar: false });
-    await pagina.press('#entrar-google', 'Enter');
+    await pagina.fill('#login-email', 'teste@exemplo.com');
+    await pagina.fill('#login-senha', 'segredo');
+    await pagina.press('#login-senha', 'Enter');
     await esperarTransicao();
     assert.equal(await pagina.evaluate(() => document.activeElement?.id), 'titulo-tela');
   });
@@ -535,7 +564,7 @@ describe('sem internet', () => {
     pagina.on('pageerror', (erro) => errosNaPagina.push(erro.message));
     await pagina.goto(enderecoDoApp);
     await esperarApp(pagina);
-    await pagina.click('#entrar-google');
+    await fazerLogin();
     await esperarTransicao();
     await pagina.evaluate(() => navigator.serviceWorker.ready);
     // Com o service worker no controle, recarregar guarda a biblioteca do login no aparelho.
@@ -853,7 +882,7 @@ describe('aba Conta', () => {
     assert.ok(await pagina.locator('#tela-login').isVisible());
     await recarregar();
     assert.ok(await pagina.locator('#tela-login').isVisible(), 'continua fora depois de recarregar');
-    await pagina.click('#entrar-google');
+    await fazerLogin();
     await esperarTransicao();
     await irParaAba('salvos');
     assert.equal(await pagina.locator('#lista-historico li').count(), 1);
@@ -878,8 +907,7 @@ describe('dados na nuvem', () => {
   async function entrarComo(email) {
     await irParaAba('conta');
     await pagina.click('#sair');
-    await pagina.evaluate((valor) => localStorage.setItem('firebase-falso:proximo', valor), email);
-    await pagina.click('#entrar-google');
+    await fazerLogin(pagina, email);
     await esperarTransicao();
     await pagina.waitForFunction(
       (valor) => document.getElementById('conta-email')?.textContent?.includes(valor),
@@ -1261,7 +1289,7 @@ describe('animações', () => {
         await recarregar();
         assert.equal(await pagina.evaluate(() => 'startViewTransition' in document), false);
       }
-      await pagina.click('#entrar-google');
+      await fazerLogin();
       await pagina.locator('#tela-login').waitFor({ state: 'hidden' });
       await esperarTransicao();
       await pagina.click('#proximo-passo');
