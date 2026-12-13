@@ -61,3 +61,4 @@ Regra de negócio nova ou ambígua: pergunte ao Cristiano/usuário com as opçõ
 - Branch por assunto a partir da `main`, com pull request; o CI publica no GitHub Pages ao entrar na `main`.
 - Mensagem de commit em português, sem acento, no imperativo na terceira pessoa ("Ajusta o PDF e o texto copiado"), com corpo curto explicando o porquê. Terminar com a linha `Co-Authored-By` indicada pelo ambiente.
 - Só commitar, subir ou abrir PR quando o usuário pedir.
+- Antes de todo commit, conferir a formatação do Prettier nos arquivos alterados (`npx prettier --check <arquivos>`) e corrigir com `--write`. O CI reprova o PR inteiro por formatação e nem roda os testes. No Windows, `npm run format:check` acusa quase todo arquivo por causa das quebras de linha CRLF do checkout; vale o que o Prettier diz sobre o conteúdo em LF (por exemplo `git show :<arquivo> | npx prettier --stdin-filepath <arquivo>` depois do `git add`).
