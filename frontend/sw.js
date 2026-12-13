@@ -30,6 +30,7 @@ const ARQUIVOS = [
   './img/catalogo/bacopa-amarela.jpg',
   './img/catalogo/begonia.jpg',
   './img/catalogo/brita-branca.jpg',
+  './img/catalogo/brita-rosa.jpg',
   './img/catalogo/buxinho.jpg',
   './img/catalogo/camelia.jpg',
   './img/catalogo/casca-de-pinus.jpg',

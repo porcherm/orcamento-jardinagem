@@ -8,6 +8,7 @@ import { criarCatalogoPadrao, mesclarCatalogo } from './catalogo.js';
 
 export const UNIDADES = Object.freeze({
   METRO_QUADRADO: 'm2',
+  METRO_LINEAR: 'm',
   PLANTA: 'planta',
   SERVICO: 'serviço',
 });
@@ -57,7 +58,7 @@ export const CONFIG_PADRAO = congelarProfundo({
     { id: 'plantas-vaso', nome: 'Plantio de plantas em vaso', preco: 0, unidade: UNIDADES.PLANTA },
     { id: 'remocao', nome: 'Remoção', preco: 0, unidade: UNIDADES.SERVICO },
     { id: 'seixo', nome: 'Aplicação de seixo', preco: 50, unidade: UNIDADES.SERVICO },
-    { id: 'limitador', nome: 'Aplicação do limitador', preco: 5, unidade: UNIDADES.METRO_QUADRADO },
+    { id: 'limitador', nome: 'Aplicação do limitador', preco: 5, unidade: UNIDADES.METRO_LINEAR },
     { id: 'manta-bidim', nome: 'Aplicação de manta bidim', preco: 5, unidade: UNIDADES.METRO_QUADRADO },
   ],
   valorMinimo: 80,
@@ -121,6 +122,9 @@ export function mesclarComPadrao(entrada) {
 
 /** @param {Servico} servico */
 export const cobraPorArea = (servico) => servico.unidade === UNIDADES.METRO_QUADRADO;
+
+/** Serviço cobrado por metro linear (ex.: limitador): o usuário digita os metros, sem fator de dificuldade. */
+export const cobraPorMetro = (servico) => servico.unidade === UNIDADES.METRO_LINEAR;
 
 /** @param {Servico} servico @returns {string} ex.: "/m²" ou "/planta" */
 export const rotuloDaUnidade = (servico) => (cobraPorArea(servico) ? '/m²' : `/${servico.unidade}`);

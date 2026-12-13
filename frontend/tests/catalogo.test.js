@@ -47,7 +47,7 @@ describe('catálogo padrão', () => {
   it('itens com preço e unidade de fábrica: moréia por balde, buxinho e acabamentos', () => {
     assert.deepEqual([item('moreia').unidade, item('moreia').preco], ['balde', 28]);
     assert.equal(item('buxinho').preco, 45);
-    assert.deepEqual([item('limitador-de-grama').unidade, item('limitador-de-grama').preco], ['m²', 6]);
+    assert.deepEqual([item('limitador-de-grama').unidade, item('limitador-de-grama').preco], ['m', 6]);
     assert.deepEqual([item('manta-bidim').unidade, item('manta-bidim').preco], ['m²', 10]);
     assert.deepEqual([item('pisante').unidade, item('pisante').preco], ['unidade', 50]);
     assert.equal(item('pisante').categoria, 'materiais');

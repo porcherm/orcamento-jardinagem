@@ -6,7 +6,7 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 > O código do app fica em `frontend/`; os caminhos `src/` e `icons/` citados neste arquivo são relativos a ela.
 
-- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). **Continuar com Google** usa o Firebase Authentication (`src/infra/firebase.js`) e, **por enquanto, aceita qualquer conta**. A sessão fica no aparelho até tocar em **Sair**. Orçamentos, preços, telefone e Pix são sincronizados com o Cloud Firestore; cada conta só acessa os próprios dados (`backend/firestore.rules`). A primeira conta que entra no aparelho herda o que já estava salvo nele. Para publicar as regras junto com o site: `firebase deploy --only hosting,firestore:rules`.
+- **Login**: ao abrir, aparece uma tela verde com o quadro de login no meio do lado esquerdo (centralizado no celular). O quadro tem **e-mail, senha e um botão Entrar**, que usa o Firebase Authentication com o provedor _E-mail/senha_ (`src/infra/firebase.js`). Não há cadastro na tela: os usuários são criados no console da Firebase (Authentication → Users → Add user), e o provedor E-mail/senha precisa estar ativado em Sign-in method. A sessão fica no aparelho até tocar em **Sair**. Orçamentos, preços, telefone e Pix são sincronizados com o Cloud Firestore; cada conta só acessa os próprios dados (`backend/firestore.rules`). A primeira conta que entra no aparelho herda o que já estava salvo nele. Para publicar as regras junto com o site: `firebase deploy --only hosting,firestore:rules`.
 
 - **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de enviar o PDF, copiar o texto e salvar. O PDF (conteúdo em `src/domain/documento.js`, desenho em `src/ui/pdf.js`) abre o compartilhar do celular; no computador é baixado para anexar.
 - **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
@@ -15,7 +15,7 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
 - **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
 - **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
-- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco, unidade ou m² (Moréia por balde). Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
+- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco, unidade, m² ou metro (Moréia por balde, limitador de grama por metro). Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
 - **Aba Preços**: tabela de preços dos serviços, preços do catálogo (por m², muda, balde, saco ou unidade), valor mínimo e fatores de dificuldade.
 - **Aba Conta**: telefone/WhatsApp (para onde vai o "Aprovo" do cliente), chave Pix e o botão **Sair** (volta para o login; os dados do aparelho continuam salvos).
 
@@ -117,11 +117,13 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 
 | Situação                                                                               | Como calcula                              |
 | -------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Serviço por m² (corte, roçada, plantio de grama, aplicação de limitador e manta bidim) | área total × preço × fator de dificuldade |
+| Serviço por m² (corte, roçada, plantio de grama e aplicação de manta bidim)            | área total × preço × fator de dificuldade |
+| Serviço por m² sem área medida                                                         | "a combinar" (valor 0)                    |
+| Serviço por metro linear (aplicação do limitador)                                      | metros digitados × preço (sem fator)      |
 | Serviço por planta (podas, plantio de plantas)                                         | quantidade × preço (sem fator)            |
 | Deslocamento, descarte e frete dos produtos                                            | somados no final                          |
-| Total abaixo do mínimo                                                                 | cobra o valor mínimo (e avisa na tela)    |
-| Nenhum serviço ou nenhuma medida                                                       | total R$ 0 (não cobra o mínimo)           |
+| Total abaixo do mínimo (com algum serviço marcado)                                     | cobra o valor mínimo (e avisa na tela)    |
+| Nenhum serviço marcado e nenhum produto com valor                                      | total R$ 0 (não cobra o mínimo)           |
 
 Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços padrão são **de exemplo**: o usuário ajusta pela tela e fica salvo no aparelho.
 
@@ -129,7 +131,7 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 **Adicionar um serviço:** inclua em `CONFIG_PADRAO.servicos` (`src/domain/precos.js`), com `id` único e `unidade` (`UNIDADES.METRO_QUADRADO` ou `UNIDADES.PLANTA`). Quem já usa o app recebe o serviço novo automaticamente (`mesclarComPadrao`).
 
-**Adicionar uma unidade nova** (ex.: metro linear para cerca viva): adicione em `UNIDADES`, trate em `calcularItemDeServico` (`orcamento.js`) e ajuste o texto do campo de quantidade em `renderizarServicos` (`componentes.js`).
+**Adicionar uma unidade nova** (o metro linear do limitador é o exemplo: `UNIDADES.METRO_LINEAR`): adicione em `UNIDADES`, trate em `calcularItemDeServico` (`orcamento.js`) e ajuste o texto do campo de quantidade em `renderizarServicos` (`componentes.js`).
 
 **Campos de número:** use `type="text" inputmode="decimal"`, nunca `type="number"`: no Chrome o `type="number"` apaga a vírgula ("12,5" vira 125). A conversão fica em `paraNumeroPositivo` (`src/shared/numeros.js`), e para mostrar um número num campo use `numeroParaCampo`.
 
@@ -213,6 +215,7 @@ Fotos do catálogo do Wikimedia Commons, com licença livre (exigem crédito ao 
 - Pedras decorativas: Z3lvs, CC0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gravel_court_with_moss-covered_stones,_Sand_and_Stone_Garden,_Portland_Japanese_Garden.jpg)
 - Seixos naturais: Sovxx, CC BY-SA 4.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gravel_in_river_in_Alaska.jpg)
 - Brita branca: Shixart1985, CC BY 2.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:A_vibrant_garden_corner_showcases_neatly_trimmed_bushes_surrounded_by_white_stones_and_mulch.jpg)
+- Brita rosa (recorte): Des Blenkinsopp, CC BY-SA 2.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Power_Station_%5E_Pink_Gravel_-_geograph.org.uk_-_3272298.jpg)
 - Terra vegetal: Shixart1985, CC BY 2.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Child_hand_are_holding_black_garden_soil_in_closeup.jpg)
 - Substrato: Neslihan Gunaydin, CC0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Trowel.jpg)
 - Húmus de minhoca: Red58bill, CC BY 3.0 · [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Worm.casts.jpg)

@@ -2,7 +2,7 @@
  * HTML do catálogo de espécies e materiais: no passo Plantas (com contadores) e na aba Preços.
  * Funções puras; todo texto variável passa por escaparHtml.
  */
-import { CATEGORIAS, UNIDADES_DO_CATALOGO, buscarNoCatalogo, lerQuantidade } from '../domain/catalogo.js';
+import { CATEGORIAS, aceitaDecimais, buscarNoCatalogo, lerQuantidade } from '../domain/catalogo.js';
 import { formatarMoeda } from '../shared/formatacao.js';
 import { numeroParaCampo } from '../shared/numeros.js';
 import { escaparHtml } from './html.js';
@@ -40,7 +40,7 @@ function renderizarItem(item, digitado) {
   const id = escaparHtml(item.id);
   const nome = escaparHtml(item.nome);
   const quantidade = lerQuantidade(item, digitado);
-  const teclado = item.unidade === UNIDADES_DO_CATALOGO.METRO_QUADRADO ? 'decimal' : 'numeric';
+  const teclado = aceitaDecimais(item) ? 'decimal' : 'numeric';
   const valor = digitado === undefined || quantidade === 0 ? '' : escaparHtml(digitado);
   const caminho = caminhoDaFoto(item.id);
   // alt vazio: o nome já está escrito ao lado, o leitor de tela não precisa ouvir duas vezes.
