@@ -85,8 +85,10 @@ export function calcularOrcamento(pedido, config) {
   const itens = [...itensDeServico, ...itensDoCatalogo, ...calcularItensExtras(pedido)];
 
   const subtotal = arredondarCentavos(itens.reduce((soma, item) => soma + item.valor, 0));
-  // Serviço marcado conta mesmo com valor 0 ("a combinar" ou preço zerado): o mínimo vale.
-  const temAlgoACobrar = itensDeServico.length > 0 || itensDoCatalogo.some((item) => item.valor > 0);
+  // Serviço marcado conta mesmo com preço 0 (ex.: remoção): o mínimo vale. Já o que está "a combinar" só por
+  // falta de medida não conta, senão um orçamento novo, ainda sem terreno, já mostraria o mínimo.
+  const contaComoCobranca = (item) => item.valor > 0 || !item.aCombinar;
+  const temAlgoACobrar = itensDeServico.some(contaComoCobranca) || itensDoCatalogo.some((item) => item.valor > 0);
   const valorMinimoAplicado = temAlgoACobrar && subtotal < config.valorMinimo;
   const total = temAlgoACobrar ? Math.max(subtotal, config.valorMinimo) : 0;
 

@@ -115,15 +115,15 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 
 ## Regras de cálculo
 
-| Situação                                                                               | Como calcula                              |
-| -------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Serviço por m² (corte, roçada, plantio de grama e aplicação de manta bidim)            | área total × preço × fator de dificuldade |
-| Serviço por m² sem área medida                                                         | "a combinar" (valor 0)                    |
-| Serviço por metro linear (aplicação do limitador)                                      | metros digitados × preço (sem fator)      |
-| Serviço por planta (podas, plantio de plantas)                                         | quantidade × preço (sem fator)            |
-| Deslocamento, descarte e frete dos produtos                                            | somados no final                          |
-| Total abaixo do mínimo (com algum serviço marcado)                                     | cobra o valor mínimo (e avisa na tela)    |
-| Nenhum serviço marcado e nenhum produto com valor                                      | total R$ 0 (não cobra o mínimo)           |
+| Situação                                                                                 | Como calcula                              |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Serviço por m² (corte, roçada, plantio de grama e aplicação de manta bidim)              | área total × preço × fator de dificuldade |
+| Serviço por m² sem área medida                                                           | "a combinar" (valor 0)                    |
+| Serviço por metro linear (aplicação do limitador)                                        | metros digitados × preço (sem fator)      |
+| Serviço por planta (podas, plantio de plantas)                                           | quantidade × preço (sem fator)            |
+| Deslocamento, descarte e frete dos produtos                                              | somados no final                          |
+| Total abaixo do mínimo (com algum serviço de preço 0 ou com valor, ou produto com valor) | cobra o valor mínimo (e avisa na tela)    |
+| Só serviços "a combinar" por falta de medida, ou nenhum serviço/produto com valor        | total R$ 0 (não cobra o mínimo)           |
 
 Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços padrão são **de exemplo**: o usuário ajusta pela tela e fica salvo no aparelho.
 

@@ -75,9 +75,16 @@ describe('calcularOrcamento', () => {
     assert.equal(resultado.valorMinimoAplicado, false);
   });
 
-  it('sem medidas, o serviço por m² fica "a combinar" e o mínimo vale (serviço marcado conta)', () => {
+  it('sem medidas, o serviço por m² fica "a combinar" e não cobra o mínimo', () => {
     const resultado = calcularOrcamento(criarPedido({ partes: [{ forma: 'retangulo', medidas: [] }] }), config);
     assert.equal(resultado.itens[0].aCombinar, true);
+    assert.equal(resultado.itens[0].valor, 0);
+    assert.equal(resultado.total, 0);
+  });
+
+  it('serviço marcado com preço 0 (ex.: remoção) conta como cobrança e aplica o mínimo', () => {
+    const pedido = criarPedido({ partes: [], servicosSelecionados: ['remocao'] });
+    const resultado = calcularOrcamento(pedido, config);
     assert.equal(resultado.itens[0].valor, 0);
     assert.equal(resultado.total, config.valorMinimo);
   });

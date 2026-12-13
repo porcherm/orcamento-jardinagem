@@ -67,8 +67,10 @@ export function renderizarServicos(config, pedido) {
       if (cobraPorMetro(servico)) {
         return `${opcao}<div class="qt">
         <label for="quantidade-${id}">Quantos metros? <small>(${escaparHtml(servico.nome)})</small></label>
-        <input id="quantidade-${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-quantidade="${id}"
-          value="${escaparHtml(pedido.quantidades[servico.id] ?? '')}">
+        <div class="contador">
+          <input id="quantidade-${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-quantidade="${id}"
+            value="${escaparHtml(pedido.quantidades[servico.id] ?? '')}">
+        </div>
       </div>`;
       }
 
