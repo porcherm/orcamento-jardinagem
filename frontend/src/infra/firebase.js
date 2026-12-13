@@ -1,5 +1,5 @@
 /**
- * Firebase: login com Google (Authentication) e banco de dados (Firestore).
+ * Firebase: login com e-mail e senha (Authentication) e banco de dados (Firestore).
  * A biblioteca vem direto do servidor da Google (o projeto não usa empacotador) e só é
  * baixada quando o app abre: a página do cliente (#ver=) não precisa dela.
  */
@@ -29,14 +29,15 @@ export async function carregarAutenticacao() {
   const app = initializeApp(CONFIGURACAO);
   const auth = biblioteca.getAuth(app);
   auth.languageCode = 'pt-BR';
-  const google = new biblioteca.GoogleAuthProvider();
-  // Sempre pergunta qual conta usar, para dar para trocar de conta depois de sair.
-  google.setCustomParameters({ prompt: 'select_account' });
 
   return {
     /** @param {(usuario: Usuario|null) => void} aoMudar */
     observarUsuario: (aoMudar) => biblioteca.onAuthStateChanged(auth, aoMudar),
-    entrar: () => biblioteca.signInWithPopup(auth, google),
+    /**
+     * @param {string} email
+     * @param {string} senha
+     */
+    entrar: (email, senha) => biblioteca.signInWithEmailAndPassword(auth, email, senha),
     sair: () => biblioteca.signOut(auth),
     /** @param {string} uid */
     abrirNuvem: async (uid) => {

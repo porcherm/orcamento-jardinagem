@@ -4,7 +4,7 @@
  * Todo texto variável passa por `escaparHtml`.
  */
 import { FORMAS } from '../domain/formas.js';
-import { DIFICULDADES, cobraPorArea, rotuloDaUnidade } from '../domain/precos.js';
+import { DIFICULDADES, cobraPorArea, cobraPorMetro, rotuloDaUnidade } from '../domain/precos.js';
 import { quantidadeDoServico } from '../domain/orcamento.js';
 import { formatarMoeda, formatarNumero } from '../shared/formatacao.js';
 import { escaparHtml } from './html.js';
@@ -63,6 +63,14 @@ export function renderizarServicos(config, pedido) {
         <em>${formatarMoeda(servico.preco)}${rotuloDaUnidade(servico)}</em>
       </label>`;
       if (!marcado || cobraPorArea(servico)) return opcao;
+
+      if (cobraPorMetro(servico)) {
+        return `${opcao}<div class="qt">
+        <label for="quantidade-${id}">Quantos metros? <small>(${escaparHtml(servico.nome)})</small></label>
+        <input id="quantidade-${id}" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-quantidade="${id}"
+          value="${escaparHtml(pedido.quantidades[servico.id] ?? '')}">
+      </div>`;
+      }
 
       return `${opcao}<div class="qt">
         <label for="quantidade-${id}">Quantas plantas? <small>(${escaparHtml(servico.nome)})</small></label>

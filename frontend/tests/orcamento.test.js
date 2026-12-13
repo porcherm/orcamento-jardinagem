@@ -75,9 +75,36 @@ describe('calcularOrcamento', () => {
     assert.equal(resultado.valorMinimoAplicado, false);
   });
 
-  it('sem medidas o total é 0 (não cobra o mínimo de um terreno vazio)', () => {
+  it('sem medidas, o serviço por m² fica "a combinar" e o mínimo vale (serviço marcado conta)', () => {
     const resultado = calcularOrcamento(criarPedido({ partes: [{ forma: 'retangulo', medidas: [] }] }), config);
+    assert.equal(resultado.itens[0].aCombinar, true);
+    assert.equal(resultado.itens[0].valor, 0);
+    assert.equal(resultado.total, config.valorMinimo);
+  });
+
+  it('sem nenhum serviço marcado o total é 0', () => {
+    const resultado = calcularOrcamento(criarPedido({ servicosSelecionados: [] }), config);
     assert.equal(resultado.total, 0);
+  });
+
+  it('limitador é por metro linear: metros × preço, sem fator e sem depender da área', () => {
+    const pedido = criarPedido({
+      partes: [],
+      servicosSelecionados: ['limitador'],
+      quantidades: { limitador: '40,5' },
+      dificuldade: 'dificil',
+    });
+    const [item] = calcularOrcamento(pedido, { ...config, valorMinimo: 0 }).itens;
+    assert.equal(item.valor, 202.5);
+    assert.equal(item.aCombinar, false);
+    assert.match(item.descricao, /40,5 m/);
+  });
+
+  it('limitador sem metros digitados fica "a combinar"', () => {
+    const pedido = criarPedido({ servicosSelecionados: ['limitador'] });
+    const [item] = calcularOrcamento(pedido, config).itens;
+    assert.equal(item.aCombinar, true);
+    assert.equal(item.valor, 0);
   });
 
   it('arredonda para centavos', () => {

@@ -263,6 +263,7 @@ label small {
   font-size: 13px;
 }
 input[type='text'],
+input[type='email'],
 input[type='number'],
 input[type='password'],
 textarea {
@@ -1267,17 +1268,19 @@ body.no-login .menu-botao {
 .login h1 {
   font-size: 36px;
 }
-.login .entrar-com {
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.login .btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
   min-height: 54px;
-  background: #fff;
-  border: 1.5px solid #c9cfc2;
-  color: #1f1f1f;
 }
-.login .entrar-com:disabled {
+.login .btn:disabled {
   opacity: 0.6;
   cursor: wait;
 }

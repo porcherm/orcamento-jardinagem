@@ -1,5 +1,5 @@
 /**
- * Tela de login: o app só abre depois de entrar com uma conta Google (qualquer uma, por enquanto).
+ * Tela de login: o app só abre depois de entrar com e-mail e senha de uma conta criada na Firebase.
  * A Firebase guarda a sessão no aparelho, então só pede de novo depois de "Sair".
  *
  * O que protege os dados na nuvem são as regras do servidor (firestore.rules), não esta tela.
@@ -13,9 +13,16 @@ const PARTES_DO_APP = ['.topo', '#passos', '.conteudo', '.rodape'];
 /** Erros que são só a pessoa desistindo: não precisam de aviso. */
 const DESISTENCIAS = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'auth/user-cancelled'];
 
+const E_MAIL_OU_SENHA_ERRADOS = 'E-mail ou senha incorretos.';
+
 const MENSAGENS_DE_ERRO = {
-  'auth/popup-blocked': 'O navegador bloqueou a janela de login. Libere os pop-ups e tente de novo.',
-  'auth/operation-not-allowed': 'Este tipo de login ainda não está ativado.',
+  'auth/invalid-credential': E_MAIL_OU_SENHA_ERRADOS,
+  'auth/wrong-password': E_MAIL_OU_SENHA_ERRADOS,
+  'auth/user-not-found': E_MAIL_OU_SENHA_ERRADOS,
+  'auth/invalid-email': 'Esse e-mail não parece certo. Confira e tente de novo.',
+  'auth/user-disabled': 'Esta conta foi desativada.',
+  'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.',
+  'auth/operation-not-allowed': 'Login com e-mail e senha ainda não está ativado na Firebase.',
   'auth/network-request-failed': 'Sem internet. Conecte e tente de novo.',
   'auth/unauthorized-domain': 'Este endereço ainda não está liberado para login na Firebase.',
 };
@@ -36,7 +43,8 @@ let acabouDePedirParaEntrar = false;
 let ganchos;
 
 const elemento = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
-const botaoEntrar = () => /** @type {HTMLButtonElement} */ (elemento('entrar-google'));
+const botaoEntrar = () => /** @type {HTMLButtonElement} */ (elemento('entrar'));
+const campo = (id) => /** @type {HTMLInputElement} */ (elemento(id));
 
 function mostrarErro(mensagem) {
   elemento('login-erro').textContent = mensagem;
@@ -70,6 +78,8 @@ function aoMudarUsuario(usuario) {
   definirEstado(usuario ? 'dentro' : 'fora');
   elemento('conta-email').textContent = usuario?.email ? `Você entrou como ${usuario.email}.` : '';
   botaoEntrar().disabled = false;
+  // A senha nunca fica no campo depois de entrar ou sair.
+  campo('login-senha').value = '';
   // Só revela com o círculo quem acabou de tocar em "Entrar"; sessão salva abre direto.
   if (usuario && acabouDePedirParaEntrar) comTransicao('revelar', abrirOApp);
   else mostrarLogin(!usuario);
@@ -88,17 +98,28 @@ function guardarOrigemDoCirculo() {
   document.documentElement.style.setProperty('--origem', `${left + width / 2}px ${top + height / 2}px`);
 }
 
-async function entrar() {
-  if (!autenticacao) return;
+/** @param {SubmitEvent} evento */
+async function entrar(evento) {
+  evento.preventDefault();
+  if (!autenticacao || botaoEntrar().disabled) return;
+  const email = campo('login-email').value.trim();
+  const senha = campo('login-senha').value;
+  if (!email || !senha) {
+    mostrarErro('Digite o e-mail e a senha.');
+    campo(email ? 'login-senha' : 'login-email').focus();
+    return;
+  }
   mostrarErro('');
   acabouDePedirParaEntrar = true;
   guardarOrigemDoCirculo();
   definirEstado('entrando');
+  botaoEntrar().disabled = true;
   try {
-    await autenticacao.entrar();
+    await autenticacao.entrar(email, senha);
   } catch (erro) {
     acabouDePedirParaEntrar = false;
     definirEstado('fora');
+    botaoEntrar().disabled = false;
     const codigo = /** @type {{code?: string}} */ (erro).code ?? '';
     if (DESISTENCIAS.includes(codigo)) return;
     mostrarErro(MENSAGENS_DE_ERRO[codigo] ?? 'Não deu para entrar. Tente de novo.');
@@ -108,7 +129,7 @@ async function entrar() {
 /** Volta para a tela de login. Os dados salvos no aparelho continuam lá. */
 export async function sair() {
   await autenticacao?.sair();
-  botaoEntrar().focus();
+  campo('login-email').focus();
 }
 
 /** @param {Ganchos} novosGanchos */
@@ -116,7 +137,7 @@ export async function iniciarLogin(novosGanchos) {
   ganchos = novosGanchos;
   // O app fica fechado até a Firebase dizer se já há alguém conectado.
   mostrarLogin(true);
-  botaoEntrar().addEventListener('click', entrar);
+  elemento('form-login').addEventListener('submit', (evento) => entrar(/** @type {SubmitEvent} */ (evento)));
   try {
     autenticacao = await carregarAutenticacao();
     autenticacao.observarUsuario(aoMudarUsuario);

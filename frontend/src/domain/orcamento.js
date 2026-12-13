@@ -1,8 +1,8 @@
 import { calcularAreaTotal } from './formas.js';
-import { cobraPorArea, fatorDaDificuldade } from './precos.js';
+import { cobraPorArea, cobraPorMetro, fatorDaDificuldade } from './precos.js';
 import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '../shared/numeros.js';
 import { descreverQuantidade } from '../shared/formatacao.js';
-import { calcularItensDoCatalogo } from './catalogo.js';
+import { calcularItensDoCatalogo, descreverQuantidadeDoItem } from './catalogo.js';
 
 /** Quantidade assumida quando o usuário marca um serviço por unidade e ainda não digitou nada. */
 export const QUANTIDADE_PADRAO = 1;
@@ -32,7 +32,7 @@ export const QUANTIDADE_PADRAO = 1;
  * @property {string} descricao
  * @property {number} valor
  * @property {number} [fator]   Multiplicador de dificuldade aplicado (só serviços por m²).
- * @property {boolean} [aCombinar]  Item do catálogo ainda sem preço.
+ * @property {boolean} [aCombinar]  Sem preço (catálogo) ou sem a medida para calcular (área/metros).
  */
 
 /**
@@ -57,10 +57,12 @@ export function quantidadeDoServico(pedido, idDoServico) {
 /**
  * Regra de preço:
  * - Serviços por m²: área total × preço × fator de dificuldade.
+ * - Serviços por metro linear (ex.: limitador): metros digitados × preço (sem fator).
+ * - Serviços por m² sem área medida e por metro sem metros digitados ficam "a combinar" (valor 0).
  * - Serviços por unidade (ex.: poda): quantidade × preço (sem fator).
  * - Plantas e materiais do catálogo: quantidade × preço (sem fator); sem preço = "a combinar".
  * - Deslocamento, descarte e frete dos produtos são somados no fim.
- * - Se houver algo a cobrar e o total ficar abaixo do mínimo, cobra o mínimo.
+ * - Com algum serviço marcado (ou produto com valor) e total abaixo do mínimo, cobra o mínimo.
  *
  * @param {Pedido} pedido
  * @param {Configuracao} config
@@ -72,13 +74,19 @@ export function calcularOrcamento(pedido, config) {
   const servicos = config.servicos.filter((servico) => pedido.servicosSelecionados.includes(servico.id));
 
   const itensDeServico = servicos.map((servico) =>
-    calcularItemDeServico(servico, { areaTotal, fator, quantidade: quantidadeDoServico(pedido, servico.id) }),
+    calcularItemDeServico(servico, {
+      areaTotal,
+      fator,
+      quantidade: quantidadeDoServico(pedido, servico.id),
+      metros: paraNumeroPositivo(pedido.quantidades?.[servico.id]),
+    }),
   );
   const itensDoCatalogo = calcularItensDoCatalogo(pedido.materiais ?? {}, config.catalogo ?? []);
   const itens = [...itensDeServico, ...itensDoCatalogo, ...calcularItensExtras(pedido)];
 
   const subtotal = arredondarCentavos(itens.reduce((soma, item) => soma + item.valor, 0));
-  const temAlgoACobrar = [...itensDeServico, ...itensDoCatalogo].some((item) => item.valor > 0);
+  // Serviço marcado conta mesmo com valor 0 ("a combinar" ou preço zerado): o mínimo vale.
+  const temAlgoACobrar = itensDeServico.length > 0 || itensDoCatalogo.some((item) => item.valor > 0);
   const valorMinimoAplicado = temAlgoACobrar && subtotal < config.valorMinimo;
   const total = temAlgoACobrar ? Math.max(subtotal, config.valorMinimo) : 0;
 
@@ -87,16 +95,26 @@ export function calcularOrcamento(pedido, config) {
 
 /**
  * @param {Servico} servico
- * @param {{areaTotal: number, fator: number, quantidade: number}} contexto
+ * @param {{areaTotal: number, fator: number, quantidade: number, metros: number}} contexto
  * @returns {ItemDoOrcamento}
  */
-function calcularItemDeServico(servico, { areaTotal, fator, quantidade }) {
+function calcularItemDeServico(servico, { areaTotal, fator, quantidade, metros }) {
   if (cobraPorArea(servico)) {
     return {
       tipo: 'servico',
       descricao: servico.nome,
       fator,
       valor: arredondarCentavos(areaTotal * servico.preco * fator),
+      // Sem área medida não há como calcular: fica "a combinar" em vez de R$ 0,00.
+      aCombinar: areaTotal <= 0,
+    };
+  }
+  if (cobraPorMetro(servico)) {
+    return {
+      tipo: 'servico',
+      descricao: metros > 0 ? `${servico.nome} (${descreverQuantidadeDoItem(metros, 'm')})` : servico.nome,
+      valor: arredondarCentavos(metros * servico.preco),
+      aCombinar: metros <= 0,
     };
   }
   return {

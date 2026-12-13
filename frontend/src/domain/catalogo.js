@@ -8,12 +8,13 @@ import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '
 
 export const UNIDADES_DO_CATALOGO = Object.freeze({
   METRO_QUADRADO: 'm²',
+  METRO_LINEAR: 'm',
   MUDA: 'muda',
   SACO: 'saco',
   BALDE: 'balde',
   UNIDADE: 'unidade',
 });
-const { METRO_QUADRADO, MUDA, SACO, BALDE, UNIDADE } = UNIDADES_DO_CATALOGO;
+const { METRO_QUADRADO, METRO_LINEAR, MUDA, SACO, BALDE, UNIDADE } = UNIDADES_DO_CATALOGO;
 
 /**
  * @typedef {Object} ItemDoCatalogo
@@ -81,11 +82,12 @@ const NOMES = {
     'Pedras decorativas',
     'Seixos naturais',
     'Brita branca',
+    'Brita rosa',
     'Terra vegetal',
     'Substrato',
     'Húmus de minhoca',
     'Adubo orgânico',
-    { nome: 'Limitador de grama', unidade: METRO_QUADRADO, preco: 6 },
+    { nome: 'Limitador de grama', unidade: METRO_LINEAR, preco: 6 },
     { nome: 'Manta bidim', unidade: METRO_QUADRADO, preco: 10 },
     { nome: 'Pisante', unidade: UNIDADE, preco: 50 },
   ],
@@ -134,11 +136,19 @@ export function mesclarCatalogo(salvo) {
   });
 }
 
-/** m² aceita decimais (12,5 m² de grama); mudas, sacos, baldes e unidades são inteiros. */
-export const lerQuantidade = (item, valor) =>
-  item.unidade === METRO_QUADRADO ? paraNumeroPositivo(valor) : paraInteiroNaoNegativo(valor);
+/** Medidas (m², m) aceitam decimais (12,5 m² de grama); mudas, sacos, baldes e unidades são inteiros. */
+export const aceitaDecimais = (item) => item.unidade === METRO_QUADRADO || item.unidade === METRO_LINEAR;
 
-const PLURAIS = { [MUDA]: 'mudas', [SACO]: 'sacos', [BALDE]: 'baldes', [UNIDADE]: 'unidades', [METRO_QUADRADO]: 'm²' };
+export const lerQuantidade = (item, valor) => (aceitaDecimais(item) ? paraNumeroPositivo(valor) : paraInteiroNaoNegativo(valor));
+
+const PLURAIS = {
+  [MUDA]: 'mudas',
+  [SACO]: 'sacos',
+  [BALDE]: 'baldes',
+  [UNIDADE]: 'unidades',
+  [METRO_QUADRADO]: 'm²',
+  [METRO_LINEAR]: 'm',
+};
 
 /** @param {number} quantidade @param {string} unidade @returns {string} ex.: "5 mudas", "1 saco", "12,5 m²" */
 export function descreverQuantidadeDoItem(quantidade, unidade) {

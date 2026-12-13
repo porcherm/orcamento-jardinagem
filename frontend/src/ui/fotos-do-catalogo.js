@@ -221,6 +221,12 @@ export const FOTOS_DO_CATALOGO = Object.freeze({
     fonte:
       'https://commons.wikimedia.org/wiki/File:A_vibrant_garden_corner_showcases_neatly_trimmed_bushes_surrounded_by_white_stones_and_mulch.jpg',
   },
+  'brita-rosa': {
+    autor: 'Des Blenkinsopp',
+    licenca: 'CC BY-SA 2.0',
+    fonte:
+      'https://commons.wikimedia.org/wiki/File:Power_Station_%5E_Pink_Gravel_-_geograph.org.uk_-_3272298.jpg',
+  },
   'terra-vegetal': {
     autor: 'Shixart1985',
     licenca: 'CC BY 2.0',
