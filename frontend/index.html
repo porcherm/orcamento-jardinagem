@@ -34,7 +34,7 @@
     <!-- Página do cliente (link #ver=…): preenchida por src/ui/visao-do-cliente.js -->
     <section class="cliente" id="tela-cliente" hidden></section>
 
-    <!-- Tela de login: cobre o app até entrar com e-mail e senha (src/ui/login.js) -->
+    <!-- Tela inicial: cobre o app até escolher quem vai usar (src/ui/login.js) -->
     <section class="login" id="tela-login" aria-labelledby="titulo-login" data-estado="carregando">
       <div class="login-cartao">
         <div class="login-marca">
@@ -43,7 +43,16 @@
         </div>
         <h1 id="titulo-login">Entrar</h1>
         <p class="nota">Meça o terreno e mande o orçamento pelo WhatsApp</p>
-        <form class="login-form" id="form-login" novalidate>
+        <div class="login-form" id="login-inicio">
+          <button type="button" class="btn principal" id="entrar">Entrar</button>
+        </div>
+        <div class="login-form" id="login-perfis" role="group" aria-label="Quem vai usar?" hidden>
+          <button type="button" class="btn principal" id="perfil-cristiano" disabled>Cristiano</button>
+          <button type="button" class="btn contorno" id="perfil-visitante">Visitante</button>
+          <button type="button" class="link" id="voltar-inicio">Voltar</button>
+        </div>
+        <form class="login-form" id="form-login" novalidate hidden>
+          <p class="nota">Primeira vez do Cristiano neste aparelho: entre com a conta.</p>
           <div>
             <label for="login-email">E-mail</label>
             <input
@@ -59,7 +68,8 @@
             <label for="login-senha">Senha</label>
             <input id="login-senha" type="password" autocomplete="current-password" required />
           </div>
-          <button type="submit" class="btn principal" id="entrar" disabled>Entrar</button>
+          <button type="submit" class="btn principal" id="entrar-conta" disabled>Entrar na conta</button>
+          <button type="button" class="link" id="voltar-perfis">Voltar</button>
         </form>
         <!-- Com texto, aparece o spinner (dual ring); vazio, some -->
         <p class="carregando" id="login-carregando" role="status">Carregando…</p>
@@ -331,8 +341,8 @@
         <h2 class="secao">Acesso</h2>
         <div class="cartao campos">
           <p class="nota" id="conta-email"></p>
-          <p class="nota">Os orçamentos e os preços ficam salvos na sua conta e neste aparelho.</p>
           <button type="button" class="btn contorno" id="sair">Sair</button>
+          <button type="button" class="link" id="desconectar" hidden>Desconectar a conta deste aparelho</button>
         </div>
       </div>
     </main>

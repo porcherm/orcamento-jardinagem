@@ -1282,6 +1282,9 @@ body.no-login .menu-botao {
 .login h1 {
   font-size: 36px;
 }
+.login-form[hidden] {
+  display: none;
+}
 .login-form {
   display: flex;
   flex-direction: column;

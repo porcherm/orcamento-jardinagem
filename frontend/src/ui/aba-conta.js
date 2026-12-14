@@ -1,7 +1,7 @@
 /**
  * Aba Conta: dados do Cristiano que vão nos orçamentos (telefone e Pix) e o botão Sair.
  */
-import { sair } from './login.js';
+import { desconectar, sair } from './login.js';
 
 /**
  * @param {import('./tela.js').Tela} tela
@@ -21,6 +21,7 @@ export function criarAbaConta(tela, { obterContato, aoMudarContato }) {
     });
   }
   tela.sair.addEventListener('click', sair);
+  tela.desconectar.addEventListener('click', desconectar);
 
   return { desenhar };
 }

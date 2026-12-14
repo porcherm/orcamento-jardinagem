@@ -62,6 +62,7 @@ export function obterElementosDaTela() {
     valorMinimo: campo('valor-minimo'),
     fatores: /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-fator]')),
     sair: elemento('sair'),
+    desconectar: elemento('desconectar'),
     catalogoOrcamento: elemento('catalogo-orcamento'),
     buscaCatalogo: campo('busca-catalogo'),
     escolhidos: elemento('escolhidos'),

@@ -1,7 +1,7 @@
 /**
- * Liga o login à sincronização: quando alguém entra, começa; quando sai, para.
+ * Liga o login à sincronização: quando o Cristiano entra, começa; ao sair ou entrar o visitante, para.
  */
-import { escolherConta } from '../infra/conta.js';
+import { escolherConta, escolherVisitante } from '../infra/conta.js';
 import { iniciarLogin } from './login.js';
 
 const AVISO_DE_FALHA = 'Não deu para sincronizar com a nuvem. Os dados continuam salvos neste aparelho.';
@@ -14,7 +14,7 @@ export function ligarNuvem(sincronizador, aviso) {
   iniciarLogin({
     // Devolve false quando a página vai recarregar para trocar de conta.
     aoEntrar: (uid) => {
-      if (!escolherConta(uid)) return true;
+      if (!(uid ? escolherConta(uid) : escolherVisitante())) return true;
       window.location.reload();
       return false;
     },
