@@ -107,6 +107,13 @@ describe('calcularOrcamento', () => {
     assert.match(item.descricao, /40,5 m/);
   });
 
+  it('manta bidim também é por metro linear, sem usar a área do terreno', () => {
+    const pedido = criarPedido({ servicosSelecionados: ['manta-bidim'], quantidades: { 'manta-bidim': '10' } });
+    const [item] = calcularOrcamento(pedido, { ...config, valorMinimo: 0 }).itens;
+    assert.equal(item.valor, 50);
+    assert.match(item.descricao, /10 m/);
+  });
+
   it('limitador sem metros digitados fica "a combinar"', () => {
     const pedido = criarPedido({ servicosSelecionados: ['limitador'] });
     const [item] = calcularOrcamento(pedido, config).itens;

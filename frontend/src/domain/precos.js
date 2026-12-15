@@ -59,7 +59,7 @@ export const CONFIG_PADRAO = congelarProfundo({
     { id: 'remocao', nome: 'Remoção', preco: 0, unidade: UNIDADES.SERVICO },
     { id: 'seixo', nome: 'Aplicação de seixo', preco: 50, unidade: UNIDADES.SERVICO },
     { id: 'limitador', nome: 'Aplicação do limitador', preco: 5, unidade: UNIDADES.METRO_LINEAR },
-    { id: 'manta-bidim', nome: 'Aplicação de manta bidim', preco: 5, unidade: UNIDADES.METRO_QUADRADO },
+    { id: 'manta-bidim', nome: 'Aplicação de manta bidim', preco: 5, unidade: UNIDADES.METRO_LINEAR },
   ],
   valorMinimo: 80,
   fatores: { normal: 1, matoAlto: 1.3, dificil: 1.6 },
