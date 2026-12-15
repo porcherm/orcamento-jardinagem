@@ -15,7 +15,7 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
 - **Copiar chave Pix**: botão no passo Enviar (aparece quando o Pix está preenchido em Preços) e na página do cliente.
 - **Voltar do celular**: o botão/gesto de voltar volta uma tela por vez em vez de fechar o app.
-- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco, unidade, m² ou metro (Moréia por balde, limitador de grama por metro). Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
+- **Catálogo de plantas e materiais** (passo Plantas): gramas, ornamentais, flores, forrações e materiais de acabamento, com busca sem acento e contadores. Grama é por m² (o primeiro + já usa a área medida), plantas por muda e materiais por saco, unidade, m² ou metro (Moréia por balde, limitador de grama e manta bidim por metro). Item sem preço sai "a combinar" e não muda o total. A lista fica em `src/domain/catalogo.js`.
 - **Aba Preços**: tabela de preços dos serviços, preços do catálogo (por m², muda, balde, saco ou unidade), valor mínimo e fatores de dificuldade.
 - **Aba Conta**: telefone/WhatsApp (para onde vai o "Aprovo" do cliente), chave Pix, o botão **Sair** (volta para a tela inicial; os dados continuam salvos) e, para o Cristiano, **Desconectar a conta deste aparelho** (volta a pedir a senha).
 
@@ -117,9 +117,9 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 
 | Situação                                                                                 | Como calcula                              |
 | ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Serviço por m² (corte, roçada, plantio de grama e aplicação de manta bidim)              | área total × preço × fator de dificuldade |
+| Serviço por m² (corte, roçada e plantio de grama)                                        | área total × preço × fator de dificuldade |
 | Serviço por m² sem área medida                                                           | "a combinar" (valor 0)                    |
-| Serviço por metro linear (aplicação do limitador)                                        | metros digitados × preço (sem fator)      |
+| Serviço por metro linear (aplicação do limitador e da manta bidim)                       | metros digitados × preço (sem fator)      |
 | Serviço por planta (podas, plantio de plantas)                                           | quantidade × preço (sem fator)            |
 | Deslocamento, descarte e frete dos produtos                                              | somados no final                          |
 | Total abaixo do mínimo (com algum serviço de preço 0 ou com valor, ou produto com valor) | cobra o valor mínimo (e avisa na tela)    |

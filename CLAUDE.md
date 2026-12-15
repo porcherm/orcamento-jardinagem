@@ -33,10 +33,10 @@ Sem pedido do usuário, rode só os testes unitários relacionados à mudança.
 ## Regras de negócio que já foram decididas
 
 - Serviço por m²: área × preço × fator de dificuldade. Sem área medida, o item fica "a combinar" (valor 0).
-- Serviço por metro linear (limitador): metros digitados × preço, sem fator. Sem metros, fica "a combinar".
+- Serviço por metro linear (limitador e manta bidim): metros digitados × preço, sem fator. Sem metros, fica "a combinar".
 - Serviço por planta ou unidade: quantidade × preço, sem fator.
 - Serviço marcado com preço 0 (ex.: remoção) conta como algo a cobrar, então o valor mínimo se aplica. Serviço "a combinar" só por falta de medida (sem área ou sem metros) não conta: um orçamento novo, que já vem com o corte marcado e sem terreno, fica em R$ 0. Sem nenhum serviço nem produto com valor, o total é 0.
-- Produtos do catálogo: quantidade × preço; sem preço sai "a combinar" e não entra na soma. Materiais de acabamento são por saco, salvo exceção declarada no item (Moréia por balde, limitador por metro, manta bidim por m², pisante por unidade).
+- Produtos do catálogo: quantidade × preço; sem preço sai "a combinar" e não entra na soma. Materiais de acabamento são por saco, salvo exceção declarada no item (Moréia por balde, limitador e manta bidim por metro, pisante por unidade).
 - Deslocamento, descarte e frete dos produtos são somados no fim.
 - A unidade de serviços e itens do catálogo vem sempre do padrão; só nome e preço ficam salvos no aparelho.
 - O PDF e o texto copiado listam serviços sem valor e produtos com valor.

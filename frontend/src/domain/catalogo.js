@@ -88,7 +88,7 @@ const NOMES = {
     'Húmus de minhoca',
     'Adubo orgânico',
     { nome: 'Limitador de grama', unidade: METRO_LINEAR, preco: 6 },
-    { nome: 'Manta bidim', unidade: METRO_QUADRADO, preco: 10 },
+    { nome: 'Manta bidim', unidade: METRO_LINEAR, preco: 10 },
     { nome: 'Pisante', unidade: UNIDADE, preco: 50 },
   ],
 };
