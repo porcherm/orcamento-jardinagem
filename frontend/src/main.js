@@ -40,6 +40,7 @@ import { criarPassoPlantas } from './ui/passo-plantas.js';
 import { copiarChavePix, copiarTexto } from './ui/area-de-transferencia.js';
 import { criarTotalDoRodape } from './ui/total-do-rodape.js';
 import { ligarEnvioDePdf } from './ui/enviar-pdf.js';
+import { criarAlternadorDeTema } from './ui/tema.js';
 
 const tela = obterElementosDaTela();
 
@@ -50,9 +51,8 @@ const armazenamento = criarArmazenamento(undefined, prefixoDaConta());
 const aviso = criarAviso(tela.aviso);
 const totalDoRodape = criarTotalDoRodape(tela.barraValor, () => abaRendimentos.aoMostrar());
 
-// Estado do tema claro (persistido no localStorage)
-let temaClaro = localStorage.getItem('orcamento-jardinagem:tema-claro') === 'true';
-document.documentElement.dataset.temaClaro = temaClaro ? 'true' : 'false';
+// Estado do tema claro (persistido no localStorage) - inicializado pelo módulo tema
+criarAlternadorDeTema(document.getElementById('tema-claro'));
 
 let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
@@ -308,7 +308,6 @@ function registrarEventos() {
   registrarEventosDoTerreno(tela, { obterPedido: () => pedido, alterarPedido, substituirPedido });
   registrarEventosDosServicos();
   registrarEventosDasAcoes();
-  registrarEventoTemaClaro();
   new ResizeObserver(desenharTerreno).observe(tela.desenho);
 }
 
@@ -356,20 +355,6 @@ function registrarEventosDasAcoes() {
   tela.copiarPix.addEventListener('click', () => copiarChavePix(config.contato.pix, aviso));
   tela.salvar.addEventListener('click', () => salvarOrcamento());
   tela.novo.addEventListener('click', comecarNovoOrcamento);
-}
-
-function registrarEventoTemaClaro() {
-  const botaoTemaClaro = document.getElementById('tema-claro');
-  if (!botaoTemaClaro) return;
-
-  botaoTemaClaro.setAttribute('aria-pressed', String(temaClaro));
-
-  botaoTemaClaro.addEventListener('click', () => {
-    temaClaro = !temaClaro;
-    document.documentElement.dataset.temaClaro = temaClaro ? 'true' : 'false';
-    botaoTemaClaro.setAttribute('aria-pressed', String(temaClaro));
-    localStorage.setItem('orcamento-jardinagem:tema-claro', String(temaClaro));
-  });
 }
 
 // ---------- Início ----------

@@ -122,6 +122,7 @@ const ARQUIVOS = [
   './src/ui/passo-plantas.js',
   './src/ui/pdf.js',
   './src/ui/tela.js',
+  './src/ui/tema.js',
   './src/ui/total-do-rodape.js',
   './src/ui/transicoes.js',
   './src/ui/visao-do-cliente.js',
