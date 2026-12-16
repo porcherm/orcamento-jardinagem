@@ -254,6 +254,21 @@ h2[tabindex]:focus:not(:focus-visible) {
   align-content: center;
   font-size: 24px;
 }
+.topo-acoes {
+  margin-left: auto;
+}
+.topo-acoes .btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+@media (max-width: 360px) {
+  .topo h1 {
+    font-size: 18px;
+  }
+}
 .contagem-passo {
   font-size: 14px;
   font-weight: 600;

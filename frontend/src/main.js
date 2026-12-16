@@ -99,20 +99,18 @@ const mapaDeRota = criarMapaDeRota(tela, {
 });
 const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
 
-const acoes = criarAcoes(
-  {
-    pedido,
-    resultado,
-    tela,
-    substituirPedido,
-    alterarPedido,
-    navegacaoIrParaPasso: (passo) => navegacao.irParaPasso(passo),
-    aviso,
-    armazenamento,
-    gravarHistorico,
-  },
-  historico,
-);
+const acoes = criarAcoes({
+  obterPedido: () => pedido,
+  obterResultado: () => resultado,
+  obterHistorico: () => historico,
+  gravarHistorico,
+  substituirPedido,
+  alterarPedido,
+  irParaPasso: (passo) => navegacao.irParaPasso(passo),
+  tela,
+  aviso,
+  armazenamento,
+});
 
 const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
@@ -279,7 +277,9 @@ function registrarEventosDosServicos() {
     atualizarResultado();
   });
   tela.servicos.addEventListener('click', (evento) => {
-    const botao = /** @type {HTMLElement|null} */ (evento.target.closest('[data-ajustar-quantidade]'));
+    const botao = /** @type {HTMLElement|null} */ (
+      /** @type {HTMLElement} */ (evento.target).closest('[data-ajustar-quantidade]')
+    );
     if (!botao?.dataset.ajustarQuantidade) return;
     pedido = Pedido.somarQuantidade(pedido, botao.dataset.ajustarQuantidade, Number(botao.dataset.diferenca));
     desenharServicos();

@@ -4,92 +4,107 @@
  */
 import { salvarNoHistorico, criarRegistro, atualizarNoHistorico, apagarOrcamento } from '../domain/historico.js';
 import { marcarComoEnviado } from '../domain/status.js';
-import * as Pedido from '../app/pedido.js';
-import { ULTIMO_PASSO } from '../app/navegacao.js';
+import * as Pedido from './pedido.js';
+import { ULTIMO_PASSO } from './navegacao.js';
 import { CHAVES } from '../infra/armazenamento.js';
 import { copiarTexto } from '../ui/area-de-transferencia.js';
 
 /**
+ * O estado muda o tempo todo, por isso chega por funções: cada ação lê o que vale na hora.
+ *
  * @typedef {Object} AcoesDeps
- * @property {import('../app/pedido.js').PedidoNaTela} pedido
- * @property {import('../domain/orcamento.js').ResultadoDoOrcamento} resultado
- * @property {import('../ui/tela.js').ElementosDaTela} tela
- * @property {(novoPedido: import('../app/pedido.js').PedidoNaTela) => void} substituirPedido
- * @property {(novoPedido: import('../app/pedido.js').PedidoNaTela) => void} alterarPedido
- * @property {(passo: number) => void} navegacaoIrParaPasso
- * @property {import('../ui/aviso.js').Aviso} aviso
- * @property {import('../infra/armazenamento.js').Armazenamento} armazenamento
- * @property {(novoHistorico: import('../domain/historico.js').HistoricoNormalizado) => void} gravarHistorico
+ * @property {() => ReturnType<typeof Pedido.criarPedidoVazio>} obterPedido
+ * @property {() => ReturnType<typeof import('../domain/orcamento.js').calcularOrcamento>} obterResultado
+ * @property {() => ReturnType<typeof import('../domain/historico.js').normalizarHistorico>} obterHistorico
+ * @property {(novoHistorico: ReturnType<AcoesDeps['obterHistorico']>) => void} gravarHistorico
+ * @property {(novoPedido: ReturnType<AcoesDeps['obterPedido']>) => void} substituirPedido
+ * @property {(novoPedido: ReturnType<AcoesDeps['obterPedido']>) => void} alterarPedido
+ * @property {(passo: number) => void} irParaPasso
+ * @property {import('../ui/tela.js').Tela} tela
+ * @property {ReturnType<typeof import('../ui/aviso.js').criarAviso>} aviso
+ * @property {ReturnType<typeof import('../infra/armazenamento.js').criarArmazenamento>} armazenamento
  */
 
-function salvar(deps, historico, resultado, enviado = false) {
-  const { pedido, armazenamento } = deps;
-  const salvo = salvarNoHistorico(historico, criarRegistro({ ...pedido, id: pedido.id }, resultado));
-  deps.gravarHistorico(
-    enviado ? atualizarNoHistorico(salvo, pedido.id, (registro) => marcarComoEnviado(registro)) : salvo,
-  );
-  armazenamento.gravar(CHAVES.RASCUNHO, pedido);
+/**
+ * @param {AcoesDeps} deps
+ * @param {{silencioso?: boolean, enviado?: boolean}} [opcoes] enviado: copiou ou mandou no WhatsApp
+ */
+function salvar(deps, { silencioso = false, enviado = false } = {}) {
+  const resultado = deps.obterResultado();
+  if (!resultado.total) {
+    if (!silencioso) deps.aviso.mostrar('Preencha medidas e serviço antes de salvar.');
+    return;
+  }
+  const pedido = deps.obterPedido();
+  const id = /** @type {string} */ (pedido.id);
+  const salvo = salvarNoHistorico(deps.obterHistorico(), criarRegistro({ ...pedido, id }, resultado));
+  deps.gravarHistorico(enviado ? atualizarNoHistorico(salvo, id, (registro) => marcarComoEnviado(registro)) : salvo);
+  deps.armazenamento.gravar(CHAVES.RASCUNHO, pedido);
+  if (!silencioso) deps.aviso.mostrar('Orçamento salvo ✓');
 }
 
-function apagar(deps, historico, id) {
-  const { pedido, gravarHistorico, alterarPedido, aviso } = deps;
-  const apagado = apagarOrcamento(historico, pedido, id);
-  if (!apagado) return;
-  gravarHistorico(apagado.historico);
-  alterarPedido(apagado.pedido);
-  aviso.mostrar('Orçamento apagado.', {
-    aoDesfazer: () => {
-      const restaurado = apagarOrcamento(apagado.historico, apagado.pedido, id);
-      if (restaurado) {
-        gravarHistorico(restaurado.historico);
-        alterarPedido(restaurado.pedido);
-      }
-    },
-  });
+/** @param {AcoesDeps} deps */
+async function copiar(deps) {
+  const { tela, aviso } = deps;
+  salvar(deps, { silencioso: true, enviado: true });
+  if (await copiarTexto(tela.mensagem.value)) {
+    aviso.mostrar('Orçamento copiado! É só colar no WhatsApp.');
+    return;
+  }
+  tela.detalhesMensagem.open = true;
+  tela.mensagem.select();
+  aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
+}
+
+/** @param {AcoesDeps} deps */
+function comecarNovo(deps) {
+  const anterior = deps.obterPedido();
+  deps.substituirPedido(Pedido.criarPedidoVazio());
+  deps.irParaPasso(0);
+  document.getElementById('medida-0-0')?.focus({ preventScroll: true });
+  deps.aviso.mostrar('Começando um orçamento novo.', { aoDesfazer: () => deps.substituirPedido(anterior) });
 }
 
 /**
  * @param {AcoesDeps} deps
- * @param {import('../domain/historico.js'].HistoricoNormalizado} historico
+ * @param {string} id
  */
-export function criarAcoes(deps, historico) {
-  const { pedido, resultado, tela, substituirPedido, navegacaoIrParaPasso, aviso } = deps;
+function abrir(deps, id) {
+  const registro = deps.obterHistorico().find((item) => item.id === id);
+  if (!registro) return;
+  deps.substituirPedido({ ...registro.pedido, id: registro.id });
+  deps.irParaPasso(ULTIMO_PASSO);
+  deps.aviso.mostrar('Orçamento aberto. Salvar atualiza o mesmo orçamento.');
+}
 
+/**
+ * @param {AcoesDeps} deps
+ * @param {string} id
+ */
+function apagar(deps, id) {
+  const apagado = apagarOrcamento(deps.obterHistorico(), deps.obterPedido(), id);
+  if (!apagado) return;
+  // Grava o histórico antes: o pedido procura nele a data de criação que vai na mensagem.
+  const aplicar = (estado) => {
+    deps.gravarHistorico(estado.historico);
+    deps.alterarPedido(estado.pedido);
+  };
+  aplicar(apagado);
+  deps.aviso.mostrar('Orçamento apagado.', {
+    aoDesfazer: () => aplicar(apagado.desfazer(deps.obterHistorico(), deps.obterPedido())),
+  });
+}
+
+/** @param {AcoesDeps} deps */
+export function criarAcoes(deps) {
   return {
-    salvarOrcamento: ({ silencioso = false, enviado = false } = {}) => {
-      if (!resultado.total) {
-        if (!silencioso) aviso.mostrar('Preencha medidas e serviço antes de salvar.');
-        return;
-      }
-      salvar(deps, historico, resultado, enviado);
-      if (!silencioso) aviso.mostrar('Orçamento salvo ✓');
-    },
-    copiarOrcamento: async () => {
-      if (!resultado.total) return;
-      salvar(deps, historico, resultado, true);
-      if (await copiarTexto(tela.mensagem.value)) {
-        aviso.mostrar('Orçamento copiado! É só colar no WhatsApp.');
-      } else {
-        tela.detalhesMensagem.open = true;
-        tela.mensagem.select();
-        aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
-      }
-    },
-    comecarNovoOrcamento: () => {
-      const anterior = pedido;
-      substituirPedido(Pedido.criarPedidoVazio());
-      navegacaoIrParaPasso(0);
-      document.getElementById('medida-0-0')?.focus({ preventScroll: true });
-      aviso.mostrar('Começando um orçamento novo.', { aoDesfazer: () => substituirPedido(anterior) });
-    },
-    abrirDoHistorico: (id) => {
-      const registro = historico.find((item) => item.id === id);
-      if (registro) {
-        substituirPedido({ ...registro.pedido, id: registro.id });
-        navegacaoIrParaPasso(ULTIMO_PASSO);
-        aviso.mostrar('Orçamento aberto. Salvar atualiza o mesmo orçamento.');
-      }
-    },
-    apagarDoHistorico: (id) => apagar(deps, historico, id),
+    /** @param {{silencioso?: boolean, enviado?: boolean}} [opcoes] */
+    salvarOrcamento: (opcoes) => salvar(deps, opcoes),
+    copiarOrcamento: () => copiar(deps),
+    comecarNovoOrcamento: () => comecarNovo(deps),
+    /** @param {string} id */
+    abrirDoHistorico: (id) => abrir(deps, id),
+    /** @param {string} id */
+    apagarDoHistorico: (id) => apagar(deps, id),
   };
 }
