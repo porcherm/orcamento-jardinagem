@@ -76,6 +76,7 @@ const ARQUIVOS = [
   './src/app/navegacao.js',
   './src/app/pedido.js',
   './src/app/sincronizador.js',
+  './src/app/acoes.js',
   './src/domain/catalogo.js',
   './src/domain/deslocamento.js',
   './src/domain/documento.js',

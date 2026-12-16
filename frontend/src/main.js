@@ -5,18 +5,9 @@
  */
 import { calcularOrcamento } from './domain/orcamento.js';
 import { mesclarComPadrao } from './domain/precos.js';
-import {
-  apagarOrcamento,
-  atualizarNoHistorico,
-  criarRegistro,
-  gerarIdDeOrcamento,
-  normalizarHistorico,
-  salvarNoHistorico,
-} from './domain/historico.js';
-import { marcarComoEnviado } from './domain/status.js';
-import { prepararEnvio } from './app/envio.js';
+import { normalizarHistorico, gerarIdDeOrcamento } from './domain/historico.js';
 import * as Pedido from './app/pedido.js';
-import { ULTIMO_PASSO, normalizarNavegacao } from './app/navegacao.js';
+import { normalizarNavegacao } from './app/navegacao.js';
 import { CHAVES, criarArmazenamento } from './infra/armazenamento.js';
 import { calcularAreaDaParte } from './domain/formas.js';
 import { formatarMoeda, formatarNumero } from './shared/formatacao.js';
@@ -37,10 +28,12 @@ import { criarMudancaDeStatus } from './ui/mudar-status.js';
 import { criarAbaPrecos } from './ui/aba-precos.js';
 import { criarAbaConta } from './ui/aba-conta.js';
 import { criarPassoPlantas } from './ui/passo-plantas.js';
-import { copiarChavePix, copiarTexto } from './ui/area-de-transferencia.js';
+import { copiarChavePix } from './ui/area-de-transferencia.js';
 import { criarTotalDoRodape } from './ui/total-do-rodape.js';
 import { ligarEnvioDePdf } from './ui/enviar-pdf.js';
 import { criarAlternadorDeTema } from './ui/tema.js';
+import { criarAcoes } from './app/acoes.js';
+import { prepararEnvio } from './app/envio.js';
 
 const tela = obterElementosDaTela();
 
@@ -52,7 +45,8 @@ const aviso = criarAviso(tela.aviso);
 const totalDoRodape = criarTotalDoRodape(tela.barraValor, () => abaRendimentos.aoMostrar());
 
 // Estado do tema claro (persistido no localStorage) - inicializado pelo módulo tema
-criarAlternadorDeTema(document.getElementById('tema-claro'));
+const botaoTemaClaro = document.getElementById('tema-claro');
+if (botaoTemaClaro) criarAlternadorDeTema(botaoTemaClaro);
 
 let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
@@ -104,11 +98,27 @@ const mapaDeRota = criarMapaDeRota(tela, {
   aoMudarPedido: (mudancas) => alterarPedido(Pedido.alterarCampos(pedido, mudancas)),
 });
 const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
+
+const acoes = criarAcoes(
+  {
+    pedido,
+    resultado,
+    tela,
+    substituirPedido,
+    alterarPedido,
+    navegacaoIrParaPasso: (passo) => navegacao.irParaPasso(passo),
+    aviso,
+    armazenamento,
+    gravarHistorico,
+  },
+  historico,
+);
+
 const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
   obterIdAtual: () => pedido.id,
-  aoAbrir: abrirDoHistorico,
-  aoApagar: apagarDoHistorico,
+  aoAbrir: (id) => acoes.abrirDoHistorico(id),
+  aoApagar: (id) => acoes.apagarDoHistorico(id),
   aoMudarStatus,
 });
 const abaRendimentos = criarAbaRendimentos(tela, { obterHistorico: () => historico, aoMudarStatus });
@@ -227,60 +237,7 @@ function desenharHistorico() {
   abaRendimentos.desenhar();
 }
 
-// ---------- Ações ----------
-
-/** @param {{silencioso?: boolean, enviado?: boolean}} [opcoes] enviado: copiou ou mandou no WhatsApp */
-function salvarOrcamento({ silencioso = false, enviado = false } = {}) {
-  if (!resultado.total) {
-    if (!silencioso) aviso.mostrar('Preencha medidas e serviço antes de salvar.');
-    return;
-  }
-  const { id } = pedido;
-  const salvo = salvarNoHistorico(historico, criarRegistro({ ...pedido, id }, resultado));
-  gravarHistorico(enviado ? atualizarNoHistorico(salvo, id, (registro) => marcarComoEnviado(registro)) : salvo);
-  armazenamento.gravar(CHAVES.RASCUNHO, pedido);
-  if (!silencioso) aviso.mostrar('Orçamento salvo ✓');
-}
-
-async function copiarOrcamento() {
-  salvarOrcamento({ silencioso: true, enviado: true });
-  if (await copiarTexto(tela.mensagem.value)) {
-    aviso.mostrar('Orçamento copiado! É só colar no WhatsApp.');
-    return;
-  }
-  tela.detalhesMensagem.open = true;
-  tela.mensagem.select();
-  aviso.mostrar('Selecionei o texto: copie com Ctrl+C ou segurando o dedo.');
-}
-
-function comecarNovoOrcamento() {
-  const anterior = pedido;
-  substituirPedido(Pedido.criarPedidoVazio());
-  navegacao.irParaPasso(0);
-  document.getElementById('medida-0-0')?.focus({ preventScroll: true });
-  aviso.mostrar('Começando um orçamento novo.', { aoDesfazer: () => substituirPedido(anterior) });
-}
-
-function abrirDoHistorico(id) {
-  const registro = historico.find((item) => item.id === id);
-  if (!registro) return;
-  substituirPedido({ ...registro.pedido, id: registro.id });
-  navegacao.irParaPasso(ULTIMO_PASSO);
-  aviso.mostrar('Orçamento aberto. Salvar atualiza o mesmo orçamento.');
-}
-
-function apagarDoHistorico(id) {
-  const apagado = apagarOrcamento(historico, pedido, id);
-  if (!apagado) return;
-  aplicarApagado(apagado);
-  aviso.mostrar('Orçamento apagado.', { aoDesfazer: () => aplicarApagado(apagado.desfazer(historico, pedido)) });
-}
-
-/** Grava o histórico antes: o pedido procura nele a data de criação que vai na mensagem. */
-function aplicarApagado(estado) {
-  gravarHistorico(estado.historico);
-  alterarPedido(estado.pedido);
-}
+// ---------- Config ----------
 
 function aoMudarConfig() {
   salvarConfig();
@@ -296,12 +253,6 @@ function redesenharPrecos() {
 }
 
 // ---------- Eventos ----------
-
-/**
- * Os eventos são delegados (um ouvinte por lista), então o alvo é sempre um campo ou botão.
- * @param {Event} evento
- */
-const alvoDoEvento = (evento) => /** @type {HTMLInputElement} */ (evento.target);
 
 function registrarEventos() {
   registrarEventosDoCliente();
@@ -321,40 +272,40 @@ function registrarEventosDoCliente() {
 
 function registrarEventosDosServicos() {
   tela.servicos.addEventListener('change', (evento) => {
-    const target = alvoDoEvento(evento);
+    const target = /** @type {HTMLInputElement} */ (evento.target);
     if (!target.dataset.servico) return;
     pedido = Pedido.alternarServico(pedido, target.dataset.servico, target.checked);
     desenharServicos();
     atualizarResultado();
   });
   tela.servicos.addEventListener('click', (evento) => {
-    const botao = /** @type {HTMLElement|null} */ (alvoDoEvento(evento).closest('[data-ajustar-quantidade]'));
+    const botao = /** @type {HTMLElement|null} */ (evento.target.closest('[data-ajustar-quantidade]'));
     if (!botao?.dataset.ajustarQuantidade) return;
     pedido = Pedido.somarQuantidade(pedido, botao.dataset.ajustarQuantidade, Number(botao.dataset.diferenca));
     desenharServicos();
     atualizarResultado();
   });
   tela.servicos.addEventListener('input', (evento) => {
-    const target = alvoDoEvento(evento);
+    const target = /** @type {HTMLInputElement} */ (evento.target);
     if (!target.dataset.quantidade) return;
     alterarPedido(Pedido.alterarQuantidade(pedido, target.dataset.quantidade, target.value));
   });
   tela.dificuldades.addEventListener('change', (evento) => {
-    const target = alvoDoEvento(evento);
+    const target = /** @type {HTMLInputElement} */ (evento.target);
     alterarPedido(Pedido.alterarCampos(pedido, { dificuldade: target.value }));
   });
 }
 
 function registrarEventosDasAcoes() {
-  tela.copiar.addEventListener('click', copiarOrcamento);
+  tela.copiar.addEventListener('click', () => acoes.copiarOrcamento());
   ligarEnvioDePdf(tela.enviarPdf, {
     obterDocumento: () => (resultado.total > 0 ? documentoAtual : null),
-    aoEnviar: () => salvarOrcamento({ silencioso: true, enviado: true }),
+    aoEnviar: () => acoes.salvarOrcamento({ silencioso: true, enviado: true }),
     aviso,
   });
   tela.copiarPix.addEventListener('click', () => copiarChavePix(config.contato.pix, aviso));
-  tela.salvar.addEventListener('click', () => salvarOrcamento());
-  tela.novo.addEventListener('click', comecarNovoOrcamento);
+  tela.salvar.addEventListener('click', () => acoes.salvarOrcamento());
+  tela.novo.addEventListener('click', () => acoes.comecarNovoOrcamento());
 }
 
 // ---------- Início ----------
