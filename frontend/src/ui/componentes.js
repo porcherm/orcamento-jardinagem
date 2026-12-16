@@ -16,6 +16,7 @@ import { numeroParaCampo } from '../shared/numeros.js';
  */
 export function renderizarPartes(pedido) {
   const podeRemover = pedido.partes.length > 1;
+
   return pedido.partes
     .map((parte, indice) => {
       const forma = FORMAS[parte.forma];

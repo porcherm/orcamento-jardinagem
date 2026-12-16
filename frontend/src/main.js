@@ -50,6 +50,10 @@ const armazenamento = criarArmazenamento(undefined, prefixoDaConta());
 const aviso = criarAviso(tela.aviso);
 const totalDoRodape = criarTotalDoRodape(tela.barraValor, () => abaRendimentos.aoMostrar());
 
+// Estado do tema claro (persistido no localStorage)
+let temaClaro = localStorage.getItem('orcamento-jardinagem:tema-claro') === 'true';
+document.documentElement.dataset.temaClaro = temaClaro ? 'true' : 'false';
+
 let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
 let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
 let pedido = carregarRascunho();
@@ -304,6 +308,7 @@ function registrarEventos() {
   registrarEventosDoTerreno(tela, { obterPedido: () => pedido, alterarPedido, substituirPedido });
   registrarEventosDosServicos();
   registrarEventosDasAcoes();
+  registrarEventoTemaClaro();
   new ResizeObserver(desenharTerreno).observe(tela.desenho);
 }
 
@@ -351,6 +356,20 @@ function registrarEventosDasAcoes() {
   tela.copiarPix.addEventListener('click', () => copiarChavePix(config.contato.pix, aviso));
   tela.salvar.addEventListener('click', () => salvarOrcamento());
   tela.novo.addEventListener('click', comecarNovoOrcamento);
+}
+
+function registrarEventoTemaClaro() {
+  const botaoTemaClaro = document.getElementById('tema-claro');
+  if (!botaoTemaClaro) return;
+
+  botaoTemaClaro.setAttribute('aria-pressed', String(temaClaro));
+
+  botaoTemaClaro.addEventListener('click', () => {
+    temaClaro = !temaClaro;
+    document.documentElement.dataset.temaClaro = temaClaro ? 'true' : 'false';
+    botaoTemaClaro.setAttribute('aria-pressed', String(temaClaro));
+    localStorage.setItem('orcamento-jardinagem:tema-claro', String(temaClaro));
+  });
 }
 
 // ---------- Início ----------
