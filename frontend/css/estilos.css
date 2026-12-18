@@ -1105,12 +1105,85 @@ dd,
   min-width: 88px;
 }
 
-/* Etiqueta da situação: cor + texto (nunca só cor) */
+/* Etiqueta da situação: bolinha colorida + texto (nunca só cor) */
 .etiqueta {
-  display: inline-block;
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 10px;
   border-radius: 99px;
   font-size: 13px;
+  font-weight: 600;
+}
+.etiqueta::before,
+.filtros button::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cor-status);
+}
+.filtros button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.filtros [data-filtro='todos']::before {
+  display: none;
+}
+.status-pago::before {
+  box-shadow: 0 0 0 2px #fff;
+}
+.status-salvo,
+[data-filtro='salvo'] {
+  --cor-status: #8a948a;
+}
+.status-enviado,
+[data-filtro='enviado'] {
+  --cor-status: #2f7fd1;
+}
+.status-aprovado,
+[data-filtro='aprovado'] {
+  --cor-status: #14a3a0;
+}
+.status-feito,
+[data-filtro='feito'] {
+  --cor-status: #e8941a;
+}
+.status-pago,
+[data-filtro='pago'] {
+  --cor-status: #34b05a;
+}
+
+/* Preços: dois blocos bem separados, venda (verde) e compra (âmbar) */
+.bloco-precos {
+  --cor-bloco: #1f4d2b;
+  border: 2px solid var(--cor-bloco);
+  border-radius: 20px;
+  padding: 0 12px 12px;
+  margin-top: 16px;
+  background: color-mix(in srgb, var(--cor-bloco) 7%, transparent);
+}
+.bloco-precos.compra {
+  --cor-bloco: #9a5a0b;
+}
+.bloco-cabecalho {
+  background: var(--cor-bloco);
+  color: #fff;
+  margin: 0 -12px 12px;
+  padding: 12px 16px;
+  border-radius: 17px 17px 0 0;
+}
+.bloco-cabecalho p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.bloco-cabecalho .bloco-titulo {
+  margin: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px;
   font-weight: 600;
 }
 .status-salvo {

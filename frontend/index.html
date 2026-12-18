@@ -303,34 +303,42 @@
 
       <!-- ===== Aba Preços ===== -->
       <div data-aba-conteudo="precos" hidden>
-        <h2 class="secao" tabindex="-1">Serviços</h2>
-        <p class="nota">
-          Valores de exemplo, só pra testar. Ajuste com os preços reais; eles ficam salvos neste aparelho.
-        </p>
-        <div class="cartao">
-          <table class="precos">
-            <thead class="so-leitor">
-              <tr>
-                <th>Serviço</th>
-                <th>Preço (R$)</th>
-              </tr>
-            </thead>
-            <tbody id="tabela-precos"></tbody>
-          </table>
-        </div>
-
-        <h2 class="secao">Plantas e materiais</h2>
-        <p class="nota">Preço por m², muda ou saco. Deixe vazio para sair "a combinar" no orçamento.</p>
-        <div id="precos-catalogo" data-cascata></div>
-
-        <div id="bloco-compra" hidden>
-          <h2 class="secao">Preços de compra</h2>
+        <section class="bloco-precos venda">
+          <div class="bloco-cabecalho">
+            <p class="bloco-titulo" role="heading" aria-level="2">Preços de venda</p>
+            <p>O que você cobra do cliente</p>
+          </div>
+          <h2 class="secao" tabindex="-1">Serviços</h2>
           <p class="nota">
-            Quanto você paga pelos produtos no varejo. Só você vê; serve para calcular o lucro na aba Salvos e não
-            aparece no PDF nem para o cliente.
+            Valores de exemplo, só pra testar. Ajuste com os preços reais; eles ficam salvos neste aparelho.
           </p>
+          <div class="cartao">
+            <table class="precos">
+              <thead class="so-leitor">
+                <tr>
+                  <th>Serviço</th>
+                  <th>Preço (R$)</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-precos"></tbody>
+            </table>
+          </div>
+
+          <h2 class="secao">Plantas e materiais</h2>
+          <p class="nota">Preço por m², muda ou saco. Deixe vazio para sair "a combinar" no orçamento.</p>
+          <div id="precos-catalogo" data-cascata></div>
+        </section>
+
+        <section id="bloco-compra" class="bloco-precos compra" hidden>
+          <div class="bloco-cabecalho">
+            <p class="bloco-titulo" role="heading" aria-level="2">Preços de compra · só você vê</p>
+            <p>
+              Quanto você paga pelos produtos no varejo. Serve para calcular o lucro na aba Salvos e não aparece no PDF
+              nem para o cliente.
+            </p>
+          </div>
           <div id="precos-compra" data-cascata></div>
-        </div>
+        </section>
 
         <h2 class="secao">Regras</h2>
         <div class="cartao lista-campos">
