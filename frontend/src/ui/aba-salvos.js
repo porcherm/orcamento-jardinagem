@@ -10,6 +10,7 @@ import { renderizarFiltros, renderizarHistorico } from './componentes-salvos.js'
  * @typedef {Object} DependenciasDaAba
  * @property {() => Registro[]} obterHistorico
  * @property {() => string|null} obterIdAtual
+ * @property {() => boolean} mostrarLucro  só o Cristiano vê o lucro
  * @property {(id: string) => void} aoAbrir
  * @property {(id: string) => void} aoApagar
  * @property {(id: string, status: string) => void} aoMudarStatus
@@ -30,6 +31,7 @@ export function criarAbaSalvos(tela, dependencias) {
     tela.listaHistorico.innerHTML = renderizarHistorico(visiveis, {
       idAtual: dependencias.obterIdAtual(),
       existeAlgumSalvo: historico.length > 0,
+      mostrarLucro: dependencias.mostrarLucro(),
     });
   }
 

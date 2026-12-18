@@ -23,6 +23,7 @@ const { METRO_QUADRADO, METRO_LINEAR, MUDA, SACO, BALDE, UNIDADE } = UNIDADES_DO
  * @property {string} categoria
  * @property {string} unidade        um dos valores de UNIDADES_DO_CATALOGO
  * @property {number|null} preco     por unidade; null = ainda sem preço ("a combinar")
+ * @property {number|null} custo     preço de compra por unidade (só o Cristiano vê); null = não informado
  */
 
 /** Categorias na ordem em que aparecem. */
@@ -114,6 +115,7 @@ export function criarCatalogoPadrao() {
         categoria: categoria.id,
         unidade,
         preco,
+        custo: null,
       }))
       .filter((item) => !vistos.has(item.id) && vistos.add(item.id)),
   );
@@ -132,7 +134,7 @@ export function mesclarCatalogo(salvo) {
   return criarCatalogoPadrao().map((item) => {
     const anterior = lista.find((outro) => outro && outro.id === item.id);
     // Sem preço salvo, vale o preço de fábrica do item (se tiver um).
-    return { ...item, preco: precoValido(anterior?.preco) ?? item.preco };
+    return { ...item, preco: precoValido(anterior?.preco) ?? item.preco, custo: precoValido(anterior?.custo) };
   });
 }
 

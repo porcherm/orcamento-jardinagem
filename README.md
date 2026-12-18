@@ -10,6 +10,7 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 
 - **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de enviar o PDF, copiar o texto e salvar. O PDF (conteúdo em `src/domain/documento.js`, desenho em `src/ui/pdf.js`) abre o compartilhar do celular; no computador é baixado para anexar.
 - **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
+- **Lucro (só o Cristiano vê)**: em cada orçamento da aba Salvos, embaixo do valor total, aparecem o **lucro dos serviços** (tudo que foi cobrado de serviço) e o **lucro dos produtos** (venda − compra, vezes a quantidade). O preço de compra de cada produto é preenchido na aba Preços, em **Preços de compra** (o visitante não vê essa seção). Produto sem preço de compra fica fora da conta e o cartão avisa. O valor é guardado na hora de salvar: mudar um preço depois não altera orçamentos já salvos (salvar de novo recalcula). Regras em `src/domain/lucro.js`.
 - **Aba Rendimentos**: resumo do mês (orçado com % aprovado, aprovado, recebido e a receber, com setas para trocar de mês), a lista de quem falta pagar (o mais atrasado primeiro, com o botão do próximo passo) e os pagamentos que entraram no mês.
 - **Texto para copiar**: saúda o cliente pelo nome, lista os serviços sem valor, mostra o valor de cada produto, o total e o código no fim. O link ganha um cartão de prévia com o logo (marcações `og:` no `index.html`, com o endereço publicado).
 - **Link para o cliente aprovar**: a mensagem do WhatsApp leva um link (`#ver=…`) com o orçamento dentro. O cliente abre, vê o orçamento com o logo e toca em **Aprovar** ou **Tenho uma dúvida**, que abrem o WhatsApp do Cristiano com a mensagem e o código prontos. Sem servidor, quem marca "Aprovado" no app é o Cristiano (o código ajuda a achar). Qualquer pessoa pode montar um link assim, então a aprovação vale pelo WhatsApp. Abrir o link não grava nada no celular do cliente.
@@ -115,15 +116,17 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 
 ## Regras de cálculo
 
-| Situação                                                                                 | Como calcula                              |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Serviço por m² (corte, roçada e plantio de grama)                                        | área total × preço × fator de dificuldade |
-| Serviço por m² sem área medida                                                           | "a combinar" (valor 0)                    |
-| Serviço por metro linear (aplicação do limitador e da manta bidim)                       | metros digitados × preço (sem fator)      |
-| Serviço por planta (podas, plantio de plantas)                                           | quantidade × preço (sem fator)            |
-| Deslocamento, descarte e frete dos produtos                                              | somados no final                          |
-| Total abaixo do mínimo (com algum serviço de preço 0 ou com valor, ou produto com valor) | cobra o valor mínimo (e avisa na tela)    |
-| Só serviços "a combinar" por falta de medida, ou nenhum serviço/produto com valor        | total R$ 0 (não cobra o mínimo)           |
+| Situação                                                                                 | Como calcula                                                          |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Serviço por m² (corte, roçada e plantio de grama)                                        | área total × preço × fator de dificuldade                             |
+| Serviço por m² sem área medida                                                           | "a combinar" (valor 0)                                                |
+| Serviço por metro linear (aplicação do limitador e da manta bidim)                       | metros digitados × preço (sem fator)                                  |
+| Serviço por planta (podas, plantio de plantas)                                           | quantidade × preço (sem fator)                                        |
+| Deslocamento, descarte e frete dos produtos                                              | somados no final                                                      |
+| Total abaixo do mínimo (com algum serviço de preço 0 ou com valor, ou produto com valor) | cobra o valor mínimo (e avisa na tela)                                |
+| Só serviços "a combinar" por falta de medida, ou nenhum serviço/produto com valor        | total R$ 0 (não cobra o mínimo)                                       |
+| Lucro dos serviços (só aparece para o Cristiano em Salvos)                               | soma dos serviços; fora: deslocamento, descarte, frete e valor mínimo |
+| Lucro dos produtos (idem)                                                                | quantidade × (venda − compra); sem preço de compra fica fora e avisa  |
 
 Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços padrão são **de exemplo**: o usuário ajusta pela tela e fica salvo no aparelho.
 

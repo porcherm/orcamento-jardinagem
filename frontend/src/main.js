@@ -20,7 +20,7 @@ import { criarNavegacaoDaTela } from './ui/navegacao.js';
 import { registrarServiceWorker } from './infra/service-worker.js';
 import { criarAvisoDeFalha, ligarNuvem } from './ui/ligar-nuvem.js';
 import { criarSincronizador } from './app/sincronizador.js';
-import { prefixoDaConta } from './infra/conta.js';
+import { ehCristiano, prefixoDaConta } from './infra/conta.js';
 import { criarAbaSalvos } from './ui/aba-salvos.js';
 import { registrarEventosDoTerreno } from './ui/eventos-do-terreno.js';
 import { criarAbaRendimentos } from './ui/aba-rendimentos.js';
@@ -64,6 +64,7 @@ const navegacao = criarNavegacaoDaTela(tela, {
 const abaPrecos = criarAbaPrecos(tela, {
   obterConfig: () => config,
   aoMudarPrecos: aoMudarConfig,
+  mostrarCompra: ehCristiano,
 });
 const abaConta = criarAbaConta(tela, {
   obterContato: () => config.contato,
@@ -115,6 +116,7 @@ const acoes = criarAcoes({
 const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
   obterIdAtual: () => pedido.id,
+  mostrarLucro: ehCristiano,
   aoAbrir: (id) => acoes.abrirDoHistorico(id),
   aoApagar: (id) => acoes.apagarDoHistorico(id),
   aoMudarStatus,
@@ -315,7 +317,7 @@ desenharConfiguracoes();
 atualizarResultado();
 desenharHistorico();
 registrarEventos();
-ligarNuvem(sincronizador, aviso);
+ligarNuvem(sincronizador, aviso, () => [abaPrecos, abaSalvos].forEach((aba) => aba.desenhar()));
 registrarServiceWorker();
 // Avisa (testes e quem mais precisar) que o app terminou de montar a tela.
 document.documentElement.dataset.pronto = 'app';

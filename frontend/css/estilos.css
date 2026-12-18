@@ -1034,6 +1034,23 @@ dd,
   color: var(--grass);
   white-space: nowrap;
 }
+.historico .lucros {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 13px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+.historico .lucros strong {
+  color: var(--grass);
+  font-weight: 600;
+}
+.historico .lucros small {
+  font-size: 12px;
+}
 .historico .etiquetas {
   grid-column: 1 / -1;
   display: flex;

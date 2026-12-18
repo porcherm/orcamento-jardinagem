@@ -67,6 +67,8 @@ export function obterElementosDaTela() {
     buscaCatalogo: campo('busca-catalogo'),
     escolhidos: elemento('escolhidos'),
     precosCatalogo: elemento('precos-catalogo'),
+    blocoDeCompra: elemento('bloco-compra'),
+    precosDeCompra: elemento('precos-compra'),
     detalhesMensagem: /** @type {HTMLDetailsElement} */ (buscarPorId('detalhes-mensagem')),
     tituloTela: elemento('titulo-tela'),
     contagemPasso: elemento('contagem-passo'),

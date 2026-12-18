@@ -20,6 +20,12 @@ const VISITANTE = 'visitante';
 export const lerPerfil = (storage) => /** @type {Perfil} */ (geral(storage).ler('perfil', null));
 
 /**
+ * Lucro e preços de compra são só do Cristiano: o visitante não vê.
+ * @param {Pick<Storage, 'getItem'|'setItem'>} [storage]
+ */
+export const ehCristiano = (storage) => lerPerfil(storage) === 'cristiano';
+
+/**
  * @param {Perfil} perfil
  * @param {Pick<Storage, 'getItem'|'setItem'>} [storage]
  */
