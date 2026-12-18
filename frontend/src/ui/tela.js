@@ -26,6 +26,29 @@ export const elementosEm = (raiz, seletor) =>
 
 /** @typedef {ReturnType<typeof obterElementosDaTela>} Tela */
 
+/** Peças das abas Rendimentos e Agenda, e dos lembretes (ficam na Conta). */
+function obterElementosDasAbas() {
+  /** @type {(id: string) => HTMLElement} */
+  const elemento = buscarPorId;
+  return {
+    resumoMes: elemento('resumo-mes'),
+    listaAReceber: elemento('lista-a-receber'),
+    listaRecebidos: elemento('lista-recebidos'),
+    contagemAReceber: elemento('contagem-a-receber'),
+    contagemRecebidos: elemento('contagem-recebidos'),
+    novoCompromisso: elemento('novo-compromisso'),
+    exportarAgenda: elemento('exportar-agenda'),
+    formAgenda: elemento('form-agenda'),
+    visaoAgenda: elemento('visao-agenda'),
+    mesAgenda: elemento('mes-agenda'),
+    listaAgenda: elemento('lista-agenda'),
+    contagemAgenda: elemento('contagem-agenda'),
+    lembretesLigado: elemento('lembretes-ligado'),
+    lembretesAntecedencia: /** @type {HTMLSelectElement} */ (buscarPorId('lembretes-antecedencia')),
+    lembretesTexto: elemento('lembretes-texto'),
+  };
+}
+
 export function obterElementosDaTela() {
   /** @type {(id: string) => HTMLInputElement} */
   const campo = buscarPorId;
@@ -81,11 +104,7 @@ export function obterElementosDaTela() {
     barraArea: elemento('barra-area'),
     barraValor: elemento('barra-valor'),
     copiarPix: elemento('copiar-pix'),
-    resumoMes: elemento('resumo-mes'),
-    listaAReceber: elemento('lista-a-receber'),
-    listaRecebidos: elemento('lista-recebidos'),
-    contagemAReceber: elemento('contagem-a-receber'),
-    contagemRecebidos: elemento('contagem-recebidos'),
     filtrosStatus: elemento('filtros-status'),
+    ...obterElementosDasAbas(),
   };
 }

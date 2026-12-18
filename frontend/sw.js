@@ -77,11 +77,16 @@ const ARQUIVOS = [
   './src/app/pedido.js',
   './src/app/sincronizador.js',
   './src/app/acoes.js',
+  './src/app/dados-da-agenda.js',
+  './src/domain/agenda-datas.js',
+  './src/domain/agenda-exportar.js',
+  './src/domain/agenda.js',
   './src/domain/catalogo.js',
   './src/domain/deslocamento.js',
   './src/domain/documento.js',
   './src/domain/formas.js',
   './src/domain/historico.js',
+  './src/domain/lembretes.js',
   './src/domain/link-do-cliente.js',
   './src/domain/lucro.js',
   './src/domain/mensagem.js',
@@ -93,32 +98,41 @@ const ARQUIVOS = [
   './src/infra/armazenamento.js',
   './src/infra/conta.js',
   './src/infra/firebase.js',
+  './src/infra/notificacoes.js',
   './src/infra/nuvem.js',
   './src/infra/rota.js',
   './src/infra/service-worker.js',
   './src/shared/formatacao.js',
   './src/shared/numeros.js',
+  './src/ui/aba-agenda.js',
   './src/ui/aba-conta.js',
   './src/ui/aba-precos.js',
   './src/ui/aba-rendimentos.js',
   './src/ui/aba-salvos.js',
+  './src/ui/agenda-acoes.js',
+  './src/ui/agenda-formulario.js',
   './src/ui/animar-numero.js',
   './src/ui/area-de-transferencia.js',
   './src/ui/aviso.js',
+  './src/ui/componentes-agenda-formulario.js',
+  './src/ui/componentes-agenda.js',
   './src/ui/componentes-catalogo.js',
   './src/ui/componentes-cliente.js',
   './src/ui/componentes-rendimentos.js',
   './src/ui/componentes-salvos.js',
   './src/ui/componentes.js',
   './src/ui/desenho-terreno.js',
+  './src/ui/entregar-arquivo.js',
   './src/ui/enviar-pdf.js',
   './src/ui/eventos-do-terreno.js',
   './src/ui/fotos-do-catalogo.js',
   './src/ui/html.js',
   './src/ui/interruptor.js',
+  './src/ui/lembretes.js',
   './src/ui/ligar-nuvem.js',
   './src/ui/login.js',
   './src/ui/mapa-de-rota.js',
+  './src/ui/montar-agenda.js',
   './src/ui/mudar-status.js',
   './src/ui/navegacao.js',
   './src/ui/passo-plantas.js',
@@ -128,6 +142,7 @@ const ARQUIVOS = [
   './src/ui/total-do-rodape.js',
   './src/ui/transicoes.js',
   './src/ui/visao-do-cliente.js',
+  './src/ui/visoes-da-agenda.js',
 ];
 
 /**
@@ -153,6 +168,16 @@ self.addEventListener('install', (evento) => {
         await cache.addAll(ARQUIVOS_DE_FORA).catch(() => {});
       })
       .then(() => self.skipWaiting()),
+  );
+});
+
+/** Tocar num lembrete da agenda abre o app (ou volta para ele, se já estiver aberto). */
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  evento.waitUntil(
+    self.clients
+      .matchAll({ type: 'window', includeUncontrolled: true })
+      .then((janelas) => (janelas.length ? janelas[0].focus() : self.clients.openWindow('./'))),
   );
 });
 

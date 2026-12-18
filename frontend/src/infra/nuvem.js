@@ -28,6 +28,7 @@ function deDocumento(dados) {
 export function criarNuvem(firestore, banco, uid) {
   const { collection, doc, setDoc, deleteDoc, onSnapshot } = firestore;
   const orcamento = (id) => doc(banco, 'usuarios', uid, 'orcamentos', id);
+  const compromisso = (id) => doc(banco, 'usuarios', uid, 'compromissos', id);
   const config = doc(banco, 'usuarios', uid, 'dados', 'config');
   const escutar = (referencia, aoReceber, aoFalhar) =>
     onSnapshot(
@@ -46,6 +47,12 @@ export function criarNuvem(firestore, banco, uid) {
         (foto) => aoReceber(foto.docs.map((item) => deDocumento(item.data()))),
         aoFalhar,
       ),
+    escutarCompromissos: (aoReceber, aoFalhar) =>
+      escutar(
+        collection(banco, 'usuarios', uid, 'compromissos'),
+        (foto) => aoReceber(foto.docs.map((item) => deDocumento(item.data()))),
+        aoFalhar,
+      ),
     escutarConfig: (aoReceber, aoFalhar) =>
       escutar(
         config,
@@ -56,6 +63,8 @@ export function criarNuvem(firestore, banco, uid) {
       ),
     salvarOrcamento: (registro) => setDoc(orcamento(registro.id), paraDocumento(registro)),
     apagarOrcamento: (id) => deleteDoc(orcamento(id)),
+    salvarCompromisso: (item) => setDoc(compromisso(item.id), paraDocumento(item)),
+    apagarCompromisso: (id) => deleteDoc(compromisso(id)),
     salvarConfig: (valor) => setDoc(config, paraDocumento(valor)),
   };
 }

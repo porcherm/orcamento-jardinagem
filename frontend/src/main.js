@@ -34,6 +34,7 @@ import { ligarEnvioDePdf } from './ui/enviar-pdf.js';
 import { criarAlternadorDeTema } from './ui/tema.js';
 import { criarAcoes } from './app/acoes.js';
 import { prepararEnvio } from './app/envio.js';
+import { montarAgenda } from './ui/montar-agenda.js';
 
 const tela = obterElementosDaTela();
 
@@ -78,6 +79,8 @@ const sincronizador = criarSincronizador({
   armazenamento,
   obterHistorico: () => historico,
   aplicarHistorico: trocarHistorico,
+  obterCompromissos: () => agenda.obter(),
+  aplicarCompromissos: (lista) => agenda.aplicar(lista),
   obterConfig: () => config,
   aplicarConfig: (novaConfig) => {
     config = novaConfig;
@@ -99,6 +102,14 @@ const mapaDeRota = criarMapaDeRota(tela, {
   aoMudarPedido: (mudancas) => alterarPedido(Pedido.alterarCampos(pedido, mudancas)),
 });
 const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
+const agenda = montarAgenda(tela, {
+  armazenamento,
+  obterHistorico: () => historico,
+  gravarHistorico,
+  aoMudar: (antes, depois) => sincronizador.compromissosMudaram(antes, depois),
+  aoRedesenhar: () => abaSalvos.desenhar(),
+  aviso,
+});
 
 const acoes = criarAcoes({
   obterPedido: () => pedido,
@@ -117,6 +128,11 @@ const abaSalvos = criarAbaSalvos(tela, {
   obterHistorico: () => historico,
   obterIdAtual: () => pedido.id,
   mostrarLucro: ehCristiano,
+  obterAgendados: () => agenda.datasPorOrcamento(),
+  aoAgendar: (id) => {
+    agenda.agendarOrcamento(id);
+    navegacao.irParaAba('agenda');
+  },
   aoAbrir: (id) => acoes.abrirDoHistorico(id),
   aoApagar: (id) => acoes.apagarDoHistorico(id),
   aoMudarStatus,
@@ -316,8 +332,9 @@ desenharFormulario();
 desenharConfiguracoes();
 atualizarResultado();
 desenharHistorico();
+agenda.desenhar();
 registrarEventos();
-ligarNuvem(sincronizador, aviso, () => [abaPrecos, abaSalvos].forEach((aba) => aba.desenhar()));
+ligarNuvem(sincronizador, aviso, () => [abaPrecos, abaSalvos, agenda].forEach((aba) => aba.desenhar()));
 registrarServiceWorker();
 // Avisa (testes e quem mais precisar) que o app terminou de montar a tela.
 document.documentElement.dataset.pronto = 'app';

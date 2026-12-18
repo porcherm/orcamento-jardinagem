@@ -291,6 +291,24 @@
         <ul class="historico" id="lista-historico"></ul>
       </div>
 
+      <!-- ===== Aba Agenda ===== -->
+      <div data-aba-conteudo="agenda" hidden>
+        <h2 class="secao" tabindex="-1">Agenda <span id="contagem-agenda"></span></h2>
+        <button type="button" class="btn principal" id="novo-compromisso">+ Novo compromisso</button>
+        <section class="cartao" id="form-agenda" aria-live="polite" hidden></section>
+        <div class="filtros" id="visao-agenda" role="group" aria-label="Forma de ver a agenda">
+          <button type="button" data-visao="proximos" aria-pressed="true">Próximos</button>
+          <button type="button" data-visao="mes" aria-pressed="false">Mês</button>
+        </div>
+        <div class="cartao" id="mes-agenda" hidden></div>
+        <div id="lista-agenda"></div>
+        <button type="button" class="btn contorno" id="exportar-agenda">Levar para o calendário (Google Agenda)</button>
+        <p class="nota">
+          O arquivo leva todos os compromissos em aberto, com alarme, para o Google Agenda ou o calendário do celular.
+          Em cada compromisso também há um botão "Google Agenda" para adicionar só aquele.
+        </p>
+      </div>
+
       <!-- ===== Aba Rendimentos ===== -->
       <div data-aba-conteudo="rendimentos" hidden>
         <section class="cartao resumo-mes" id="resumo-mes" aria-labelledby="titulo-resumo"></section>
@@ -379,6 +397,34 @@
             <input id="pix" type="text" placeholder="CPF, e-mail ou telefone" autocomplete="off" />
           </div>
         </div>
+        <h2 class="secao">Lembretes da agenda</h2>
+        <div class="cartao campos">
+          <div class="linha-campo">
+            <span id="rotulo-lembretes">Avisar dos compromissos <small>notificação neste aparelho</small></span>
+            <button
+              type="button"
+              class="interruptor"
+              id="lembretes-ligado"
+              role="switch"
+              aria-checked="false"
+              aria-labelledby="rotulo-lembretes"
+            >
+              <span class="bolinha">
+                <svg class="icone-ligado" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.500" />
+                </svg>
+                <svg class="icone-desligado" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 7l10 10M17 7L7 17" />
+                </svg>
+              </span>
+            </button>
+          </div>
+          <div>
+            <label for="lembretes-antecedencia">Avisar com quanto tempo</label>
+            <select id="lembretes-antecedencia"></select>
+          </div>
+          <p class="nota" id="lembretes-texto"></p>
+        </div>
         <h2 class="secao">Acesso</h2>
         <div class="cartao campos">
           <p class="nota" id="conta-email"></p>
@@ -409,6 +455,13 @@
         <button type="button" data-aba="salvos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
           <span class="rotulo"><span>Salvos</span></span>
+        </button>
+        <button type="button" data-aba="agenda">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M8 3v4M16 3v4M9 14h2M13 14h2M9 17h2" />
+          </svg>
+          <span class="rotulo"><span>Agenda</span></span>
         </button>
         <button type="button" data-aba="rendimentos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8" /></svg>
