@@ -876,6 +876,9 @@ describe('aba Agenda', () => {
     await pagina.click('#salvar');
     await irParaAba('salvos');
     await pagina.click('[data-acao="agendar"]');
+    await pagina.waitForFunction(() => document.getElementById('titulo-tela')?.textContent === 'Agenda');
+    await esperarTransicao();
+    await esperarContagem();
     assert.equal(await texto('#titulo-tela'), 'Agenda');
     assert.equal(await pagina.inputValue('#ag-cliente'), 'Cliente Teste');
     await pagina.click('[data-agenda-form="salvar"]');
