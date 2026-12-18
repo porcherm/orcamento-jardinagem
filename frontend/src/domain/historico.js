@@ -16,6 +16,7 @@ export const LIMITE_DO_HISTORICO = 300;
  * @property {string} endereco
  * @property {number} areaTotal
  * @property {number} total
+ * @property {import('./lucro.js').Lucro} [lucro]  Valores na hora de salvar; falta nos salvos antigos.
  * @property {string} resumoDosServicos
  * @property {Object} pedido      Estado completo, para reabrir o orçamento.
  * @property {number} criadoEm    timestamp da primeira vez que foi salvo
@@ -47,6 +48,7 @@ export function criarRegistro(pedido, resultado, agora = Date.now()) {
     endereco: pedido.endereco.trim(),
     areaTotal: resultado.areaTotal,
     total: resultado.total,
+    lucro: resultado.lucro,
     resumoDosServicos: resultado.itens
       .filter((item) => item.tipo === 'servico')
       .map((item) => item.descricao)

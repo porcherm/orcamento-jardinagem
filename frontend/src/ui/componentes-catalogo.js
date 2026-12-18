@@ -83,19 +83,23 @@ export function renderizarCatalogoNoOrcamento(catalogo, materiais, { busca, aber
 
 /**
  * Preços do catálogo na aba Preços: campo vazio = sem preço ("a combinar").
+ * Com `campo: 'custo'` mostra o preço de compra (só o Cristiano vê), com o mesmo desenho.
  * @param {ItemDoCatalogo[]} catalogo
+ * @param {'preco'|'custo'} [campo]
  */
-export function renderizarPrecosDoCatalogo(catalogo) {
+export function renderizarPrecosDoCatalogo(catalogo, campo = 'preco') {
+  const atributo = campo === 'custo' ? 'data-custo-do-item' : 'data-preco-do-item';
+  const rotulo = campo === 'custo' ? 'Preço de compra de' : 'Preço de';
   return CATEGORIAS.map((categoria) => {
     const itens = catalogo.filter((item) => item.categoria === categoria.id);
-    const comPreco = itens.filter((item) => item.preco !== null).length;
+    const comPreco = itens.filter((item) => item[campo] !== null).length;
     const linhas = itens
       .map(
         (item) => `<tr>
           <td>${escaparHtml(item.nome)}</td>
           <td><input type="text" inputmode="decimal" autocomplete="off" placeholder="—"
-            data-preco-do-item="${escaparHtml(item.id)}" value="${item.preco === null ? '' : numeroParaCampo(item.preco)}"
-            aria-label="Preço de ${escaparHtml(item.nome)} por ${escaparHtml(item.unidade)}"> <small>/${escaparHtml(item.unidade)}</small></td>
+            ${atributo}="${escaparHtml(item.id)}" value="${item[campo] === null ? '' : numeroParaCampo(item[campo])}"
+            aria-label="${rotulo} ${escaparHtml(item.nome)} por ${escaparHtml(item.unidade)}"> <small>/${escaparHtml(item.unidade)}</small></td>
         </tr>`,
       )
       .join('');

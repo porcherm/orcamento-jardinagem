@@ -83,6 +83,7 @@ const ARQUIVOS = [
   './src/domain/formas.js',
   './src/domain/historico.js',
   './src/domain/link-do-cliente.js',
+  './src/domain/lucro.js',
   './src/domain/mensagem.js',
   './src/domain/orcamento.js',
   './src/domain/precos.js',

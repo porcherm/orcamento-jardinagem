@@ -3,6 +3,7 @@ import { cobraPorArea, cobraPorMetro, fatorDaDificuldade } from './precos.js';
 import { arredondarCentavos, paraInteiroNaoNegativo, paraNumeroPositivo } from '../shared/numeros.js';
 import { descreverQuantidade } from '../shared/formatacao.js';
 import { calcularItensDoCatalogo, descreverQuantidadeDoItem } from './catalogo.js';
+import { calcularLucro } from './lucro.js';
 
 /** Quantidade assumida quando o usuário marca um serviço por unidade e ainda não digitou nada. */
 export const QUANTIDADE_PADRAO = 1;
@@ -42,6 +43,7 @@ export const QUANTIDADE_PADRAO = 1;
  * @property {number} subtotal
  * @property {boolean} valorMinimoAplicado
  * @property {number} total
+ * @property {import('./lucro.js').Lucro} lucro   Só para o Cristiano; não vai no PDF, no texto nem no link.
  */
 
 /**
@@ -92,7 +94,9 @@ export function calcularOrcamento(pedido, config) {
   const valorMinimoAplicado = temAlgoACobrar && subtotal < config.valorMinimo;
   const total = temAlgoACobrar ? Math.max(subtotal, config.valorMinimo) : 0;
 
-  return { areaTotal, itens, subtotal, valorMinimoAplicado, total };
+  const lucro = calcularLucro({ itens }, pedido.materiais, config.catalogo ?? []);
+
+  return { areaTotal, itens, subtotal, valorMinimoAplicado, total, lucro };
 }
 
 /**

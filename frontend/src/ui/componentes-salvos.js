@@ -31,19 +31,38 @@ function seletorDeStatus(id, atual) {
 
 /**
  * @param {import('../domain/historico.js').RegistroDoHistorico[]} registros  Já filtrados.
- * @param {{idAtual: string|null, existeAlgumSalvo: boolean}} opcoes
+ * @param {{idAtual: string|null, existeAlgumSalvo: boolean, mostrarLucro?: boolean}} opcoes
  * @returns {string}
  */
-export function renderizarHistorico(registros, { idAtual, existeAlgumSalvo }) {
+export function renderizarHistorico(registros, { idAtual, existeAlgumSalvo, mostrarLucro = false }) {
   if (!registros.length) {
     const texto = existeAlgumSalvo ? 'Nenhum orçamento encontrado' : 'Nenhum orçamento salvo ainda';
     return `<p class="vazio">${texto}</p>`;
   }
-  return registros.map((registro) => renderizarCartao(registro, registro.id === idAtual)).join('');
+  return registros.map((registro) => renderizarCartao(registro, registro.id === idAtual, mostrarLucro)).join('');
 }
 
-/** @param {import('../domain/historico.js').RegistroDoHistorico} registro @param {boolean} atual */
-function renderizarCartao(registro, atual) {
+/**
+ * Lucros logo abaixo do valor total. Só aparece para o Cristiano e em orçamentos salvos com o cálculo.
+ * @param {import('../domain/lucro.js').Lucro|undefined} lucro
+ */
+function renderizarLucros(lucro) {
+  if (!lucro) return '';
+  const aviso = lucro.produtosSemCompra
+    ? `<small>${lucro.produtosSemCompra} produto${lucro.produtosSemCompra === 1 ? '' : 's'} sem preço de compra</small>`
+    : '';
+  return `<span class="lucros" aria-label="Lucro">
+          <span>Lucro serviços <strong>${escaparHtml(formatarMoeda(lucro.servicos))}</strong></span>
+          <span>Lucro produtos <strong>${escaparHtml(formatarMoeda(lucro.produtos))}</strong></span>${aviso}
+        </span>`;
+}
+
+/**
+ * @param {import('../domain/historico.js').RegistroDoHistorico} registro
+ * @param {boolean} atual
+ * @param {boolean} mostrarLucro
+ */
+function renderizarCartao(registro, atual, mostrarLucro) {
   const id = escaparHtml(registro.id);
   const status = registro.status ?? 'salvo';
   const acao = proximaAcao(status);
@@ -53,6 +72,7 @@ function renderizarCartao(registro, atual) {
   return `<li class="${atual ? 'cur' : ''}">
         <span class="n">${escaparHtml(registro.cliente || 'Sem nome')}</span>
         <span class="v">${escaparHtml(formatarMoeda(registro.total))}</span>
+        ${mostrarLucro ? renderizarLucros(registro.lucro) : ''}
         <span class="d">${escaparHtml(registro.endereco || 'Sem endereço')} · ${escaparHtml(formatarDataHora(registro.salvoEm))}</span>
         <span class="d">${escaparHtml(formatarNumero(registro.areaTotal))} m² · ${escaparHtml(registro.resumoDosServicos || '—')}</span>
         <span class="etiquetas"><span class="etiqueta status-${escaparHtml(status)}">${NOMES_DOS_STATUS[status] ?? 'Não enviado'}</span>
