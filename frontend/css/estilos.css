@@ -1065,7 +1065,8 @@ dd,
   letter-spacing: 0.03em;
 }
 .historico .b,
-.historico .b2 {
+.historico .b2,
+.historico .b3 {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1073,6 +1074,12 @@ dd,
   margin-top: 12px;
 }
 .historico .b.so-um {
+  grid-template-columns: 1fr;
+}
+.historico .b3 {
+  margin-top: 8px;
+}
+.historico .b3:has(> :only-child) {
   grid-template-columns: 1fr;
 }
 .historico .b2 {
@@ -1317,7 +1324,8 @@ dd,
   color: #fff;
 }
 .historico .b button,
-.historico .b2 button {
+.historico .b2 button,
+.historico .b3 button {
   min-height: 48px;
   border-radius: 12px;
   cursor: pointer;
@@ -1446,7 +1454,7 @@ dd,
 }
 .abas {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 0 max(0px, calc((100% - var(--largura)) / 2)) env(safe-area-inset-bottom);
   background: var(--card);
   border-top: 1px solid var(--line);
@@ -1849,7 +1857,7 @@ body.modo-cliente {
      largura fixa e por isso não se espremem enquanto ele cresce. */
   .abas {
     --mola: cubic-bezier(0.22, 1, 0.36, 1);
-    --altura-aberto: calc(72px + 5 * 48px + 4 * 4px + 10px + 2px);
+    --altura-aberto: calc(72px + 6 * 48px + 5 * 4px + 10px + 2px);
     position: fixed;
     top: max(18px, env(safe-area-inset-top));
     left: 20px;
@@ -1938,6 +1946,9 @@ body.modo-cliente {
   .abas button:nth-child(5) {
     --atraso: 0.3s;
   }
+  .abas button:nth-child(6) {
+    --atraso: 0.35s;
+  }
   .abas button:hover {
     background-color: var(--campo);
   }
@@ -1949,8 +1960,12 @@ body.modo-cliente {
   }
 }
 @media (max-width: 380px) {
+  .abas {
+    gap: 2px;
+  }
   .abas button {
     font-size: 12px;
+    padding: 0 4px;
   }
 }
 @media (max-width: 340px) {
@@ -2146,4 +2161,112 @@ body.modo-cliente {
   #catalogo-orcamento .categoria:hover {
     border-color: var(--borda-campo);
   }
+}
+
+/* Agenda */
+#form-agenda select,
+#form-agenda input[type='date'],
+#form-agenda input[type='time'],
+#lembretes-antecedencia {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--borda-campo);
+  border-radius: 12px;
+  background: var(--campo);
+  color: var(--ink);
+  font-size: 17px;
+}
+#visao-agenda button::before {
+  display: none;
+}
+#novo-compromisso,
+#exportar-agenda {
+  width: 100%;
+  margin: 8px 0;
+}
+#form-agenda {
+  margin: 8px 0 12px;
+}
+.dia-da-agenda {
+  margin: 16px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--mut);
+  text-transform: capitalize;
+}
+.dia-da-agenda.atrasado {
+  color: #c0392b;
+}
+.compromisso.concluido {
+  opacity: 0.7;
+}
+.etiqueta.alerta {
+  --cor-status: #d64545;
+  background: light-dark(#fde8e6, #3d1b18);
+  color: light-dark(#8a1f17, #f5b5ae);
+}
+.etiqueta.agendado {
+  --cor-status: #7a5ac8;
+  background: light-dark(#efe9fb, #2a2340);
+  color: light-dark(#4a3490, #d6c9f5);
+}
+.categoria.concluidos {
+  margin-top: 16px;
+}
+.categoria.concluidos .historico {
+  padding: 0 12px 12px;
+}
+#mes-agenda .mes-nav {
+  margin-bottom: 8px;
+}
+.grade-do-mes {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.grade-do-mes .dia-semana {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+  text-transform: uppercase;
+}
+.grade-do-mes .dia {
+  position: relative;
+  min-height: 44px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grade-do-mes .dia.fora {
+  color: var(--mut);
+  opacity: 0.55;
+}
+.grade-do-mes .dia.hoje {
+  border-color: var(--line);
+}
+.grade-do-mes .dia[aria-pressed='true'] {
+  background: var(--mata);
+  border-color: var(--mata);
+  color: #fff;
+}
+.grade-do-mes .dia.tem::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #e8941a;
+}
+#lembretes-antecedencia {
+  width: 100%;
+  min-height: 44px;
 }

@@ -37,6 +37,8 @@ const GLOBAIS_DO_NAVEGADOR = Object.fromEntries(
     'atob',
     'history',
     'PopStateEvent',
+    'Notification',
+    'setInterval',
   ].map((nome) => [nome, 'readonly']),
 );
 

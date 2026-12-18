@@ -22,6 +22,7 @@ export const PASSOS = Object.freeze([
 export const ABAS = Object.freeze({
   ORCAMENTO: 'orcamento',
   SALVOS: 'salvos',
+  AGENDA: 'agenda',
   RENDIMENTOS: 'rendimentos',
   PRECOS: 'precos',
   CONTA: 'conta',
@@ -32,6 +33,7 @@ export const ULTIMO_PASSO = PASSOS.length - 1;
 /** Título do topo da tela para cada aba (no orçamento, vale o nome do passo). */
 const TITULOS = Object.freeze({
   [ABAS.SALVOS]: 'Orçamentos salvos',
+  [ABAS.AGENDA]: 'Agenda',
   [ABAS.RENDIMENTOS]: 'Rendimentos',
   [ABAS.PRECOS]: 'Meus preços',
   [ABAS.CONTA]: 'Minha conta',

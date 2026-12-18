@@ -20,6 +20,9 @@ function criarCenario(inicial = []) {
   const receber = {};
   const nuvem = {
     escutarOrcamentos: (aoReceber) => ((receber.orcamentos = aoReceber), () => {}),
+    escutarCompromissos: () => () => {},
+    salvarCompromisso: async () => {},
+    apagarCompromisso: async () => {},
     escutarConfig: (aoReceber) => ((receber.config = aoReceber), () => {}),
     salvarOrcamento: async (item) => estado.enviados.push(item.id),
     apagarOrcamento: async (id) => estado.apagados.push(id),

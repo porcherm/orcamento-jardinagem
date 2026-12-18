@@ -789,7 +789,7 @@ describe('aba Rendimentos', () => {
     assert.match(await texto('#lista-a-receber'), /Dona Lúcia/);
   });
 
-  it('as 5 abas cabem no celular, do pequeno ao grande, mesmo com uma fonte larga', async () => {
+  it('as 6 abas cabem no celular, do pequeno ao grande, mesmo com uma fonte larga', async () => {
     // Fonte larga de propósito: no celular sem internet (ou no CI) a Barlow pode não carregar.
     await pagina.addStyleTag({
       content: ".abas button { font-family: 'DejaVu Sans', Verdana, sans-serif !important }",
@@ -809,7 +809,7 @@ describe('aba Rendimentos', () => {
           };
         }),
       );
-      assert.deepEqual(abas, Array(5).fill({ mostraNome: true, cabe: true }), `${largura}px`);
+      assert.deepEqual(abas, Array(6).fill({ mostraNome: true, cabe: true }), `${largura}px`);
       assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     }
   });
@@ -839,6 +839,48 @@ describe('aba Rendimentos', () => {
     await pagina.setViewportSize(CELULAR);
     assert.equal(await menu.isVisible(), false, 'no celular o botão some');
     assert.ok(await abas.isVisible(), 'no celular as abas voltam para a barra de baixo');
+  });
+});
+
+describe('aba Agenda', () => {
+  it('agenda um compromisso avulso, avisa de conflito e conclui', async () => {
+    await irParaAba('agenda');
+    assert.equal(await texto('#titulo-tela'), 'Agenda');
+    await pagina.click('#novo-compromisso');
+    await pagina.fill('#ag-titulo', 'Medir terreno');
+    await pagina.fill('#ag-hora', '09:00');
+    await pagina.click('[data-agenda-form="salvar"]');
+    assert.match(await pagina.locator('#lista-agenda').innerText(), /Medir terreno/);
+
+    await pagina.click('#novo-compromisso');
+    await pagina.fill('#ag-titulo', 'Orçar jardim');
+    await pagina.fill('#ag-hora', '09:30');
+    assert.match(await texto('#ag-aviso'), /Medir terreno/, 'avisa do horário ocupado, sem impedir');
+    await pagina.click('[data-agenda-form="salvar"]');
+    assert.equal(await pagina.locator('#lista-agenda .compromisso').count(), 2);
+
+    await pagina.locator('[data-agenda-acao="feito"]').first().click();
+    assert.equal(
+      await pagina.locator('#lista-agenda .compromisso:not(.concluido)').count(),
+      1,
+      'concluído sai dos próximos',
+    );
+  });
+
+  it('um orçamento salvo ganha "Agendar" e depois a etiqueta com a data', async () => {
+    await irParaPasso(PASSO.TERRENO);
+    await pagina.fill('#medida-0-0', '10');
+    await pagina.fill('#medida-0-1', '10');
+    await irParaPasso(PASSO.ENVIAR);
+    await pagina.fill('#cliente', 'Cliente Teste');
+    await pagina.click('#salvar');
+    await irParaAba('salvos');
+    await pagina.click('[data-acao="agendar"]');
+    assert.equal(await texto('#titulo-tela'), 'Agenda');
+    assert.equal(await pagina.inputValue('#ag-cliente'), 'Cliente Teste');
+    await pagina.click('[data-agenda-form="salvar"]');
+    await irParaAba('salvos');
+    assert.match(await pagina.locator('#lista-historico').innerText(), /Agendado \d\d\/\d\d/);
   });
 });
 

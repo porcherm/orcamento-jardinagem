@@ -161,5 +161,7 @@ export function criarNavegacaoDaTela(tela, { inicial, aoMudar, aoTrocarDeAba }) 
   return {
     /** @param {number} passo */
     irParaPasso: (passo) => ir(Navegacao.irParaPasso(estado, passo)),
+    /** @param {string} aba */
+    irParaAba: (aba) => ir(Navegacao.trocarAba(estado, aba)),
   };
 }

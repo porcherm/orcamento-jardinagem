@@ -3,6 +3,7 @@
  * onde não dá para compartilhar arquivo, baixa o PDF para anexar na conversa.
  * Um link do WhatsApp (wa.me) não consegue levar anexo, por isso é assim.
  */
+import { entregar } from './entregar-arquivo.js';
 import { carregarJsPdf, gerarPdf } from './pdf.js';
 
 function carregarLogo() {
@@ -12,33 +13,6 @@ function carregarLogo() {
     () => logo,
     () => null, // sem o logo o PDF sai assim mesmo
   );
-}
-
-/** @param {File} arquivo */
-function baixar(arquivo) {
-  const url = URL.createObjectURL(arquivo);
-  const link = Object.assign(document.createElement('a'), { href: url, download: arquivo.name });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
-
-/**
- * @param {File} arquivo
- * @returns {Promise<'compartilhado'|'cancelado'|'baixado'>}
- */
-async function entregar(arquivo) {
-  if (navigator.canShare?.({ files: [arquivo] })) {
-    try {
-      await navigator.share({ files: [arquivo], title: arquivo.name });
-      return 'compartilhado';
-    } catch (erro) {
-      if (erro instanceof Error && erro.name === 'AbortError') return 'cancelado';
-    }
-  }
-  baixar(arquivo);
-  return 'baixado';
 }
 
 /**

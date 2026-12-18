@@ -12,6 +12,8 @@ import { renderizarFiltros, renderizarHistorico } from './componentes-salvos.js'
  * @property {() => string|null} obterIdAtual
  * @property {() => boolean} mostrarLucro  só o Cristiano vê o lucro
  * @property {(id: string) => void} aoAbrir
+ * @property {() => Record<string, string>} obterAgendados  id do orçamento → próxima data marcada na agenda
+ * @property {(id: string) => void} aoAgendar
  * @property {(id: string) => void} aoApagar
  * @property {(id: string, status: string) => void} aoMudarStatus
  */
@@ -32,6 +34,7 @@ export function criarAbaSalvos(tela, dependencias) {
       idAtual: dependencias.obterIdAtual(),
       existeAlgumSalvo: historico.length > 0,
       mostrarLucro: dependencias.mostrarLucro(),
+      agendados: dependencias.obterAgendados(),
     });
   }
 
@@ -47,6 +50,7 @@ export function criarAbaSalvos(tela, dependencias) {
     if (!id) return;
     if (acao === 'abrir') dependencias.aoAbrir(id);
     if (acao === 'apagar') dependencias.aoApagar(id);
+    if (acao === 'agendar') dependencias.aoAgendar(id);
     if (acao === 'status' && status) dependencias.aoMudarStatus(id, status);
   });
   tela.listaHistorico.addEventListener('change', (evento) => {
