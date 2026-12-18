@@ -1115,8 +1115,7 @@ dd,
   font-size: 13px;
   font-weight: 600;
 }
-.etiqueta::before,
-.filtros button::before {
+.etiqueta::before {
   content: '';
   flex: none;
   width: 10px;
@@ -1124,10 +1123,16 @@ dd,
   border-radius: 50%;
   background: var(--cor-status);
 }
-.filtros button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+/* Nos filtros a bolinha fica em linha com o texto (o texto do botão continua "Enviado 1") */
+.filtros button::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: baseline;
+  background: var(--cor-status);
 }
 .filtros [data-filtro='todos']::before {
   display: none;
