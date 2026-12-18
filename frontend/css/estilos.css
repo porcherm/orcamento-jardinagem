@@ -1975,6 +1975,7 @@ body.modo-cliente {
   }
   .abas button {
     font-size: 11px;
+    padding: 0 3px;
   }
 }
 
