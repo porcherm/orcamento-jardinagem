@@ -10,6 +10,7 @@
     "test:watch": "node --test --watch \"frontend/tests/**/*.test.js\"",
     "test:cobertura": "node --test --experimental-test-coverage --test-coverage-exclude=frontend/tests/** --test-coverage-exclude=scripts/** \"frontend/tests/**/*.test.js\"",
     "test:e2e": "node --test \"frontend/e2e/**/*.e2e.js\"",
+    "test:regras": "npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-orcamento-jardinagem \"node --test backend/tests/*.test.js\"",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -18,7 +19,9 @@
     "site": "node scripts/gerar-site.js"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "eslint": "^10.1.0",
+    "firebase": "^13.5.1",
     "playwright": "^1.63.0",
     "prettier": "^3.8.1",
     "typescript": "^7.0.2"

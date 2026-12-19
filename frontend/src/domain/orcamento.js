@@ -25,6 +25,7 @@ export const QUANTIDADE_PADRAO = 1;
  * @property {string|number} descarte
  * @property {string|number} [frete]   frete dos produtos
  * @property {Record<string, string|number>} [materiais]  quantidade por id do catálogo
+ * @property {Configuracao|null} [precos]  preços da época do envio; com eles o orçamento não muda com a tabela de hoje
  */
 
 /**
@@ -47,6 +48,17 @@ export const QUANTIDADE_PADRAO = 1;
  */
 
 /**
+ * Tabela que vale para este pedido: a da época do envio, se o pedido guarda uma, ou a de hoje.
+ * Telefone e Pix são sempre os de hoje.
+ *
+ * @param {Pedido} pedido
+ * @param {Configuracao} config  a tabela de hoje
+ * @returns {Configuracao}
+ */
+export const configParaOPedido = (pedido, config) =>
+  pedido.precos ? { ...pedido.precos, contato: config.contato } : config;
+
+/**
  * @param {Pedido} pedido
  * @param {string} idDoServico
  * @returns {number}
@@ -67,10 +79,11 @@ export function quantidadeDoServico(pedido, idDoServico) {
  * - Com algum serviço marcado (ou produto com valor) e total abaixo do mínimo, cobra o mínimo.
  *
  * @param {Pedido} pedido
- * @param {Configuracao} config
+ * @param {Configuracao} configAtual  a tabela de hoje; o pedido com `precos` usa os dele
  * @returns {ResultadoDoOrcamento}
  */
-export function calcularOrcamento(pedido, config) {
+export function calcularOrcamento(pedido, configAtual) {
+  const config = configParaOPedido(pedido, configAtual);
   const areaTotal = calcularAreaTotal(pedido.partes);
   const fator = fatorDaDificuldade(config, pedido.dificuldade);
   const servicos = config.servicos.filter((servico) => pedido.servicosSelecionados.includes(servico.id));

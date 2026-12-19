@@ -1,12 +1,10 @@
 /**
  * Ponto de entrada: liga a tela às regras de negócio.
  * Aqui só existe "quando acontecer X na tela, atualize o estado e redesenhe".
- * Nenhuma regra de cálculo deve morar neste arquivo.
+ * Nenhuma regra de cálculo deve morar neste arquivo, e o estado em si mora em app/estado.js.
  */
-import { calcularOrcamento } from './domain/orcamento.js';
-import { mesclarComPadrao } from './domain/precos.js';
-import { normalizarHistorico, gerarIdDeOrcamento } from './domain/historico.js';
 import * as Pedido from './app/pedido.js';
+import { comId, configDoPedido, criarEstado, recalcular } from './app/estado.js';
 import { normalizarNavegacao } from './app/navegacao.js';
 import { CHAVES, criarArmazenamento } from './infra/armazenamento.js';
 import { calcularAreaDaParte } from './domain/formas.js';
@@ -49,26 +47,22 @@ const totalDoRodape = criarTotalDoRodape(tela.barraValor, () => abaRendimentos.a
 const botaoTemaClaro = document.getElementById('tema-claro');
 if (botaoTemaClaro) criarAlternadorDeTema(botaoTemaClaro);
 
-let config = mesclarComPadrao(armazenamento.ler(CHAVES.CONFIGURACAO, null));
-let historico = normalizarHistorico(armazenamento.ler(CHAVES.HISTORICO, []));
-let pedido = carregarRascunho();
-let resultado = calcularOrcamento(pedido, config);
-/** @type {import('./domain/documento.js').DocumentoDoOrcamento} */
-let documentoAtual;
+/** Tudo o que muda durante o uso: preços, histórico, o pedido na tela e a conta dele. */
+const estado = criarEstado(armazenamento);
 
 const navegacao = criarNavegacaoDaTela(tela, {
   inicial: normalizarNavegacao(armazenamento.ler(CHAVES.NAVEGACAO, null)),
-  aoMudar: (estado) => armazenamento.gravar(CHAVES.NAVEGACAO, estado),
+  aoMudar: (dados) => armazenamento.gravar(CHAVES.NAVEGACAO, dados),
   aoTrocarDeAba: totalDoRodape.aoTrocarDeAba,
 });
 
 const abaPrecos = criarAbaPrecos(tela, {
-  obterConfig: () => config,
+  obterConfig: () => estado.config,
   aoMudarPrecos: aoMudarConfig,
   mostrarCompra: ehCristiano,
 });
 const abaConta = criarAbaConta(tela, {
-  obterContato: () => config.contato,
+  obterContato: () => estado.config.contato,
   aoMudarContato: () => {
     salvarConfig();
     atualizarResultado();
@@ -77,14 +71,14 @@ const abaConta = criarAbaConta(tela, {
 
 const sincronizador = criarSincronizador({
   armazenamento,
-  obterHistorico: () => historico,
+  obterHistorico: () => estado.historico,
   aplicarHistorico: trocarHistorico,
   obterCompromissos: () => agenda.obter(),
   aplicarCompromissos: (lista) => agenda.aplicar(lista),
-  obterConfig: () => config,
+  obterConfig: () => estado.config,
   aplicarConfig: (novaConfig) => {
-    config = novaConfig;
-    armazenamento.gravar(CHAVES.CONFIGURACAO, config);
+    estado.config = novaConfig;
+    armazenamento.gravar(CHAVES.CONFIGURACAO, estado.config);
     desenharConfiguracoes();
     redesenharPrecos();
   },
@@ -92,19 +86,19 @@ const sincronizador = criarSincronizador({
 });
 
 const passoPlantas = criarPassoPlantas(tela, {
-  obterCatalogo: () => config.catalogo,
-  obterPedido: () => pedido,
-  obterAreaTotal: () => resultado.areaTotal,
+  obterCatalogo: () => configDoPedido(estado).catalogo,
+  obterPedido: () => estado.pedido,
+  obterAreaTotal: () => estado.resultado.areaTotal,
   aoMudarPedido: alterarPedido,
 });
 const mapaDeRota = criarMapaDeRota(tela, {
-  obterPedido: () => pedido,
-  aoMudarPedido: (mudancas) => alterarPedido(Pedido.alterarCampos(pedido, mudancas)),
+  obterPedido: () => estado.pedido,
+  aoMudarPedido: (mudancas) => alterarPedido(Pedido.alterarCampos(estado.pedido, mudancas)),
 });
-const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => historico, gravarHistorico, aviso });
+const aoMudarStatus = criarMudancaDeStatus({ obterHistorico: () => estado.historico, gravarHistorico, aviso });
 const agenda = montarAgenda(tela, {
   armazenamento,
-  obterHistorico: () => historico,
+  obterHistorico: () => estado.historico,
   gravarHistorico,
   aoMudar: (antes, depois) => sincronizador.compromissosMudaram(antes, depois),
   aoRedesenhar: () => abaSalvos.desenhar(),
@@ -112,9 +106,10 @@ const agenda = montarAgenda(tela, {
 });
 
 const acoes = criarAcoes({
-  obterPedido: () => pedido,
-  obterResultado: () => resultado,
-  obterHistorico: () => historico,
+  obterPedido: () => estado.pedido,
+  obterResultado: () => estado.resultado,
+  obterConfig: () => estado.config,
+  obterHistorico: () => estado.historico,
   gravarHistorico,
   substituirPedido,
   alterarPedido,
@@ -125,8 +120,8 @@ const acoes = criarAcoes({
 });
 
 const abaSalvos = criarAbaSalvos(tela, {
-  obterHistorico: () => historico,
-  obterIdAtual: () => pedido.id,
+  obterHistorico: () => estado.historico,
+  obterIdAtual: () => estado.pedido.id,
   mostrarLucro: ehCristiano,
   obterAgendados: () => agenda.datasPorOrcamento(),
   aoAgendar: (id) => {
@@ -137,23 +132,13 @@ const abaSalvos = criarAbaSalvos(tela, {
   aoApagar: (id) => acoes.apagarDoHistorico(id),
   aoMudarStatus,
 });
-const abaRendimentos = criarAbaRendimentos(tela, { obterHistorico: () => historico, aoMudarStatus });
+const abaRendimentos = criarAbaRendimentos(tela, { obterHistorico: () => estado.historico, aoMudarStatus });
 
 // ---------- Estado ----------
 
-function carregarRascunho() {
-  const rascunho = armazenamento.ler(CHAVES.RASCUNHO, null);
-  return comId(rascunho ? Pedido.normalizarPedido(rascunho) : Pedido.criarPedidoDeExemplo());
-}
-
-/** Todo orçamento tem código desde o começo, porque ele já vai na mensagem e no link do cliente. */
-function comId(umPedido) {
-  return umPedido.id ? umPedido : { ...umPedido, id: gerarIdDeOrcamento() };
-}
-
 /** Troca o pedido inteiro (abrir do histórico, novo, desfazer) e redesenha tudo. */
 function substituirPedido(novoPedido) {
-  pedido = comId(Pedido.normalizarPedido(novoPedido));
+  estado.pedido = comId(Pedido.normalizarPedido(novoPedido));
   desenharFormulario();
   atualizarResultado();
   desenharHistorico();
@@ -161,45 +146,45 @@ function substituirPedido(novoPedido) {
 
 /** Mudança pequena: só recalcula, sem redesenhar campos (o cursor não pula). */
 function alterarPedido(novoPedido) {
-  pedido = novoPedido;
+  estado.pedido = novoPedido;
   atualizarResultado();
 }
 
 function salvarConfig() {
-  armazenamento.gravar(CHAVES.CONFIGURACAO, config);
+  armazenamento.gravar(CHAVES.CONFIGURACAO, estado.config);
   sincronizador.configMudou();
 }
 
 /** Mudança feita pela pessoa: grava no aparelho e manda para a nuvem. */
 function gravarHistorico(novoHistorico) {
-  const anterior = historico;
+  const anterior = estado.historico;
   trocarHistorico(novoHistorico);
   sincronizador.historicoMudou(anterior, novoHistorico);
 }
 
 function trocarHistorico(novoHistorico) {
-  historico = novoHistorico;
-  armazenamento.gravar(CHAVES.HISTORICO, historico);
+  estado.historico = novoHistorico;
+  armazenamento.gravar(CHAVES.HISTORICO, estado.historico);
   desenharHistorico();
 }
 
 // ---------- Desenho da tela ----------
 
 function desenharFormulario() {
-  for (const nome of CAMPOS_DIGITADOS) tela[nome].value = String(pedido[nome]);
+  for (const nome of CAMPOS_DIGITADOS) tela[nome].value = String(estado.pedido[nome]);
   mapaDeRota.desenhar();
   desenharPartes();
   desenharServicos();
   passoPlantas.desenhar();
-  tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(config, pedido);
+  tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(configDoPedido(estado), estado.pedido);
 }
 
 function desenharPartes() {
-  tela.partes.innerHTML = Componentes.renderizarPartes(pedido);
+  tela.partes.innerHTML = Componentes.renderizarPartes(estado.pedido);
 }
 
 function desenharServicos() {
-  tela.servicos.innerHTML = Componentes.renderizarServicos(config, pedido);
+  tela.servicos.innerHTML = Componentes.renderizarServicos(configDoPedido(estado), estado.pedido);
 }
 
 function desenharConfiguracoes() {
@@ -208,13 +193,15 @@ function desenharConfiguracoes() {
 }
 
 function atualizarResultado() {
-  resultado = calcularOrcamento(pedido, config);
+  const { pedido, historico } = estado;
+  const resultado = recalcular(estado);
 
   tela.areaTotal.textContent = `${formatarNumero(resultado.areaTotal)} m²`;
   tela.total.textContent = formatarMoeda(resultado.total);
   tela.barraArea.textContent = `${formatarNumero(resultado.areaTotal)} m² · total`;
   totalDoRodape.mostrar(resultado.total);
   tela.avisoMinimo.style.display = resultado.valorMinimoAplicado ? 'inline-block' : 'none';
+  tela.avisoPrecos.hidden = !pedido.precos;
   tela.detalhamento.innerHTML = Componentes.renderizarDetalhamento(resultado);
   elementosEm(tela.partes, '[data-area-da-parte]').forEach((elemento) => {
     const parte = pedido.partes[Number(elemento.dataset.areaDaParte)];
@@ -227,13 +214,13 @@ function atualizarResultado() {
   const envio = prepararEnvio({
     pedido,
     resultado,
-    contato: config.contato,
+    contato: estado.config.contato,
     base: `${window.location.origin}${window.location.pathname}`,
     criadoEm: historico.find((item) => item.id === pedido.id)?.criadoEm ?? Date.now(),
   });
   tela.mensagem.value = envio.mensagem;
-  documentoAtual = envio.documento;
-  tela.copiarPix.hidden = !config.contato.pix;
+  estado.documento = envio.documento;
+  tela.copiarPix.hidden = !estado.config.contato.pix;
   passoPlantas.desenharEscolhidos(resultado);
 
   desenharTerreno();
@@ -241,6 +228,7 @@ function atualizarResultado() {
 }
 
 function desenharTerreno() {
+  const { pedido } = estado;
   const { clientWidth: largura, clientHeight: altura } = tela.desenho;
   if (!largura) return;
   const parte = pedido.partes[pedido.parteAtiva] ?? pedido.partes[0];
@@ -264,15 +252,28 @@ function aoMudarConfig() {
 function redesenharPrecos() {
   desenharServicos();
   passoPlantas.desenhar();
-  tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(config, pedido);
+  tela.dificuldades.innerHTML = Componentes.renderizarDificuldades(configDoPedido(estado), estado.pedido);
   atualizarResultado();
+}
+
+/** Orçamento reaberto com os valores da época do envio: recalcula com a tabela de hoje, e dá para desfazer. */
+function usarPrecosDeHoje() {
+  const anterior = estado.pedido;
+  const aplicar = (pedido) => {
+    estado.pedido = pedido;
+    redesenharPrecos();
+  };
+  aplicar(Pedido.usarPrecosDeHoje(anterior));
+  aviso.mostrar(`Recalculado com os preços de hoje: ${formatarMoeda(estado.resultado.total)}. Salve para guardar.`, {
+    aoDesfazer: () => aplicar(anterior),
+  });
 }
 
 // ---------- Eventos ----------
 
 function registrarEventos() {
   registrarEventosDoCliente();
-  registrarEventosDoTerreno(tela, { obterPedido: () => pedido, alterarPedido, substituirPedido });
+  registrarEventosDoTerreno(tela, { obterPedido: () => estado.pedido, alterarPedido, substituirPedido });
   registrarEventosDosServicos();
   registrarEventosDasAcoes();
   new ResizeObserver(desenharTerreno).observe(tela.desenho);
@@ -281,7 +282,7 @@ function registrarEventos() {
 function registrarEventosDoCliente() {
   for (const nome of CAMPOS_DIGITADOS) {
     tela[nome].addEventListener('input', () =>
-      alterarPedido(Pedido.alterarCampos(pedido, { [nome]: tela[nome].value })),
+      alterarPedido(Pedido.alterarCampos(estado.pedido, { [nome]: tela[nome].value })),
     );
   }
 }
@@ -290,7 +291,7 @@ function registrarEventosDosServicos() {
   tela.servicos.addEventListener('change', (evento) => {
     const target = /** @type {HTMLInputElement} */ (evento.target);
     if (!target.dataset.servico) return;
-    pedido = Pedido.alternarServico(pedido, target.dataset.servico, target.checked);
+    estado.pedido = Pedido.alternarServico(estado.pedido, target.dataset.servico, target.checked);
     desenharServicos();
     atualizarResultado();
   });
@@ -299,31 +300,36 @@ function registrarEventosDosServicos() {
       /** @type {HTMLElement} */ (evento.target).closest('[data-ajustar-quantidade]')
     );
     if (!botao?.dataset.ajustarQuantidade) return;
-    pedido = Pedido.somarQuantidade(pedido, botao.dataset.ajustarQuantidade, Number(botao.dataset.diferenca));
+    estado.pedido = Pedido.somarQuantidade(
+      estado.pedido,
+      botao.dataset.ajustarQuantidade,
+      Number(botao.dataset.diferenca),
+    );
     desenharServicos();
     atualizarResultado();
   });
   tela.servicos.addEventListener('input', (evento) => {
     const target = /** @type {HTMLInputElement} */ (evento.target);
     if (!target.dataset.quantidade) return;
-    alterarPedido(Pedido.alterarQuantidade(pedido, target.dataset.quantidade, target.value));
+    alterarPedido(Pedido.alterarQuantidade(estado.pedido, target.dataset.quantidade, target.value));
   });
   tela.dificuldades.addEventListener('change', (evento) => {
     const target = /** @type {HTMLInputElement} */ (evento.target);
-    alterarPedido(Pedido.alterarCampos(pedido, { dificuldade: target.value }));
+    alterarPedido(Pedido.alterarCampos(estado.pedido, { dificuldade: target.value }));
   });
 }
 
 function registrarEventosDasAcoes() {
   tela.copiar.addEventListener('click', () => acoes.copiarOrcamento());
   ligarEnvioDePdf(tela.enviarPdf, {
-    obterDocumento: () => (resultado.total > 0 ? documentoAtual : null),
+    obterDocumento: () => (estado.resultado.total > 0 ? estado.documento : null),
     aoEnviar: () => acoes.salvarOrcamento({ silencioso: true, enviado: true }),
     aviso,
   });
-  tela.copiarPix.addEventListener('click', () => copiarChavePix(config.contato.pix, aviso));
+  tela.copiarPix.addEventListener('click', () => copiarChavePix(estado.config.contato.pix, aviso));
   tela.salvar.addEventListener('click', () => acoes.salvarOrcamento());
   tela.novo.addEventListener('click', () => acoes.comecarNovoOrcamento());
+  tela.usarPrecosDeHoje.addEventListener('click', usarPrecosDeHoje);
 }
 
 // ---------- Início ----------

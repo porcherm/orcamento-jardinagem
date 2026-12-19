@@ -29,6 +29,9 @@ export function criarAbaSalvos(tela, dependencias) {
     const historico = dependencias.obterHistorico();
     tela.filtrosStatus.innerHTML = renderizarFiltros(Historico.contarPorStatus(historico), filtro);
     tela.contagemHistorico.textContent = historico.length ? `· ${historico.length}` : '';
+    const limite = Historico.avisoDeLimite(historico.length);
+    tela.avisoLimite.textContent = limite;
+    tela.avisoLimite.hidden = !limite;
     const visiveis = Historico.filtrarHistorico(Historico.filtrarPorStatus(historico, filtro), tela.busca.value);
     tela.listaHistorico.innerHTML = renderizarHistorico(visiveis, {
       idAtual: dependencias.obterIdAtual(),

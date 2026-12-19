@@ -2,8 +2,15 @@
  * Ações do usuário: salvar, copiar, novo orçamento, abrir/apagar do histórico.
  * Separado do main.js para manter o arquivo dentro do limite de linhas.
  */
-import { salvarNoHistorico, criarRegistro, atualizarNoHistorico, apagarOrcamento } from '../domain/historico.js';
-import { marcarComoEnviado } from '../domain/status.js';
+import {
+  salvarNoHistorico,
+  criarRegistro,
+  atualizarNoHistorico,
+  apagarOrcamento,
+  avisoDeLimite,
+} from '../domain/historico.js';
+import { STATUS, marcarComoEnviado } from '../domain/status.js';
+import { formatarMoeda } from '../shared/formatacao.js';
 import * as Pedido from './pedido.js';
 import { ULTIMO_PASSO } from './navegacao.js';
 import { CHAVES } from '../infra/armazenamento.js';
@@ -15,6 +22,7 @@ import { copiarTexto } from '../ui/area-de-transferencia.js';
  * @typedef {Object} AcoesDeps
  * @property {() => ReturnType<typeof Pedido.criarPedidoVazio>} obterPedido
  * @property {() => ReturnType<typeof import('../domain/orcamento.js').calcularOrcamento>} obterResultado
+ * @property {() => import('../domain/precos.js').Configuracao} obterConfig  a tabela de preços de hoje
  * @property {() => ReturnType<typeof import('../domain/historico.js').normalizarHistorico>} obterHistorico
  * @property {(novoHistorico: ReturnType<AcoesDeps['obterHistorico']>) => void} gravarHistorico
  * @property {(novoPedido: ReturnType<AcoesDeps['obterPedido']>) => void} substituirPedido
@@ -37,10 +45,14 @@ function salvar(deps, { silencioso = false, enviado = false } = {}) {
   }
   const pedido = deps.obterPedido();
   const id = /** @type {string} */ (pedido.id);
-  const salvo = salvarNoHistorico(deps.obterHistorico(), criarRegistro({ ...pedido, id }, resultado));
+  // O registro leva os preços do cálculo: depois de enviado, reabrir mostra o valor que o cliente recebeu.
+  const paraSalvar = Pedido.comPrecosParaSalvar({ ...pedido, id }, deps.obterConfig());
+  const salvo = salvarNoHistorico(deps.obterHistorico(), criarRegistro(paraSalvar, resultado));
   deps.gravarHistorico(enviado ? atualizarNoHistorico(salvo, id, (registro) => marcarComoEnviado(registro)) : salvo);
   deps.armazenamento.gravar(CHAVES.RASCUNHO, pedido);
-  if (!silencioso) deps.aviso.mostrar('Orçamento salvo ✓');
+  if (silencioso) return;
+  const limite = avisoDeLimite(deps.obterHistorico().length);
+  deps.aviso.mostrar(limite ? `Orçamento salvo ✓ ${limite}` : 'Orçamento salvo ✓');
 }
 
 /** @param {AcoesDeps} deps */
@@ -72,9 +84,25 @@ function comecarNovo(deps) {
 function abrir(deps, id) {
   const registro = deps.obterHistorico().find((item) => item.id === id);
   if (!registro) return;
-  deps.substituirPedido({ ...registro.pedido, id: registro.id });
+  // Depois de enviado, o orçamento reabre com os preços da época (o cliente já viu esse valor).
+  // Ainda não enviado: vale a tabela de hoje.
+  const congelado = registro.status !== STATUS.SALVO;
+  const precos = congelado ? (/** @type {any} */ (registro.pedido).precos ?? null) : null;
+  deps.substituirPedido({ ...registro.pedido, id: registro.id, precos });
   deps.irParaPasso(ULTIMO_PASSO);
-  deps.aviso.mostrar('Orçamento aberto. Salvar atualiza o mesmo orçamento.');
+  deps.aviso.mostrar(mensagemDeAbertura(registro, precos !== null, deps.obterResultado().total));
+}
+
+/**
+ * @param {import('../domain/historico.js').RegistroDoHistorico} registro
+ * @param {boolean} comPrecosDaEpoca
+ * @param {number} totalAgora
+ */
+function mensagemDeAbertura(registro, comPrecosDaEpoca, totalAgora) {
+  const base = 'Orçamento aberto. Salvar atualiza o mesmo orçamento.';
+  if (comPrecosDaEpoca) return `${base} Os valores são os da época do envio.`;
+  if (totalAgora === registro.total) return base;
+  return `${base} O valor mudou: era ${formatarMoeda(registro.total)}, agora ${formatarMoeda(totalAgora)} pela tabela de hoje.`;
 }
 
 /**

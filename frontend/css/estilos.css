@@ -946,6 +946,21 @@ dd,
   display: none;
   align-self: flex-start;
 }
+/* Orçamento reaberto com os preços da época do envio. */
+.precos-da-epoca {
+  font-size: 13px;
+  color: light-dark(#1f4d2b, #cfe6a3);
+  background: light-dark(#e3efd0, #26361d);
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.precos-da-epoca[hidden] {
+  display: none;
+}
+.precos-da-epoca .link {
+  display: block;
+  min-height: 36px;
+}
 .mensagem summary {
   min-height: 44px;
   display: flex;

@@ -120,6 +120,26 @@ export function mesclarComPadrao(entrada) {
   };
 }
 
+/**
+ * Só o que muda o valor de um orçamento (preços, mínimo, fatores e o que o catálogo tem de preço ou custo),
+ * sem telefone nem Pix. É a cópia que o orçamento guarda ao ser salvo, para reabrir com os valores da época.
+ * `mesclarComPadrao` completa o resto na hora de usar.
+ *
+ * @param {Configuracao} config
+ * @returns {Configuracao}
+ */
+export function resumirPrecos(config) {
+  return {
+    servicos: config.servicos.map(({ id, nome, preco, unidade }) => ({ id, nome, preco, unidade })),
+    valorMinimo: config.valorMinimo,
+    fatores: { ...config.fatores },
+    contato: { telefone: '', pix: '' },
+    catalogo: config.catalogo
+      .filter((item) => item.preco !== null || item.custo !== null)
+      .map(({ id, nome, categoria, unidade, preco, custo }) => ({ id, nome, categoria, unidade, preco, custo })),
+  };
+}
+
 /** @param {Servico} servico */
 export const cobraPorArea = (servico) => servico.unidade === UNIDADES.METRO_QUADRADO;
 
