@@ -1,0 +1,25 @@
+# Abre pull requests sozinho quando sai versão nova das dependências (ferramentas de qualidade e ações do CI).
+# As bibliotecas que o app baixa da internet (Firebase e jsPDF, em src/infra/firebase.js, src/ui/pdf.js e sw.js)
+# não passam por aqui: o teste do service worker confere que as versões batem entre os arquivos.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      ferramentas:
+        patterns: ['*']
+    commit-message:
+      prefix: 'Atualiza'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      acoes:
+        patterns: ['*']
+    commit-message:
+      prefix: 'Atualiza'

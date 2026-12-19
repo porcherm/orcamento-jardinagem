@@ -1,30 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { carimbarVersao, listarArquivosDoApp } from '../../scripts/gerar-site.js';
+import { carimbarVersao } from '../../scripts/gerar-site.js';
+import { preencherArquivos } from '../../scripts/arquivos-do-app.js';
 
 const SW_DE_EXEMPLO = `const VERSAO_DO_CACHE = 'orcamento-v2';
-const ARQUIVOS = [
-  './',
-  './index.html',
-  './src/main.js',
-];`;
+const ARQUIVOS = [];`;
 
-describe('listarArquivosDoApp', () => {
-  it('lê a lista ARQUIVOS do sw.js, sem a raiz "./"', () => {
-    assert.deepEqual(listarArquivosDoApp(SW_DE_EXEMPLO), ['index.html', 'src/main.js']);
-  });
-
-  it('funciona com o sw.js de verdade', async () => {
-    const sw = await readFile(join(resolve(import.meta.dirname, '..'), 'sw.js'), 'utf8');
-    const arquivos = listarArquivosDoApp(sw);
-    assert.ok(arquivos.includes('index.html'));
-    assert.ok(arquivos.includes('src/main.js'));
-  });
-
+describe('preencherArquivos', () => {
   it('erro claro se a lista sumir', () => {
-    assert.throws(() => listarArquivosDoApp('nada aqui'), /ARQUIVOS/);
+    assert.throws(() => preencherArquivos('nada aqui', ['index.html']), /ARQUIVOS/);
+  });
+
+  it('aceita caracteres especiais nos nomes sem interpretá-los', () => {
+    assert.match(preencherArquivos(SW_DE_EXEMPLO, ['img/a$&b.jpg']), /'\.\/img\/a\$&b\.jpg'/);
   });
 });
 

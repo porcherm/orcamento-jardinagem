@@ -65,7 +65,7 @@ const PARA_CURTO = {
 };
 
 /**
- * @param {string} base   endereço do app, ex.: https://porcherm.github.io/orcamento-jardinagem/
+ * @param {string} base   endereço do app, ex.: https://cristiano-jardinagens.web.app/
  * @param {OrcamentoDoCliente} orcamento
  * @returns {string}
  */

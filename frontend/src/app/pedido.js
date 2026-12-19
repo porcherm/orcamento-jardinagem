@@ -4,7 +4,7 @@
  * Isso deixa o "Desfazer" trivial e facilita os testes.
  */
 import { FORMAS, FORMA_PADRAO } from '../domain/formas.js';
-import { DIFICULDADES, DIFICULDADE_PADRAO } from '../domain/precos.js';
+import { DIFICULDADES, DIFICULDADE_PADRAO, mesclarComPadrao, resumirPrecos } from '../domain/precos.js';
 import { quantidadeDoServico } from '../domain/orcamento.js';
 import { paraNumeroPositivo } from '../shared/numeros.js';
 
@@ -41,6 +41,7 @@ export function criarPedidoVazio() {
     descarte: '',
     frete: '',
     materiais: {},
+    precos: null,
     usarRota: false,
     partida: '',
     chegada: '',
@@ -86,6 +87,7 @@ export function normalizarPedido(entrada) {
     descarte: valorDigitadoOu(dados.descarte, ''),
     frete: valorDigitadoOu(dados.frete, ''),
     materiais: ehObjeto(dados.materiais) ? normalizarMateriais(dados.materiais) : {},
+    precos: ehObjeto(dados.precos) ? mesclarComPadrao(dados.precos) : null,
     usarRota: dados.usarRota === true,
     partida: textoOu(dados.partida, ''),
     chegada: textoOu(dados.chegada, ''),
@@ -109,6 +111,21 @@ function normalizarPartes(partes, padrao) {
     .map((parte) => ({ forma: parte.forma, medidas: [...parte.medidas] }));
   return validas.length ? validas : padrao;
 }
+
+/**
+ * Pedido pronto para ir ao histórico: leva junto os preços que valeram no cálculo (os da época do envio, se o
+ * pedido já tinha, ou os de hoje), na forma enxuta.
+ * @template {{precos?: import('../domain/precos.js').Configuracao|null}} P
+ * @param {P} pedido
+ * @param {import('../domain/precos.js').Configuracao} configDeHoje
+ */
+export const comPrecosParaSalvar = (pedido, configDeHoje) => ({
+  ...pedido,
+  precos: resumirPrecos(pedido.precos ?? configDeHoje),
+});
+
+/** Volta a calcular com a tabela de hoje (o orçamento deixa de guardar os valores da época). */
+export const usarPrecosDeHoje = (pedido) => ({ ...pedido, precos: null });
 
 /** @param {PedidoNaTela} pedido @param {Partial<PedidoNaTela>} mudancas */
 export const alterarCampos = (pedido, mudancas) => ({ ...pedido, ...mudancas });

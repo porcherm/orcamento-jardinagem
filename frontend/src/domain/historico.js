@@ -8,6 +8,25 @@ import { STATUS, ehStatus, mudarStatus } from './status.js';
 
 export const LIMITE_DO_HISTORICO = 300;
 
+/** Quantos orçamentos antes do limite o app começa a avisar que os mais antigos vão ser apagados. */
+export const FOLGA_DO_AVISO = 30;
+
+/**
+ * Aviso para a aba Salvos quando o histórico está perto de encher (ou cheio). Passou do limite, salvar apaga o
+ * mais antigo, no aparelho e na nuvem.
+ *
+ * @param {number} quantidade  orçamentos salvos agora
+ * @param {number} [limite]
+ * @returns {string} '' quando ainda há folga
+ */
+export function avisoDeLimite(quantidade, limite = LIMITE_DO_HISTORICO) {
+  if (quantidade < limite - FOLGA_DO_AVISO) return '';
+  const consequencia = 'os mais antigos são apagados (também da nuvem)';
+  return quantidade >= limite
+    ? `O histórico está cheio (${limite} orçamentos): ao salvar mais um, ${consequencia}.`
+    : `Você tem ${quantidade} de ${limite} orçamentos salvos. Ao passar de ${limite}, ${consequencia}.`;
+}
+
 /**
  * @typedef {Object} RegistroDoHistorico
  * @property {string} id

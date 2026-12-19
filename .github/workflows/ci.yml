@@ -19,9 +19,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
 
+      # npm ci instala exatamente o que está no package-lock.json (e falha se ele estiver fora de dia).
       - name: Instalar dependências
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Lint (ESLint)
         run: npm run lint
@@ -41,44 +43,33 @@ jobs:
       - name: Testes de ponta a ponta
         run: npm run test:e2e
 
-  publicar:
-    name: Publicar no GitHub Pages
-    needs: verificar
-    # Publica em push na main e quando disparado manualmente (Actions → CI → Run workflow).
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+  regras:
+    name: Regras do Firestore
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publicacao.outputs.page_url }}
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
 
-      - name: Gerar o site (com versão nova do cache)
-        run: node scripts/gerar-site.js "${GITHUB_SHA::7}"
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v4
+      # O emulador do Firestore roda em Java.
+      - uses: actions/setup-java@v5
         with:
-          path: _site
+          distribution: temurin
+          java-version: 21
 
-      - name: Publicar
-        id: publicacao
-        uses: actions/deploy-pages@v4
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
 
-  publicar-firebase:
+      - name: Testar as regras no emulador
+        run: npm run test:regras
+
+  publicar:
     name: Publicar na Firebase
-    needs: verificar
+    needs: [verificar, regras]
+    # Só na main (push) ou quando disparado à mão (Actions → CI → Run workflow).
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -101,8 +92,10 @@ jobs:
           workload_identity_provider: projects/322546301185/locations/global/workloadIdentityPools/github/providers/orcamento
           service_account: publicador@cristiano-jardinagens.iam.gserviceaccount.com
 
-      # O predeploy do firebase.json gera o _site/ antes de publicar.
+      # O predeploy do firebase.json gera o _site/ antes de publicar (versão nova do cache a cada commit).
       - name: Publicar o site e as regras
+        env:
+          VERSAO_DO_SITE: ${{ github.sha }}
         run: >-
           npx --yes firebase-tools@15 deploy
           --only hosting,firestore:rules

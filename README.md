@@ -9,7 +9,7 @@ Calculadora de orçamento para o **Cristiano Jardinagens**: mede o terreno em m�
 - **Tela inicial**: ao abrir, aparece uma tela verde com um quadro no meio do lado esquerdo (centralizado no celular) e o botão **Entrar**, que mostra quem vai usar: **Cristiano** ou **Visitante**. _Cristiano_ usa a conta dele no Firebase Authentication (provedor _E-mail/senha_, `src/infra/firebase.js`): o e-mail e a senha são pedidos só na primeira vez em cada aparelho. Não há cadastro na tela: os usuários são criados no console da Firebase (Authentication → Users → Add user). Orçamentos, preços, telefone e Pix dele são sincronizados com o Cloud Firestore; cada conta só acessa os próprios dados (`backend/firestore.rules`). _Visitante_ usa o app sem conta, com dados separados que ficam só no aparelho. A escolha fica salva até tocar em **Sair**. A primeira conta que entra no aparelho herda o que já estava salvo nele. Para publicar as regras junto com o site: `firebase deploy --only hosting,firestore:rules`.
 
 - **Aba Orçamento**, em 5 passos (um por tela): **1 Terreno** → **2 Serviço** → **3 Plantas** → **4 Extras** → **5 Enviar**. A barra de passos no topo é clicável, e o rodapé mostra sempre a área, o total e o botão _Próximo_. No passo Enviar ficam o nome do cliente, o resumo e os botões de enviar o PDF, copiar o texto e salvar. O PDF (conteúdo em `src/domain/documento.js`, desenho em `src/ui/pdf.js`) abre o compartilhar do celular; no computador é baixado para anexar.
-- **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar.
+- **Aba Salvos**: o histórico, com filtros por situação e busca por cliente, bairro ou código. Cada orçamento tem uma situação (**Não enviado → Enviado → Aprovado → Feito → Pago**), um botão para o próximo passo e uma lista para corrigir; tudo com "Desfazer". Copiar ou mandar no WhatsApp marca como Enviado sozinho. _Abrir / reenviar_ leva direto ao passo Enviar. **Preços da época:** todo orçamento guarda os preços que valeram na hora de salvar. Do **Enviado** em diante ele reabre com esses preços (o cliente já viu aquele valor), com um aviso e o botão _Usar os preços de hoje_ no resumo (com "Desfazer"). Enquanto estiver **Não enviado**, reabre com a tabela de hoje e avisa se o valor mudou. Perto do limite de 300 orçamentos, a aba avisa que os mais antigos serão apagados (no aparelho e na nuvem).
 - **Lucro (só o Cristiano vê)**: em cada orçamento da aba Salvos, embaixo do valor total, aparecem o **lucro dos serviços** (tudo que foi cobrado de serviço) e o **lucro dos produtos** (venda − compra, vezes a quantidade). O preço de compra de cada produto é preenchido na aba Preços, em **Preços de compra** (o visitante não vê essa seção). Produto sem preço de compra fica fora da conta e o cartão avisa. O valor é guardado na hora de salvar: mudar um preço depois não altera orçamentos já salvos (salvar de novo recalcula). Regras em `src/domain/lucro.js`.
 - **Aba Rendimentos**: resumo do mês (orçado com % aprovado, aprovado, recebido e a receber, com setas para trocar de mês), a lista de quem falta pagar (o mais atrasado primeiro, com o botão do próximo passo) e os pagamentos que entraram no mês.
 - **Aba Agenda**: compromissos do Cristiano, ligados a um orçamento ou avulsos (ex.: visita para medir o terreno). Cada um tem dia, quantos dias dura e **horário exato** (com duração) ou **período** (manhã 8h–12h, tarde 13h–17h, dia todo). Um orçamento pode ter vários compromissos; no cartão da aba Salvos o botão **Agendar** abre o formulário já com cliente e endereço, e aparece a etiqueta _Agendado dd/mm_ (não existe um status novo). Vistas **Próximos** (por dia, com os atrasados em destaque) e **Mês** (calendário com pontinhos). Cada compromisso tem _Marcar como feito_ (se for o último em aberto de um orçamento aprovado, ele passa para Feito, com Desfazer), _Remarcar_, _Rota_ (Google Maps), _Confirmar no WhatsApp_ (mensagem pronta para o cliente), _Google Agenda_ e _Apagar_. Dois compromissos que se cruzam no mesmo horário geram só um aviso, sem impedir. Regras em `src/domain/agenda.js`, `agenda-datas.js` e `agenda-exportar.js`.
@@ -63,12 +63,13 @@ npm start                          # abre em http://localhost:5173
 | ------------------------ | ----------------------------------------------------- |
 | `npm test`               | Testes unitários (`node:test`)                        |
 | `npm run test:e2e`       | Testes de ponta a ponta no Chromium (Playwright)      |
+| `npm run test:regras`    | Regras do Firestore no emulador (precisa do Java)     |
 | `npm run lint`           | ESLint (falha com qualquer aviso)                     |
 | `npm run format`         | Formata tudo com o Prettier                           |
 | `npm run typecheck`      | Checagem de tipos pelo TypeScript, a partir do JSDoc  |
 | `npm run verificar`      | **Tudo acima de uma vez** (rode antes de cada commit) |
 | `npm run test:cobertura` | Testes unitários com relatório de cobertura           |
-| `npm run site`           | Gera a pasta `_site/` como ela vai pro GitHub Pages   |
+| `npm run site`           | Gera a pasta `_site/` como ela vai pro Firebase       |
 
 > Abrir o `index.html` direto pelo explorador de arquivos **não funciona**: os módulos JavaScript (`import`) precisam de um servidor. Use `npm start`.
 
@@ -85,25 +86,27 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 │   │   ├── inicio.js           Entrada: link do cliente (#ver=) abre só a página do cliente; senão carrega o main.js
 │   │   ├── main.js             Liga a tela às regras: eventos → atualiza estado → redesenha
 │   │   ├── domain/             Regras de negócio puras (não conhecem tela nem navegador)
-│   │   ├── app/                Estado do formulário, navegação, envio e sincronização
+│   │   ├── app/                Estado (estado.js), formulário, navegação, envio e sincronização
 │   │   ├── infra/              localStorage, Firebase, rota do mapa e service worker
 │   │   ├── shared/             Números e formatação (moeda, data, plural)
 │   │   └── ui/                 Telas: HTML/SVG, mapa, PDF, avisos e navegação
-│   ├── sw.js                   Service worker (offline)
+│   ├── sw.js                   Service worker (offline); a lista de arquivos é preenchida na publicação
 │   ├── manifest.webmanifest    Dados para instalar como app
 │   ├── icons/                  Ícones do app
 │   ├── img/                    Fotos do catálogo (créditos em src/ui/fotos-do-catalogo.js) e do login
 │   ├── tests/                  Testes unitários (node:test)
-│   └── e2e/                    Testes de ponta a ponta (node:test + Playwright)
+│   └── e2e/                    Testes de ponta a ponta (node:test + Playwright), por assunto; apoio.js tem o que é comum
 ├── backend/
-│   └── firestore.rules         Regras de segurança do banco
+│   ├── firestore.rules         Regras de segurança do banco
+│   └── tests/                  Testes das regras, no emulador do Firestore
 ├── scripts/
-│   ├── servidor.js             Servidor local (npm start e testes e2e)
+│   ├── servidor.js             Servidor local (npm start e testes e2e); manda os mesmos cabeçalhos do Hosting
+│   ├── arquivos-do-app.js      Lista os arquivos do app (o que fica offline e o que é publicado)
 │   └── gerar-site.js           Monta o _site/ para publicar, com versão nova do cache
-├── firebase.json               Publicação do site e das regras
+├── firebase.json               Publicação do site, cabeçalhos de segurança (CSP) e regras
 ├── eslint.config.js            Regras de lint (bugs prováveis + código limpo)
 ├── jsconfig.json               Checagem de tipos do TypeScript sobre o JavaScript
-└── .github/workflows/ci.yml    Verificação e publicação automáticas
+└── .github/                    ci.yml (verificação e publicação automáticas) e dependabot.yml (atualização de dependências)
 ```
 
 > Daqui para baixo, caminhos como `src/`, `sw.js`, `tests/` e `icons/` são relativos a `frontend/`.
@@ -114,7 +117,7 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 2. **`ui/componentes.js` e `ui/desenho-terreno.js` só devolvem texto** (HTML/SVG). Quem coloca na tela é o `main.js`. Por isso dá pra testá-los no Node.
 3. **Estado imutável:** as funções de `app/pedido.js` devolvem um pedido novo em vez de alterar o atual. Isso é o que torna o "Desfazer" simples.
 4. **Todo texto digitado pelo usuário passa por `escaparHtml`** antes de virar HTML (há testes de segurança pra isso).
-5. **`main.js` não calcula nada.** Se você está escrevendo uma conta lá, ela pertence ao `domain/`.
+5. **`main.js` não calcula nada.** Se você está escrevendo uma conta lá, ela pertence ao `domain/`. O que muda durante o uso (preços, histórico, pedido e resultado) fica no objeto de `app/estado.js`, que o `main.js` lê e troca.
 
 ## Regras de cálculo
 
@@ -127,6 +130,8 @@ parte que vale do lado do servidor são as regras de segurança do banco (`backe
 | Deslocamento, descarte e frete dos produtos                                              | somados no final                                                      |
 | Total abaixo do mínimo (com algum serviço de preço 0 ou com valor, ou produto com valor) | cobra o valor mínimo (e avisa na tela)                                |
 | Só serviços "a combinar" por falta de medida, ou nenhum serviço/produto com valor        | total R$ 0 (não cobra o mínimo)                                       |
+| Orçamento reaberto depois de **Enviado**                                                 | usa os preços guardados ao salvar (tabela da época), não a de hoje    |
+| Orçamento reaberto ainda **Não enviado**                                                 | usa a tabela de hoje e avisa se o valor mudou                         |
 | Lucro dos serviços (só aparece para o Cristiano em Salvos)                               | soma dos serviços; fora: deslocamento, descarte, frete e valor mínimo |
 | Lucro dos produtos (idem)                                                                | quantidade × (venda − compra); sem preço de compra fica fora e avisa  |
 
@@ -142,14 +147,15 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 **Adicionar um formato de terreno:** nova entrada em `FORMAS` (`src/domain/formas.js`) e o desenho em `DESENHOS` (`src/ui/desenho-terreno.js`).
 
-**Criou um arquivo novo em `src/`, `css/`, `icons/` ou `img/`?** Adicione-o em `ARQUIVOS` no `sw.js`. Essa lista define o que fica offline **e** o que é publicado. O teste `service-worker.test.js` falha se esquecer.
+**Criou um arquivo novo em `src/`, `css/`, `icons/` ou `img/`?** Não precisa fazer nada: `scripts/arquivos-do-app.js` lista essas pastas e escreve a lista em `ARQUIVOS` do `sw.js` na publicação (e o servidor local faz o mesmo ao entregar o `sw.js`). Essa lista define o que fica offline **e** o que é publicado. Arquivo de outra pasta (ou na raiz, além do `index.html` e do manifest) precisa entrar em `PASTAS_DO_APP`/`ARQUIVOS_NA_RAIZ` desse script.
 
 **Versão do cache:** não precisa mexer. A publicação troca `VERSAO_DO_CACHE` pelo hash do commit sozinha.
 
 ## Qualidade de código
 
 - **Testes unitários** (`tests/`): leitura de números do jeito brasileiro ("12,5", "1.234,56", "R$ 20"), servidor local (não sai da pasta, não trava com endereço malformado), manifest, cálculo de área e orçamento, mensagem do WhatsApp, histórico, dados salvos corrompidos, armazenamento com erro, HTML gerado (incluindo XSS), desenho do terreno, geração do site e a lista do service worker.
-- **Testes de ponta a ponta** (`e2e/`): abrem o app num Chromium e usam a tela de verdade: navegar pelos passos e abas (inclusive depois de recarregar), digitar medidas, várias partes, podas com − e +, extras, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), preços, rascunho após recarregar, vírgula digitada tecla por tecla, foco do teclado ao trocar de tela, nomes enormes, funcionamento sem internet e, no celular, nenhuma tela com rolagem lateral e o rodapé sempre à vista. Cada teste também falha se a página tiver qualquer erro de JavaScript.
+- **Testes das regras do Firestore** (`backend/tests/`, `npm run test:regras`): conta alheia, visitante sem login, formato e tamanho do que se grava e caminhos não liberados.
+- **Testes de ponta a ponta** (`e2e/`, separados por assunto: login, orçamento, salvos e telas): abrem o app num Chromium e usam a tela de verdade: navegar pelos passos e abas (inclusive depois de recarregar), digitar medidas, várias partes, podas com − e +, extras, valor mínimo, novo/desfazer, copiar, WhatsApp, histórico (salvar, reabrir, buscar, apagar), preços, rascunho após recarregar, vírgula digitada tecla por tecla, foco do teclado ao trocar de tela, nomes enormes, funcionamento sem internet e, no celular, nenhuma tela com rolagem lateral e o rodapé sempre à vista. Cada teste também falha se a página tiver qualquer erro de JavaScript.
 - **ESLint** (`eslint.config.js`): além de bugs prováveis, limita complexidade (10), profundidade (3), parâmetros (4) e tamanho de função (60 linhas) e de arquivo (300). Roda com `--max-warnings 0`.
 - **Prettier** (`.prettierrc.json`): 120 colunas, aspas simples, vírgula no final.
 - **Tipos** (`jsconfig.json`): o TypeScript confere o JavaScript de `src/` usando os tipos escritos em JSDoc (`checkJs` + `strict`). No VS Code os erros aparecem enquanto você digita.
@@ -158,14 +164,17 @@ Fatores padrão: normal ×1, mato alto ×1,3, difícil ×1,6. Todos os preços p
 
 `.github/workflows/ci.yml` roda em todo pull request e em todo push na `main`:
 
-1. **Verificar:** lint, formatação, tipos, testes unitários e de ponta a ponta.
-2. **Publicar** (só na `main` e só se a verificação passou): gera o `_site/` com a versão nova do cache e publica no GitHub Pages.
+1. **Verificar:** `npm ci`, lint, formatação, tipos, testes unitários e de ponta a ponta.
+2. **Regras do Firestore:** sobe o emulador (Java) e testa `backend/firestore.rules`.
+3. **Publicar** (só na `main` e só se os dois jobs acima passaram): gera o `_site/` com a versão nova do cache e publica o site e as regras no Firebase Hosting.
 
-Para funcionar, o Pages precisa estar configurado **uma vez**: Settings → Pages → Source: **GitHub Actions**.
+O app fica em `https://cristiano-jardinagens.web.app/`. O GitHub Pages **não é mais usado**: quem ainda tiver o endereço antigo (`porcherm.github.io/orcamento-jardinagem`) precisa abrir o novo e instalar de novo (dados do aparelho ficam presos ao endereço; quem entra como Cristiano recupera tudo pela nuvem).
 
-O app fica em `https://porcherm.github.io/orcamento-jardinagem/`.
+**Segurança dos cabeçalhos:** `firebase.json` manda uma política de segurança de conteúdo (CSP) que só deixa o app carregar scripts, estilos, imagens e conexões dos endereços que ele usa (Firebase, jsPDF, Leaflet, OpenStreetMap, Google Fonts). O servidor local manda os mesmos cabeçalhos, e os testes e2e falham se o navegador bloquear algo. Ao usar um endereço de fora novo, acrescente-o no `firebase.json`.
 
 Instalar no celular: abrir o link no **Chrome (Android)** → ⋮ → _Instalar app_; no **Safari (iPhone)** → Compartilhar → _Adicionar à Tela de Início_.
+
+O Dependabot (`.github/dependabot.yml`) abre pull requests semanais com as dependências e as ações do CI.
 
 ## Dados
 
@@ -173,8 +182,8 @@ O `localStorage` do aparelho (prefixo `orcamento-jardinagem:`) é a cópia de tr
 
 ## Próximos passos sugeridos
 
-- Commitar o `package-lock.json` gerado pelo primeiro `npm install` (instalações reproduzíveis e cache no CI).
-- Proteger a branch `main` exigindo que o job **Lint, tipos e testes** passe antes do merge.
+- Proteger a branch `main` exigindo que os jobs **Lint, tipos e testes** e **Regras do Firestore** passem antes do merge.
+- Desligar o GitHub Pages do repositório (Settings → Pages) só depois de um tempo: os links de orçamento que o Cristiano já mandou pelo WhatsApp apontam para o endereço antigo e continuam abrindo a última versão publicada lá.
 
 ## Créditos das fotos
 

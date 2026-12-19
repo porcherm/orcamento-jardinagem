@@ -253,6 +253,10 @@
             </table>
             <div class="resumo-total"><span>Total</span><span class="total" id="total">R$ 0,00</span></div>
             <div class="minimo" id="aviso-minimo">Aplicado o valor mínimo de serviço</div>
+            <div class="precos-da-epoca" id="aviso-precos" hidden>
+              <span>Valores da época do envio: mudar a tabela de preços não altera este orçamento.</span>
+              <button type="button" class="link" id="usar-precos-de-hoje">Usar os preços de hoje</button>
+            </div>
             <button type="button" class="link" data-ir-passo="0">Corrigir medidas ou serviço</button>
           </div>
 
@@ -279,6 +283,7 @@
       <!-- ===== Aba Salvos ===== -->
       <div data-aba-conteudo="salvos" hidden>
         <h2 class="secao" tabindex="-1">Todos os orçamentos <span id="contagem-historico"></span></h2>
+        <p class="nota" id="aviso-limite" role="status" hidden></p>
         <div class="filtros" id="filtros-status" role="group" aria-label="Filtrar por situação"></div>
         <label for="busca" class="so-leitor">Buscar por cliente, bairro ou código</label>
         <div class="busca">
