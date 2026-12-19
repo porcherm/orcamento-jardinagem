@@ -325,8 +325,10 @@ describe('reabrir com os preços da época', () => {
     assert.match(await texto('#lista-historico'), /R\$ 144,80/);
 
     await pagina.click('[data-acao="abrir"]');
+    // A troca para o resumo acontece dentro de uma transição: espera o aviso aparecer em vez de olhar uma vez só.
+    await esperarTransicao();
+    await pagina.locator('#aviso-precos').waitFor({ state: 'visible' });
     assert.equal(await texto('#total'), 'R$ 144,80', 'continua o valor enviado');
-    assert.ok(await pagina.locator('#aviso-precos').isVisible());
     assert.match(await texto('#aviso'), /valores são os da época do envio/);
 
     await recarregar();
@@ -334,11 +336,11 @@ describe('reabrir com os preços da época', () => {
 
     await pagina.click('#usar-precos-de-hoje');
     assert.equal(await texto('#total'), 'R$ 269,60');
-    assert.equal(await pagina.locator('#aviso-precos').isVisible(), false);
+    await pagina.locator('#aviso-precos').waitFor({ state: 'hidden' });
 
     await pagina.click('#aviso button'); // Desfazer
     assert.equal(await texto('#total'), 'R$ 144,80');
-    assert.ok(await pagina.locator('#aviso-precos').isVisible());
+    await pagina.locator('#aviso-precos').waitFor({ state: 'visible' });
   });
 
   it('orçamento ainda não enviado reabre com a tabela de hoje e avisa que o valor mudou', async () => {
