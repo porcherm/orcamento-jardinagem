@@ -39,21 +39,22 @@ const documento = (banco, ...caminho) => doc(banco, 'usuarios', 'maria', ...cami
 /** O que o app grava: { json: "<texto>" }. */
 const doApp = (valor = { qualquer: 'coisa' }) => ({ json: JSON.stringify(valor) });
 
-/** Os três lugares onde o app grava, com a mesma regra. */
+/** Os três lugares onde o app grava. Só a configuração não pode ser apagada (as regras não liberam `delete` ali). */
 const LUGARES = [
-  ['orçamento', ['orcamentos', 'orc-1']],
-  ['compromisso da agenda', ['compromissos', 'cmp-1']],
-  ['preços e configurações', ['dados', 'config']],
+  ['orçamento', ['orcamentos', 'orc-1'], true],
+  ['compromisso da agenda', ['compromissos', 'cmp-1'], true],
+  ['preços e configurações', ['dados', 'config'], false],
 ];
 
-for (const [nome, caminho] of LUGARES) {
+for (const [nome, caminho, podeApagar] of LUGARES) {
   describe(`${nome} (usuarios/maria/${caminho.join('/')})`, () => {
-    it('a dona lê, grava, troca e apaga', async () => {
+    it('a dona lê, grava e troca (e apaga, onde as regras deixam)', async () => {
       const banco = comoDono();
       await assertSucceeds(setDoc(documento(banco, ...caminho), doApp()));
       await assertSucceeds(setDoc(documento(banco, ...caminho), doApp({ outro: 1 })));
       await assertSucceeds(getDoc(documento(banco, ...caminho)));
-      await assertSucceeds(deleteDoc(documento(banco, ...caminho)));
+      const apagar = deleteDoc(documento(banco, ...caminho));
+      await (podeApagar ? assertSucceeds(apagar) : assertFails(apagar));
     });
 
     it('outra conta não lê, não grava e não apaga', async () => {
